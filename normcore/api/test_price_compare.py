@@ -306,3 +306,55 @@ class TestSuggestions(PriceCompareBase):
 				api.decide_suggestion(names[2], "Từ chối", "x")
 			with self.assertRaises(frappe.PermissionError):
 				api.generate_suggestions(self.cost)
+
+
+class TestYC06Cpi(PriceCompareBase):
+	"""NORM-94 YC-06: giá hiệu chỉnh CPI (BR-ADJ-009, TC-BM-04) nối vào Bàn so sánh giá."""
+
+	def _cpi(self, month, value):
+		frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+			ignore_permissions=True
+		)
+
+	def _target_month(self):
+		return frappe.db.get_value("NC Costing Run", self.run.name, "costing_date").strftime("%Y-%m-01")
+
+	def test_YC06_mac_dinh_khong_doi_va_co_cpi_info(self):
+		self.three_prices()
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name)
+		row = next(r for r in res["rows"] if r["service_cost"] == self.cost)
+		self.assertEqual(float(row["median"]), 280000)
+		self.assertNotIn("raw", row)
+		self.assertFalse(res["cpi"]["available"])
+		self.assertEqual(str(res["cpi"]["target_month"]), self._target_month())
+		self.assertIsNone(res["cpi"]["index_target"])
+
+	def test_YC06_gia_hieu_chinh_va_gia_goc(self):
+		self.three_prices()  # 250k, 280k, 300k hiệu lực 2026-06
+		self._cpi("2026-06-01", 100)
+		self._cpi(self._target_month(), 104)
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name, use_adjusted=1)
+		self.assertTrue(res["cpi"]["available"])
+		self.assertEqual(float(res["cpi"]["index_target"]), 104)
+		row = next(r for r in res["rows"] if r["service_cost"] == self.cost)
+		# 280.000 x 104 / 100 = 291.200 (BR-ADJ-009, TC-BM-04: 200.000 -> 208.000)
+		self.assertEqual(float(row["median"]), 291200)
+		self.assertEqual(float(row["min"]), 260000)
+		self.assertEqual(float(row["max"]), 312000)
+		self.assertEqual(float(row["raw"]["median"]), 280000)
+		self.assertEqual(row["adjusted_missing"], 0)
+		d = api.get_service_detail(self.cost, use_adjusted=1)
+		self.assertEqual(float(d["stats"]["median"]), 291200)
+		self.assertTrue(d["cpi"]["available"])
+		self.assertEqual(float(d["prices"][0]["adjusted"]["index_target"]), 104)
+
+	def test_YC06_thieu_chi_so_dung_gia_goc(self):
+		self.three_prices()
+		self._cpi(self._target_month(), 104)  # thiếu chỉ số tháng 2026-06
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name, use_adjusted=1)
+		row = next(r for r in res["rows"] if r["service_cost"] == self.cost)
+		self.assertEqual(float(row["median"]), 280000)
+		self.assertEqual(row["adjusted_missing"], 3)
