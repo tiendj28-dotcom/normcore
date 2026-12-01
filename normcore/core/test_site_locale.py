@@ -190,7 +190,12 @@ class TestGuestPages(SiteLocaleBase):
 		# Dòng ghi công "Được xây dựng trên Frappe" ở chân trang (đã dịch) là ghi công khung phần mềm, không phải nhãn
 		text = _visible_text(html).replace("Được xây dựng trên", " ")
 		found = [w for w in _ENGLISH_LABELS if re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, flags=re.I)]
-		self.assertEqual(found, [])
+		ctx = [
+			re.sub(r"\s+", " ", text[max(0, m.start() - 40) : m.end() + 40])
+			for w in found
+			for m in [re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, flags=re.I)]
+		]
+		self.assertEqual(found, [], ctx)
 
 	def test_NORM99_chuoi_js_dang_nhap_co_ban_dich(self):
 		import re
