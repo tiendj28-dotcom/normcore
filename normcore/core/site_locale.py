@@ -24,11 +24,15 @@ def ensure_site_language() -> dict:
 		frappe.db.set_single_value("System Settings", "language", SITE_LANGUAGE)
 	frappe.translate.set_default_language(SITE_LANGUAGE)
 
+	# Frappe cài sẵn app_name = "Frappe" ở cả hai nơi; coi "Frappe" như chưa đặt (ASM-NORM99-03). Có tên khác thì giữ.
 	old_name = frappe.db.get_single_value("System Settings", "app_name")
 	new_name = old_name
-	if not old_name and not frappe.db.get_single_value("Website Settings", "app_name"):
-		new_name = APP_NAME
-		frappe.db.set_single_value("System Settings", "app_name", new_name)
+	for doctype in ("System Settings", "Website Settings"):
+		current = frappe.db.get_single_value(doctype, "app_name")
+		if not current or current == "Frappe":
+			frappe.db.set_single_value(doctype, "app_name", APP_NAME)
+			if doctype == "System Settings":
+				new_name = APP_NAME
 
 	frappe.cache.delete_value("system_settings")
 	frappe.clear_cache()

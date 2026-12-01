@@ -1,5 +1,7 @@
 """NORM-99 (H-04, NFR-USE-001): ngôn ngữ hệ thống tiếng Việt, khách theo ngôn ngữ hệ thống."""
 
+import random
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import set_request
@@ -59,7 +61,13 @@ class TestPatch(SiteLocaleBase):
 	def test_NORM99_app_name_website_settings_duoc_giu(self):
 		self._site("en", ws_app_name="BV Website")
 		site_locale.ensure_site_language()
-		self.assertFalse(frappe.db.get_single_value("System Settings", "app_name"))
+		self.assertEqual(frappe.db.get_single_value("Website Settings", "app_name"), "BV Website")
+
+	def test_NORM99_app_name_frappe_mac_dinh_doi_thanh_normcore(self):
+		self._site("en", app_name="Frappe", ws_app_name="Frappe")
+		site_locale.ensure_site_language()
+		self.assertEqual(frappe.db.get_single_value("System Settings", "app_name"), "Normcore")
+		self.assertEqual(frappe.db.get_single_value("Website Settings", "app_name"), "Normcore")
 
 
 class TestGuest(SiteLocaleBase):
@@ -113,3 +121,107 @@ class TestGuest(SiteLocaleBase):
 		self.assertEqual(site_locale.translate_login_title(ctx).title, frappe._("Login"))
 		other = frappe._dict(path="about", title="Login")
 		self.assertEqual(site_locale.translate_login_title(other).title, "Login")
+
+
+_ENGLISH_LABELS = (
+	"Password", "Continue", "Login", "Sign In", "Sign Up", "Sign up", "Forgot Password?", "Forgot password?",
+	"Reset Password", "Back to Login", "Back to sign in", "Send login link", "Login with Email Link",
+	"Don't have an account?", "Frappe", "sinh tố",
+)  # fmt: skip
+
+
+def _visible_text(html: str) -> str:
+	"""Văn bản hiển thị: bỏ script/style, giữ <title> và các thuộc tính placeholder/title/aria-label."""
+	import re
+
+	html = re.sub(r"<!--.*?-->", " ", html, flags=re.S)
+	html = re.sub(r"<a\b[^>]*frappeframework\.com[^>]*>.*?</a>", " ", html, flags=re.S | re.I)
+	html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
+	attrs = re.findall(r'\b(?:placeholder|title|aria-label)="([^"]*)"', html, flags=re.I)
+	text = re.sub(r"<[^>]+>", " ", html)
+	return " ".join([text, *attrs])
+
+
+class TestGuestPages(SiteLocaleBase):
+	def _outgoing_account(self):
+		"""Site test chưa có tài khoản gửi mặc định; tạo tạm (rollback ở tearDown) để thư vào Email Queue."""
+		if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+			return
+		frappe.get_doc(
+			{
+				"doctype": "Email Account",
+				"email_account_name": "NORM99 Outgoing",
+				"email_id": "norm99-out@example.com",
+				"enable_outgoing": 1,
+				"default_outgoing": 1,
+				"smtp_server": "localhost",
+				"smtp_port": 25,
+				"always_use_account_email_id_as_sender": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache()
+
+	def _as_guest_en(self, path):
+		frappe.set_user("Guest")
+		set_request(method="GET", path=path, headers={"Accept-Language": "en-US,en;q=0.9"})
+		frappe.local.request_ip = f"10.99.{random.randint(0, 255)}.{random.randint(1, 254)}"  # tránh giới hạn tốc độ còn trong cache
+		frappe.local.lang = frappe.translate.get_language()
+		site_locale.guest_language()
+
+	def test_NORM99_trang_dang_nhap_khong_con_nhan_tieng_anh(self):
+		import re
+
+		from frappe.website.serve import get_response
+
+		site_locale.ensure_site_language()
+		self._as_guest_en("/login")
+		html = frappe.safe_decode(get_response("login").get_data())
+		self.assertIn("Mật khẩu", html)
+		self.assertIn("Quên mật khẩu?", html)
+		self.assertRegex(html, r"<title>\s*Đăng nhập\s*</title>")
+		# Dòng ghi công "Được xây dựng trên Frappe" ở chân trang (đã dịch) là ghi công khung phần mềm, không phải nhãn
+		text = _visible_text(html).replace("Được xây dựng trên", " ")
+		found = [w for w in _ENGLISH_LABELS if re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, flags=re.I)]
+		self.assertEqual(found, [])
+
+	def test_NORM99_chuoi_js_dang_nhap_co_ban_dich(self):
+		import re
+		from pathlib import Path
+
+		js = Path(frappe.get_app_path("frappe")) / "templates/includes/login/login.js"
+		lines = [ln for ln in js.read_text(encoding="utf-8").splitlines() if not ln.lstrip().startswith("//")]
+		pattern = r"""(?<![/\w])_\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")"""
+		strings = {a or b for a, b in re.findall(pattern, "\n".join(lines))}
+		self.assertTrue(strings)
+		tr = frappe.translate.get_all_translations("vi")
+		missing = sorted(s for s in strings if not tr.get(s) or tr.get(s) == s)
+		self.assertEqual(missing, [])
+
+	def test_NORM99_email_dat_lai_mat_khau_tieng_viet(self):
+		from frappe.core.doctype.user.user import reset_password
+
+		site_locale.ensure_site_language()
+		email = "norm99.reset@example.com"
+		self._outgoing_account()
+		self._t0 = frappe.utils.now_datetime()
+		if not frappe.db.exists("User", email):
+			frappe.get_doc(
+				{"doctype": "User", "email": email, "first_name": "Norm99", "send_welcome_email": 0}
+			).insert(ignore_permissions=True)
+		frappe.db.delete("Email Queue", {"reference_name": email})
+		self._as_guest_en("/update-password")
+		reset_password(email)
+		frappe.set_user("Administrator")
+		err = frappe.get_all("Error Log", {"creation": (">", self._t0)}, ["method", "error"], limit=1)
+		parents = frappe.get_all("Email Queue Recipient", {"recipient": email}, pluck="parent", order_by="creation desc")
+		self.assertTrue(parents, err)
+		msg = frappe.get_doc("Email Queue", parents[0]).message
+		# Frappe che nội dung thư đặt lại mật khẩu ("REDACTED") nên chỉ kiểm được tiêu đề trong tiêu đề MIME
+		import email
+		from email.header import decode_header, make_header
+
+		subject = str(make_header(decode_header(email.message_from_string(msg)["Subject"])))
+		self.assertEqual(subject, "Đặt lại mật khẩu")
+		for bad in ("Reset Password", "Click below", "Password Reset"):
+			self.assertNotIn(bad, msg)
+			self.assertNotIn(bad, subject)
