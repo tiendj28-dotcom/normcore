@@ -95,7 +95,7 @@ def ensure_outgoing_account() -> str:
 			result = "created"
 		else:
 			doc = frappe.get_doc("Email Account", name)
-			changed = any((doc.get(k) or 0) != (spec[k] or 0) if isinstance(spec[k], int) else (doc.get(k) or "") != (spec[k] or "") for k in _COMPARE)
+			changed = any(str(doc.get(k) or 0) != str(spec[k] or 0) for k in _COMPARE if k != "login_id") or (doc.login_id or "") != (spec["login_id"] or "")
 			pw_same = not spec["password"] or doc.get_password("password", raise_exception=False) == spec["password"]
 			if not changed and pw_same:
 				return "unchanged"
