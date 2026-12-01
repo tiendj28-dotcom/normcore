@@ -7,3 +7,4 @@
 | T04 | `pytest normcore/tests/unit/test_norm94_price_compare_ui.py normcore/tests/unit/test_norm97_price_compare_ui.py` | 7 passed; `check_conventions.py` 0 lỗi; `bench build` chưa chạy | — |
 | T05 | `python3 docs/tools/build_rtm.py docs` | VAN DE: 0 | — |
 | T02, T03 (bench) | run-tests --module normcore.api.test_price_compare / test_price_proposal | 22 OK / 36 OK (site đã sạch); CI lần trước chỉ lỗi test thiếu BV-N81-3, đã sửa | (xem git log) |
+| T06 | golden, build_rtm, pytest unit+golden (1339 passed, cov 98%), check_conventions, CI PR #104 head 9c11892 (2314 test site Frappe) | xanh | (xem git log) |
