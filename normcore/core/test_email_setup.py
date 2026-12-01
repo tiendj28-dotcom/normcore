@@ -75,13 +75,15 @@ class TestEmailSetup(FrappeTestCase):
 		self.assertEqual(self._run({**CONF, "use_ssl": 1}), "error")
 
 	def test_NORM100_loi_luu_khong_rollback_giao_dich_cua_migrate(self):
-		frappe.db.set_value("NC Settings", None, "approval_reminder_days", 7)  # thay đổi chưa commit
+		cur = int(frappe.db.get_single_value("NC Settings", "approval_reminder_days") or 0)
+		new = cur + 13  # khác chắc chắn giá trị đang lưu, không phụ thuộc trạng thái CSDL
+		frappe.db.set_value("NC Settings", None, "approval_reminder_days", new)  # thay đổi chưa commit
 		with patch(
 			"frappe.email.doctype.email_account.email_account.EmailAccount.validate",
 			side_effect=Exception("smtp hỏng"),
 		):
 			self.assertEqual(self._run(CONF), "error")
-		self.assertEqual(int(frappe.db.get_single_value("NC Settings", "approval_reminder_days")), 7)
+		self.assertEqual(int(frappe.db.get_single_value("NC Settings", "approval_reminder_days")), new)
 		self.assertFalse(frappe.db.exists("Email Account", "NormCore"))
 
 	def test_NORM100_status_khong_lo_mat_khau(self):

@@ -82,7 +82,7 @@ class TestNotify(NotifyBase):
 		self.assertEqual(n, 2)
 		self.assertEqual(len(_logs(self.u1, self.name, "Không tài khoản")), 1)
 		email_setup.clear_outgoing_cache()
-		self.assertFalse([m for m in frappe.local.message_log if "Email Account" in str(m)])
+		self.assertEqual(frappe.local.message_log, [])
 		self.assertEqual(len(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]})) - before, 1)
 		self.assertFalse(frappe.get_all("Email Queue", {"reference_name": self.name}))
 
