@@ -195,3 +195,22 @@ class TestBuild(unittest.TestCase):
 		self.assertEqual(a.header_of(w5, "V"), a.ANNEX_V_COLUMNS)
 		self.assertEqual(w5.cell(8, 10).value, "Tính lỗi: m")
 		self.assertEqual(w5.cell(6, 9).number_format, a.MONEY0_FMT)
+
+
+class TestYC09(unittest.TestCase):
+	"""NORM-94 YC-09: nhãn Phụ lục II theo nhóm chuyên ngành của dịch vụ cận lâm sàng."""
+
+	def test_YC09_paraclinical_note(self):
+		for g in ("Hóa sinh", "Miễn dịch", "Huyết học", "Vi sinh", "Giải phẫu bệnh"):
+			self.assertEqual(a.paraclinical_note(g), "Bình quân gia quyền theo hệ thống xét nghiệm", g)
+		for g in ("Chẩn đoán hình ảnh", "Thăm dò chức năng"):
+			self.assertEqual(a.paraclinical_note(g), "Bình quân gia quyền theo hệ thống thiết bị", g)
+		for g in ("Khác", "", None):
+			self.assertEqual(a.paraclinical_note(g), "Bình quân gia quyền theo hệ thống xét nghiệm/thiết bị")
+
+	def test_YC09_annex_rows_ii_theo_nhom(self):
+		lab = a.annex_rows_ii(svc(is_paraclinical=1, cls_group="Hóa sinh"))
+		img = a.annex_rows_ii(svc(is_paraclinical=1, cls_group="Chẩn đoán hình ảnh"))
+		self.assertEqual(lab[0][4], a.LAB_NOTE)
+		self.assertEqual(img[0][4], a.DEVICE_NOTE)
+		self.assertEqual(a.annex_rows_ii(svc(is_paraclinical=0, cls_group="Hóa sinh"))[0][4], "")

@@ -97,7 +97,7 @@ def _dec(x):
 	return Decimal(str(x or 0))
 
 
-def _service_row(sc, names, his):
+def _service_row(sc, names, his, groups=None):
 	row = {f: _dec(sc.get(f)) for f in MONEY_FIELDS}
 	row.update(
 		service_code=sc.technical_service,
@@ -108,6 +108,7 @@ def _service_row(sc, names, his):
 		calc_status=sc.calc_status,
 		calc_message=sc.calc_message,
 		is_paraclinical=sc.is_paraclinical,
+		cls_group=(groups or {}).get(sc.technical_service),
 		alloc_lines=[
 			{
 				"component": ln.component,
@@ -136,9 +137,10 @@ def _annex_data(run_doc, meta):
 		order_by="idx",
 	):
 		his.setdefault(r.parent, r.external_code)
+	groups = dict(frappe.get_all("NC Technical Service", fields=["service_code", "cls_group"], as_list=True))
 	services = []
 	for name in frappe.get_all(COST, {"costing_run": run_doc.name}, pluck="name"):
-		row = _service_row(frappe.get_doc(COST, name), names, his)
+		row = _service_row(frappe.get_doc(COST, name), names, his, groups)
 		row["price_category"] = run_doc.price_category
 		services.append(row)
 	return {
@@ -183,11 +185,49 @@ def norm_set_html(data, meta):
 	return _render("norm_set.html", norm_set_export.pdf_context(data, meta))
 
 
+def _run_norm_sets(run) -> list[dict]:
+	"""NORM-94 YC-08: bộ định mức của lần tính = `NC Service Cost.norm_set` hợp `NC Test System Cost.norm_set`
+	(bộ của hệ thống xét nghiệm nằm ở bảng con). Giữ thứ tự, không trùng; mỗi bộ kèm mã dịch vụ, khoa, hệ thống."""
+	costs = frappe.get_all(
+		COST,
+		{"costing_run": run},
+		["name", "technical_service", "department", "norm_set"],
+		order_by="technical_service",
+	)
+	seen = {}
+	for c in costs:
+		if c.norm_set:
+			seen.setdefault(
+				c.norm_set,
+				{"name": c.norm_set, "service_code": c.technical_service, "department": c.department},
+			)
+	if costs:
+		by_cost = {c.name: c for c in costs}
+		rows = frappe.get_all(
+			"NC Test System Cost",
+			{"parenttype": COST, "parent": ["in", list(by_cost)], "norm_set": ["is", "set"]},
+			["parent", "norm_set", "test_system"],
+			order_by="parent asc, idx asc",
+		)
+		for r in rows:
+			c = by_cost[r.parent]
+			seen.setdefault(
+				r.norm_set,
+				{
+					"name": r.norm_set,
+					"service_code": c.technical_service,
+					"department": c.department,
+					"test_system": r.test_system,
+				},
+			)
+	return list(seen.values())
+
+
 def _norm_set_for(name, run=None):
 	ns = norm._load(name)
 	if run:
 		_locked_run(run)
-		if not frappe.db.exists(COST, {"costing_run": run, "norm_set": name}):
+		if name not in {n["name"] for n in _run_norm_sets(run)}:
 			frappe.throw(_("Bộ định mức {0} không thuộc lần tính giá {1}").format(name, run))
 	return ns
 
@@ -309,7 +349,7 @@ def _bundle_files(run_doc, user):
 		files.append(
 			(FILE_TYPES["explanation_pdf"][1].format(service_code=c.technical_service, run=run), _pdf(html))
 		)
-	for ns_name in dict.fromkeys(c.norm_set for c in costs if c.norm_set):
+	for ns_name in (n["name"] for n in _run_norm_sets(run)):
 		ns = frappe.get_doc(NS, ns_name)
 		for ft in ("norm_set_xlsx", "norm_set_pdf"):
 			files.append((FILE_TYPES[ft][1].format(norm_set=ns_name), _norm_set_file(ft, ns, run, user)))
@@ -451,14 +491,7 @@ def get_export_options(run=None, service_cost=None, norm_set=None):
 			}
 			for c in costs
 		]
-		seen = {}
-		for c in costs:
-			if c.norm_set:
-				seen.setdefault(
-					c.norm_set,
-					{"name": c.norm_set, "service_code": c.technical_service, "department": c.department},
-				)
-		out["norm_sets"] = list(seen.values())
+		out["norm_sets"] = _run_norm_sets(run)
 		f = frappe.get_all(
 			"File",
 			{

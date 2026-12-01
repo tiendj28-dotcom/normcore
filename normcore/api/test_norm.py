@@ -6,7 +6,7 @@ import json
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from normcore.api import access
+from normcore.api import access, norm_sources
 from normcore.api import norm as api
 from normcore.tests.utils import (
 	ensure,
@@ -544,3 +544,27 @@ class TestNhanNguonLuc(NormBase):
 		self.assertRaises(frappe.PermissionError, api.search_resources, name, "LABOR")
 		frappe.set_user(self.clin)
 		self.assertRaises(frappe.ValidationError, api.search_resources, name, "KHONG")
+
+
+class TestYC01NguonKhoiTao(NormBase):
+	"""NORM-94 YC-01: nút "Khởi tạo bộ định mức" trên form dịch vụ."""
+
+	def test_YC01_service_norm_sources_theo_pham_vi_khoa(self):
+		proc = self.procedure6()
+		frappe.set_user(self.clin)
+		rows = norm_sources.service_norm_sources(self.service)
+		self.assertEqual([r["procedure"] for r in rows], [proc.name])
+		self.assertEqual(rows[0]["department"], DEPT)
+		for key in ("department_name", "version_no", "effective_date"):
+			self.assertIn(key, rows[0])
+
+	def test_YC01_service_norm_sources_khong_quyen_tra_rong(self):
+		self.procedure6()
+		for user in (self.aud, self.clin2, self.council, self.fin):
+			frappe.set_user(user)
+			self.assertEqual(norm_sources.service_norm_sources(self.service), [], user)
+
+	def test_YC01_service_norm_sources_bo_qua_ban_nhap(self):
+		make_procedure(self.service, DEPT, minutes=10)  # Nháp
+		frappe.set_user(self.clin)
+		self.assertEqual(norm_sources.service_norm_sources(self.service), [])

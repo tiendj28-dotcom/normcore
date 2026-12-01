@@ -271,6 +271,33 @@ def _json(value, default):
 	return frappe.parse_json(value) if isinstance(value, str) else value
 
 
+def _service_names(doc):
+	return {
+		s.name: s.service_name
+		for s in frappe.get_all(
+			"NC Technical Service",
+			{"name": ["in", [i.technical_service for i in doc.items] or [""]]},
+			["name", "service_name"],
+		)
+	}
+
+
+def _ack_names(items, *lists):
+	"""YC-07: `acknowledged` và `acknowledged_rows` hợp lại; phần tử là tên dòng hoặc mã dịch vụ -> tên dòng."""
+	by_service = {}
+	for it in items:
+		by_service.setdefault(it["technical_service"], []).append(it["name"])
+	names = {it["name"] for it in items}
+	out = []
+	for value in lists:
+		for v in _json(value, []):
+			if v in names:
+				out.append(v)
+			else:
+				out.extend(by_service.get(v, []))
+	return out
+
+
 def _set_items(doc, dict_rows, fields):
 	by_name = {d["name"]: d for d in dict_rows}
 	for row in doc.items:
@@ -286,6 +313,7 @@ def _transition(doc, action, new_state, reason=None):
 	doc.flags.audit_detail = reason or None
 	doc.save(ignore_permissions=True)
 	doc.add_comment("Workflow", f"{action}: {old} → {new_state}" + (f" — {reason}" if reason else ""))
+	notify.close_for_doc(DT, doc.name)  # YC-10: thông báo của bước trước tự đóng, trước thông báo mới
 
 
 def _head_users(depts):
@@ -294,7 +322,9 @@ def _head_users(depts):
 
 
 @frappe.whitelist()
-def apply_action(proposal, action, reason=None, acknowledged=None, department=None, note=None):
+def apply_action(
+	proposal, action, reason=None, acknowledged=None, department=None, note=None, acknowledged_rows=None
+):
 	"""Gửi duyệt / Xác nhận / Phê duyệt / Từ chối (technical-design 3.2)."""
 	user = frappe.session.user
 	if not frappe.has_permission(DT, "read", doc=proposal):
@@ -350,7 +380,10 @@ def apply_action(proposal, action, reason=None, acknowledged=None, department=No
 		return {"workflow_state": new_state}
 
 	if action == logic.ACT_APPROVE:
-		errors = logic.approve_errors(items, _json(acknowledged, []))
+		names = _service_names(doc)
+		for it in items:
+			it["service_name"] = names.get(it["technical_service"])
+		errors = logic.approve_errors(items, _ack_names(items, acknowledged, acknowledged_rows))
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Chưa phê duyệt được"))
 		try:
@@ -480,11 +513,17 @@ def comparison_data(run_doc, proposal_doc=None, departments=None):
 	proposed = {i.technical_service: i.proposed_price for i in proposal_doc.items} if proposal_doc else {}
 	prices = benchmark_api.comparable_prices_bulk(services, run_doc.price_category, run_doc.costing_date)
 	filters = price_compare._filters(None, None, None)
+	cpi = price_compare._cpi_info(run_doc)
 	out_services, out_prices = [], []
 	for c in costs:
 		summary, selected, _excluded = price_compare._stats_for(
 			c, prices.get(c.technical_service, []), run_doc, filters, False
 		)
+		adjusted = None
+		if cpi["available"]:  # sheet "Hiệu chỉnh CPI" (YC-06); các sheet cũ giữ giá gốc
+			adjusted = price_compare._stats_for(
+				c, prices.get(c.technical_service, []), run_doc, filters, True
+			)[0]
 		out_services.append(
 			{
 				"service_code": c.technical_service,
@@ -494,13 +533,14 @@ def comparison_data(run_doc, proposal_doc=None, departments=None):
 				"rounded_price": c.rounded_price,
 				"proposed_price": proposed.get(c.technical_service),
 				**{k: summary[k] for k in ("count", "min", "median", "max", "deviation_pct", "label")},
+				"adjusted": adjusted,
 			}
 		)
 		for r in selected:
 			out_prices.append(
 				{**r, "service_code": c.technical_service, "service_name": names.get(c.technical_service)}
 			)
-	data = {"services": out_services, "prices": out_prices, "proposal": None}
+	data = {"services": out_services, "prices": out_prices, "proposal": None, "cpi": cpi}
 	if proposal_doc:
 		data["proposal"] = {"name": proposal_doc.name, "title": proposal_doc.title}
 	return data

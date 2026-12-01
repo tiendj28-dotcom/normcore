@@ -84,3 +84,51 @@ class TestPrint(WorkflowBase):
 		frappe.set_user(nobody)
 		self.assertRaises(frappe.PermissionError, wf.download_pdf, self.name)
 		self.assertRaises(frappe.PermissionError, wf.download_docx, self.name)
+
+
+class TestYC04PdfNhungAnh(WorkflowBase):
+	publish_via_flow = TestPrint.publish_via_flow
+	_download = TestPrint._download
+	"""NORM-94 YC-04: Letter Head có ảnh /files/..., host_name trỏ cổng đóng: PDF vẫn dựng, HTML không còn src nội bộ."""
+
+	def setUp(self):
+		super().setUp()
+		import os
+
+		self.logo = frappe.get_site_path("public", "files", "n94_logo.png")
+		os.makedirs(os.path.dirname(self.logo), exist_ok=True)
+		import base64
+
+		with open(self.logo, "wb") as f:  # PNG 1x1
+			f.write(
+				base64.b64decode(
+					"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg=="
+				)
+			)
+		self.addCleanup(lambda: os.path.exists(self.logo) and os.remove(self.logo))
+		frappe.get_doc(
+			{
+				"doctype": "Letter Head",
+				"letter_head_name": "n94-lh",
+				"is_default": 1,
+				"source": "HTML",
+				"content": '<div><img src="/files/n94_logo.png"><img src="/files/khong-co.png"></div>',
+			}
+		).insert(ignore_permissions=True)
+
+	def test_YC04_pdf_nhung_anh_noi_bo(self):
+		doc = frappe.get_doc(DT, self.name)
+		html = wf._html(doc)
+		self.assertNotIn('src="/files/', html)
+		self.assertNotIn("/assets/", html)
+		self.assertIn("data:image/png;base64,", html)
+		old = frappe.conf.get("host_name")
+		frappe.conf.host_name = "http://127.0.0.1:1"  # cổng đóng
+		try:
+			for publish in (False, True):
+				if publish:
+					self.publish_via_flow()
+				resp = self._download(wf.download_pdf, self.clin)
+				self.assertTrue(resp.filecontent.startswith(b"%PDF"))
+		finally:
+			frappe.conf.host_name = old

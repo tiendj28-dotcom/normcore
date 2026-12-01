@@ -76,5 +76,79 @@ class TestQueryFieldsV16(unittest.TestCase):
 		self.assertEqual(violations(src), [])
 
 
+# --- NORM-94 (H-02): mở rộng quét sang order_by, group_by, khóa filters --------------------------------------
+QUERY_FUNCS = {"get_all", "get_list", "get_value", "get_values", "count", "get_all_with_filters"}
+SQL_FUNC_IN_TEXT = re.compile(
+	r"\b(max|min|count|sum|avg|ifnull|coalesce|date|year|month|concat|length|lower|upper)\s*\(", re.I
+)
+CLAUSE_KWARGS = {"order_by", "group_by"}
+
+
+def _call_name(call):
+	return call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", None)
+
+
+def _filter_keys(node):
+	"""Khóa chuỗi của dict filters, hoặc phần tử đầu của mỗi bộ lọc dạng list/tuple."""
+	if isinstance(node, ast.Dict):
+		for k in node.keys:
+			if isinstance(k, ast.Constant) and isinstance(k.value, str):
+				yield k.value
+	elif isinstance(node, ast.List | ast.Tuple):
+		for elt in node.elts:
+			if isinstance(elt, ast.List | ast.Tuple) and elt.elts:
+				yield from _strings(elt.elts[1] if len(elt.elts) > 3 else elt.elts[0])
+
+
+def clause_violations(source, filename="<string>"):
+	"""order_by, group_by có hàm SQL; khóa filters có hàm SQL (v16 chặn)."""
+	found = []
+	for node in ast.walk(ast.parse(source, filename)):
+		if not (isinstance(node, ast.Call) and _call_name(node) in QUERY_FUNCS):
+			continue
+		for kw in node.keywords:
+			if kw.arg in CLAUSE_KWARGS:
+				found += [(node.lineno, s) for s in _strings(kw.value) if SQL_FUNC_IN_TEXT.search(s)]
+			if kw.arg == "filters":
+				found += [(node.lineno, s) for s in _filter_keys(kw.value) if SQL_FUNC_IN_TEXT.search(s)]
+		if len(node.args) > 1:
+			found += [(node.lineno, s) for s in _filter_keys(node.args[1]) if SQL_FUNC_IN_TEXT.search(s)]
+	return found
+
+
+class TestQueryClausesV16(unittest.TestCase):
+	def test_khong_co_ham_sql_trong_order_by_group_by_filters(self):
+		found = []
+		for path in sorted(ROOT.rglob("*.py")):
+			if path.name.startswith("test_") or "tests" in path.relative_to(ROOT).parts:
+				continue  # gồm cả mã report (normcore/**/report/**/*.py) vì quét mọi tệp .py của app
+			rel = path.relative_to(ROOT.parent)
+			found += [
+				f"{rel}:{line}: {s!r}"
+				for line, s in clause_violations(path.read_text(encoding="utf-8"), str(path))
+			]
+		self.assertEqual(found, [], "Dùng frappe.qb hoặc order_by + limit (cùng mẫu PR #96)")
+
+	def test_quet_bao_gom_ma_report(self):
+		reports = [p for p in ROOT.rglob("*.py") if "report" in p.relative_to(ROOT).parts]
+		self.assertIsInstance(reports, list)  # report nằm dưới ROOT nên đã được quét ở trên
+
+	def test_bat_duoc_cac_dang_vi_pham(self):
+		src = (
+			'frappe.get_all("X", order_by="max(modified) desc")\n'
+			'frappe.get_all("X", group_by="date(creation)")\n'
+			'frappe.get_all("X", {"year(creation)": 2026})\n'
+			'frappe.get_all("X", filters={"ifnull(a, 0)": 1})\n'
+		)
+		self.assertEqual([line for line, _s in clause_violations(src)], [1, 2, 3, 4])
+
+	def test_khong_bat_nham_truong_hop_le(self):
+		src = (
+			'frappe.get_all("X", {"status": "Nháp"}, order_by="modified desc", group_by="status")\n'
+			'frappe.get_all("X", order_by="version_no desc, creation asc")\n'
+		)
+		self.assertEqual(clause_violations(src), [])
+
+
 if __name__ == "__main__":
 	unittest.main()

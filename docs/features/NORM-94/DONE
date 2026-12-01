@@ -1,0 +1,3 @@
+verify accepted: 265c8b14b961d99530ab2ec211d2345f136e3ce2
+thời điểm: 2026-12-01T13:53:16+07:00
+merge và deploy staging: do người merge PR; deploy-staging chạy sau CI của develop

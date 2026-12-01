@@ -66,6 +66,16 @@ def _stats_for(sc, rows, run, filters, use_adjusted):
 	return summary, selected, excluded
 
 
+def _cpi_info(run) -> dict:
+	"""NORM-94 YC-06: có chỉ số giá cho tháng tính giá (tháng của costing_date) không (BR-ADJ-009)."""
+	from normcore.benchmark import reference as ref
+
+	target = ref.month_start(run.costing_date)
+	index = benchmark_api._cpi_by_month().get(target)
+	ok = index is not None and Decimal(str(index)) > 0
+	return {"available": bool(ok), "target_month": target, "index_target": index if ok else None}
+
+
 def _filters(provinces, levels, ownerships):
 	return {
 		"provinces": _list(provinces),
@@ -170,6 +180,12 @@ def get_comparison(run, provinces=None, levels=None, ownerships=None, use_adjust
 		summary, _sel, _exc = _stats_for(
 			c, prices.get(c.technical_service, []), run_doc, filters, use_adjusted
 		)
+		raw = None
+		if use_adjusted:  # giá gốc cạnh giá hiệu chỉnh (NORM-94 YC-06)
+			raw = stats.summarize(
+				c.calculated_price, _sel, settings.get("min_benchmark_facilities"), use_adjusted=False
+			)
+			raw = {k: raw[k] for k in ("min", "median", "max", "deviation_pct")}
 		out.append(
 			{
 				"service_cost": c.name,
@@ -179,8 +195,18 @@ def get_comparison(run, provinces=None, levels=None, ownerships=None, use_adjust
 				"calculated_price": c.calculated_price,
 				**{
 					k: summary[k]
-					for k in ("count", "min", "median", "max", "deviation_pct", "sufficient", "label")
+					for k in (
+						"count",
+						"min",
+						"median",
+						"max",
+						"deviation_pct",
+						"sufficient",
+						"label",
+						"adjusted_missing",
+					)
 				},
+				**({"raw": raw} if raw is not None else {}),
 				"exceeds": stats.exceeds(summary["deviation_pct"], tolerance),
 				"suggestion_counts": counts.get(c.name, _empty_counts()),
 			}
@@ -188,7 +214,12 @@ def get_comparison(run, provinces=None, levels=None, ownerships=None, use_adjust
 	out.sort(
 		key=lambda r: (r["deviation_pct"] is None, -abs(r["deviation_pct"] or 0), r["technical_service"])
 	)
-	return {"run": _run_view(run_doc, tolerance), "filter_options": options, "rows": out}
+	return {
+		"run": _run_view(run_doc, tolerance),
+		"filter_options": options,
+		"rows": out,
+		"cpi": _cpi_info(run_doc),
+	}
 
 
 def _detail_base(service_cost, provinces, levels, ownerships, use_adjusted):
@@ -207,7 +238,7 @@ def _detail_base(service_cost, provinces, levels, ownerships, use_adjusted):
 @frappe.whitelist()
 def get_service_detail(service_cost, provinces=None, levels=None, ownerships=None, use_adjusted=0):
 	"""Chi tiết một dịch vụ: giá tham chiếu, giá bị loại, cơ cấu giá, gợi ý (FR-ADJ-001, 010)."""
-	sc, _run_doc, tolerance, summary, selected, excluded = _detail_base(
+	sc, run_doc, tolerance, summary, selected, excluded = _detail_base(
 		service_cost, provinces, levels, ownerships, use_adjusted
 	)
 	is_scenario = _is_scenario_cost(sc)
@@ -230,6 +261,7 @@ def get_service_detail(service_cost, provinces=None, levels=None, ownerships=Non
 		},
 		"prices": selected,
 		"excluded": excluded,
+		"cpi": _cpi_info(run_doc),
 		"breakdown": stats.breakdown(sc.as_dict()),
 		"suggestions": suggestions,
 		"is_scenario": is_scenario,

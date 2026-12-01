@@ -130,15 +130,24 @@ def confirm(confirmations, depts, user, now):
 	return count, all(r.get("confirmed_by") for r in confirmations)
 
 
+def _vn_money(value) -> str:
+	"""Số tiền kiểu Việt: dấu chấm nghìn, dấu phẩy thập phân (NFR-LOC-001); bỏ phần thập phân .00."""
+	text = f"{_dec(value):,.2f}"
+	if text.endswith(".00"):
+		text = text[:-3]
+	return text.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def approve_errors(items, acknowledged) -> list[str]:
-	"""FR-PRICE-003: dòng dưới giá thành phải được Giám đốc xác nhận riêng."""
+	"""FR-PRICE-003: dòng dưới giá thành phải được Giám đốc xác nhận riêng. Thông báo nêu mã và tên dịch vụ."""
 	ack = set(acknowledged or [])
 	for it in items:
 		if it.get("below_cost") and it.get("name") in ack:
 			it["director_ack"] = 1
 	return [
-		f"Dòng {it['technical_service']}: giá đề xuất {_dec(it['proposed_price']):,.2f} thấp hơn giá thành toàn bộ "
-		f"{_dec(it['full_cost']):,.2f}, Giám đốc cần xác nhận riêng dòng này"
+		f"Dòng {it['technical_service']}{' · ' + it['service_name'] if it.get('service_name') else ''}: "
+		f"giá đề xuất {_vn_money(it['proposed_price'])} thấp hơn giá thành toàn bộ "
+		f"{_vn_money(it['full_cost'])}, Giám đốc cần xác nhận riêng dòng này"
 		for it in items
 		if it.get("below_cost") and not it.get("director_ack")
 	]

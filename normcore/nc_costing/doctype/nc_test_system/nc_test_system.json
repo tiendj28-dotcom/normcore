@@ -156,7 +156,10 @@
   },
   {
    "role": "NC Auditor",
-   "read": 1
+   "read": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1
   }
  ],
  "search_fields": "technical_service,department",

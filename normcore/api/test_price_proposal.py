@@ -488,6 +488,111 @@ class TestComparisonExport(ActionCase):
 		self._file(api.export_price_comparison, self.aud, prop)
 
 
+class TestYC06ComparisonCpi(TestComparisonExport):
+	"""NORM-94 YC-06: tệp so sánh có sheet "Hiệu chỉnh CPI" (FR-OUT-007)."""
+
+	test_TC_OUT_05_xuat_bang_so_sanh_gia = None  # đã chạy ở lớp cha; không chạy lại
+
+	def _wb(self):
+		import io
+
+		from openpyxl import load_workbook
+
+		from normcore.api import export as export_api
+
+		_n, content = self._file(export_api.export_file, self.fin, "price_comparison", run=self.run.name)
+		return load_workbook(io.BytesIO(content))
+
+	def test_YC06_tep_so_sanh_co_sheet_cpi(self):
+		for month, value in (("2026-06-01", 100), ("2026-12-01", 104)):
+			frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+				ignore_permissions=True
+			)
+		wb = self._wb()
+		self.assertIn("Hiệu chỉnh CPI", wb.sheetnames)
+		self.assertEqual(wb.sheetnames[:2], ["Tổng hợp", "Giá tham chiếu"])
+		ws = wb["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chỉ số giá tháng 12/2026: 104")
+		header = [c.value for c in ws[2]]
+		row = next([c.value for c in r] for r in ws.iter_rows(min_row=3) if r[0].value == "DV-TEST-A")
+		self.assertEqual(row[header.index("Trung vị giá gốc")], 280000)
+		self.assertEqual(row[header.index("Trung vị giá hiệu chỉnh")], 291200)
+		# sheet cũ giữ giá gốc
+		summary = wb["Tổng hợp"]
+		h = [c.value for c in summary[1]]
+		a = next([c.value for c in r] for r in summary.iter_rows(min_row=2) if r[0].value == "DV-TEST-A")
+		self.assertEqual(a[h.index("Trung vị")], 280000)
+
+	def test_YC06_tep_so_sanh_khong_co_chi_so(self):
+		ws = self._wb()["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
+		self.assertEqual(ws.max_row, 1)
+
+
+class TestYC07Acknowledged(ActionCase):
+	"""NORM-94 YC-07: acknowledged_rows (tên dòng hoặc mã dịch vụ); thông báo nêu tên dịch vụ."""
+
+	def _below(self):
+		return self._to_director(edit={"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng")})
+
+	def test_YC07_thieu_dong_thong_bao_nen_ten_dich_vu(self):
+		name = self._below()
+		with self.assertRaises(frappe.ValidationError) as cm:
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=[])
+		msg = str(cm.exception)
+		svc_name = frappe.db.get_value("NC Technical Service", "DV-TEST-A", "service_name")
+		self.assertIn(f"DV-TEST-A · {svc_name}", msg)
+		self.assertIn("280.000", msg)
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+
+	def test_YC07_acknowledged_rows_theo_ten_dong(self):
+		name = self._below()
+		self._act(self.dir, name, "Phê duyệt", acknowledged_rows=[self._item(name, "DV-TEST-A").name])
+		self.assertEqual(self._state(name), pr.APPROVED)
+		self.assertEqual(self._item(name, "DV-TEST-A").director_ack, 1)
+
+	def test_YC07_acknowledged_rows_theo_ma_dich_vu_dang_json(self):
+		name = self._below()
+		self._act(self.dir, name, "Phê duyệt", acknowledged_rows='["DV-TEST-A"]')
+		self.assertEqual(self._state(name), pr.APPROVED)
+
+	def test_YC07_hai_tham_so_hop_lai_va_khong_nhan_nham_dong(self):
+		name = self._below()
+		with self.assertRaises(frappe.ValidationError):
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=["DV-TEST-B"])
+		self._act(
+			self.dir,
+			name,
+			"Phê duyệt",
+			acknowledged=[],
+			acknowledged_rows=["DV-TEST-A"],
+		)
+		self.assertEqual(self._state(name), pr.APPROVED)
+
+
+class TestYC10Notifications(ActionCase):
+	"""NORM-94 YC-10: thông báo của bước trước tự đóng khi phương án giá chuyển trạng thái."""
+
+	def _unread(self, user, name, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_YC10_phuong_an_gia_thong_bao_tu_dong(self):
+		name = self._submitted()
+		self.assertTrue(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self._act(self.head, name, "Xác nhận")
+		self.assertFalse(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
+		self._act(self.dir, name, "Phê duyệt")
+		self.assertFalse(self._unread(self.dir, name, "chờ phê duyệt"))
+		self.assertTrue(
+			self._unread(self.fin, name, "đã duyệt")
+			or frappe.get_all("Notification Log", {"document_name": name, "read": 0})
+		)
+
+
 class TestDirectSaveBypass(ActionCase):
 	"""QA rework: save trực tiếp ở "Nháp" không được né FR-PRICE-002/003/004."""
 
@@ -651,3 +756,73 @@ class TestScenarioSource(ActionCase):
 	def test_nguon_lan_khoa_khong_doi_van_gui_duoc(self):
 		name = self._create(apply_from="2027-01-01")
 		self.assertEqual(self._act(self.fin, name, "Gửi duyệt"), {"workflow_state": pr.WAIT_DEPT})
+
+
+class TestYC02UserPermission(ActionCase):
+	"""NORM-94 YC-02: trưởng khoa có User Permission NC Department (áp mọi DocType, như tạo tay trên Desk)
+	vẫn mở và xác nhận được phương án nhiều khoa; bảng con không bị chặn bởi User Permission của Frappe."""
+
+	def _grant_all(self, user, department):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "NC Department",
+				"for_value": department,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+
+	def test_TC_PRICE_04_truong_khoa_user_permission_nhieu_khoa(self):
+		self._two_departments()
+		for user, dept in ((self.head, self.dept), (self.head2, "KHOA-TEST-2")):
+			self._grant_all(user, dept)
+		name = self._submitted()
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		for user in (self.head, self.head2):
+			frappe.set_user(user)
+			try:
+				self.assertTrue(frappe.has_permission(DT, "read", doc=name))
+				frappe.get_doc(DT, name)  # kiểm User Permission trên Link của bảng con xảy ra ở đây
+				data = api.get_proposal(name)
+				self.assertEqual(len(data["items"]), 2)
+			finally:
+				frappe.set_user("Administrator")
+		self._act(self.head, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		with self.assertRaises(frappe.PermissionError):
+			self._act(self.head, name, "Xác nhận")
+		self._act(self.head2, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+		self.assertTrue(any("chờ phê duyệt" in s for s in self._logs(self.dir, name)))
+
+	def test_YC02_quyen_vai_tro_khac(self):
+		self._two_departments()
+		self._grant_all(self.head, self.dept)
+		self._grant_all(self.head3, "KHOA-N84-Y")
+		name = self._submitted()
+		clin = make_user("clin2.n94@normcore.test", "NC Clinician")
+		frappe.set_user(clin)
+		with self.assertRaises(frappe.PermissionError):
+			api.get_proposal(name)
+		frappe.set_user(self.aud)
+		self.assertTrue(api.get_proposal(name)["items"])
+		frappe.set_user("Administrator")
+		for action in ("Xác nhận", "Từ chối"):
+			with self.assertRaises(frappe.PermissionError):
+				self._act(self.aud, name, action, reason="x")
+		frappe.set_user(self.fin)
+		self.assertTrue(api.get_proposal(name)["items"])
+		frappe.set_user(self.head3)  # khoa không có dòng nào
+		self.assertFalse(frappe.has_permission(DT, "read", doc=name))
+		frappe.set_user("Administrator")
+
+	def test_YC02_cha_van_hep_theo_khoa(self):
+		"""Không nới phạm vi khoa của DocType cha: trưởng khoa không đọc NC Norm Set của khoa khác."""
+		self._grant_all(self.head3, "KHOA-N84-Y")
+		for field in ("department",):
+			for dt in ("NC Norm Set", "NC Clinical Procedure", "NC Equipment"):
+				meta = frappe.get_meta(dt)
+				df = meta.get_field(field)
+				self.assertTrue(df is None or not df.ignore_user_permissions, dt)

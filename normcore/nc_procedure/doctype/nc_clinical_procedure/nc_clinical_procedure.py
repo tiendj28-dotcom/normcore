@@ -240,3 +240,25 @@ def _content(doc):
 			rows.append({k: _norm(v) for k, v in d.items() if k not in _SKIP_CHILD})
 		out[table] = rows
 	return out
+
+
+def guard_child_row(row):
+	"""NORM-94 YC-03: dòng con (bước, nguồn lực, trích dẫn) lưu độc lập không lách được khóa nội dung.
+	Dòng không đổi (cha lưu khi chuyển trạng thái) thì cho qua; dòng đổi hoặc dòng mới dưới cha ngoài "Nháp" bị chặn."""
+	if row.parenttype != "NC Clinical Procedure" or not row.parent:
+		return
+	state = frappe.db.get_value("NC Clinical Procedure", row.parent, "workflow_state")
+	if not state or state == DRAFT:
+		return
+	prev = row.get_doc_before_save()
+	if prev and not row.is_new():
+		skip = _SKIP_CHILD
+		if {k: _norm(v) for k, v in prev.as_dict().items() if k not in skip} == {
+			k: _norm(v) for k, v in row.as_dict().items() if k not in skip
+		}:
+			return
+	if state in CLOSED_STATES:
+		msg = _("Quy trình đã ban hành, không sửa được. Tạo phiên bản mới.")
+	else:
+		msg = _("Quy trình đang chờ duyệt, không sửa được. Từ chối để trả về Nháp.")
+	frappe.throw(msg, title=_("Bản ghi đã khóa"))

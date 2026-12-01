@@ -1,0 +1,10 @@
+Choose procedure,Chọn quy trình
+Department · Procedure · Version,Khoa · Quy trình · Phiên bản
+Norm sets,Bộ định mức
+Unit price,Đơn giá
+Adjusted to CPI of {0} ({1}),Đã hiệu chỉnh theo chỉ số giá tháng {0} ({1})
+Index (effective → costing),Chỉ số (hiệu lực → tính giá)
+Median (adjusted),Trung vị (đã hiệu chỉnh)
+Median (original),Trung vị (giá gốc)
+No price index for the costing month; original prices are used,Chưa có chỉ số giá của tháng tính giá; dùng giá gốc
+{0} prices lack an index; original price used,{0} giá thiếu chỉ số; dùng giá gốc

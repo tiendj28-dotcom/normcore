@@ -1,0 +1,5 @@
+{
+ "app_include_js": [
+  "/assets/normcore/js/technical_service_norm.js"
+ ]
+}
