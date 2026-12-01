@@ -277,3 +277,21 @@ class TestSource(unittest.TestCase):
 		costs[1]["full_cost"] = D("50000")
 		costs[1]["calc_status"] = "Lỗi"
 		self.assertEqual(pr.source_changed(items, costs), ["DV-TEST-B"])
+
+
+class TestYC07(unittest.TestCase):
+	"""NORM-94 YC-07: thông báo nêu tên dịch vụ, số kiểu Việt."""
+
+	def test_YC07_thong_bao_ten_dich_vu_so_kieu_viet(self):
+		it = _item("r1", "DV-TEST-A", "K", "287745.46", 302100, 280000, "x")
+		it["below_cost"] = 1
+		it["service_name"] = "Xét nghiệm A"
+		(msg,) = pr.approve_errors([it], [])
+		self.assertIn("DV-TEST-A · Xét nghiệm A", msg)
+		self.assertIn("280.000", msg)
+		self.assertIn("287.745,46", msg)
+		self.assertNotIn("287,745", msg)
+
+	def test_YC07_vn_money(self):
+		self.assertEqual(pr._vn_money("1234567.5"), "1.234.567,50")
+		self.assertEqual(pr._vn_money(302100), "302.100")

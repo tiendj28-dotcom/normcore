@@ -271,6 +271,33 @@ def _json(value, default):
 	return frappe.parse_json(value) if isinstance(value, str) else value
 
 
+def _service_names(doc):
+	return {
+		s.name: s.service_name
+		for s in frappe.get_all(
+			"NC Technical Service",
+			{"name": ["in", [i.technical_service for i in doc.items] or [""]]},
+			["name", "service_name"],
+		)
+	}
+
+
+def _ack_names(items, *lists):
+	"""YC-07: `acknowledged` và `acknowledged_rows` hợp lại; phần tử là tên dòng hoặc mã dịch vụ -> tên dòng."""
+	by_service = {}
+	for it in items:
+		by_service.setdefault(it["technical_service"], []).append(it["name"])
+	names = {it["name"] for it in items}
+	out = []
+	for value in lists:
+		for v in _json(value, []):
+			if v in names:
+				out.append(v)
+			else:
+				out.extend(by_service.get(v, []))
+	return out
+
+
 def _set_items(doc, dict_rows, fields):
 	by_name = {d["name"]: d for d in dict_rows}
 	for row in doc.items:
@@ -294,7 +321,9 @@ def _head_users(depts):
 
 
 @frappe.whitelist()
-def apply_action(proposal, action, reason=None, acknowledged=None, department=None, note=None):
+def apply_action(
+	proposal, action, reason=None, acknowledged=None, department=None, note=None, acknowledged_rows=None
+):
 	"""Gửi duyệt / Xác nhận / Phê duyệt / Từ chối (technical-design 3.2)."""
 	user = frappe.session.user
 	if not frappe.has_permission(DT, "read", doc=proposal):
@@ -350,7 +379,10 @@ def apply_action(proposal, action, reason=None, acknowledged=None, department=No
 		return {"workflow_state": new_state}
 
 	if action == logic.ACT_APPROVE:
-		errors = logic.approve_errors(items, _json(acknowledged, []))
+		names = _service_names(doc)
+		for it in items:
+			it["service_name"] = names.get(it["technical_service"])
+		errors = logic.approve_errors(items, _ack_names(items, acknowledged, acknowledged_rows))
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Chưa phê duyệt được"))
 		try:

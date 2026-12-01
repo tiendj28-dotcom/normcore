@@ -529,6 +529,47 @@ class TestYC06ComparisonCpi(TestComparisonExport):
 		self.assertEqual(ws.max_row, 1)
 
 
+class TestYC07Acknowledged(ActionCase):
+	"""NORM-94 YC-07: acknowledged_rows (tên dòng hoặc mã dịch vụ); thông báo nêu tên dịch vụ."""
+
+	def _below(self):
+		return self._to_director(edit={"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng")})
+
+	def test_YC07_thieu_dong_thong_bao_nen_ten_dich_vu(self):
+		name = self._below()
+		with self.assertRaises(frappe.ValidationError) as cm:
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=[])
+		msg = str(cm.exception)
+		svc_name = frappe.db.get_value("NC Technical Service", "DV-TEST-A", "service_name")
+		self.assertIn(f"DV-TEST-A · {svc_name}", msg)
+		self.assertIn("280.000", msg)
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+
+	def test_YC07_acknowledged_rows_theo_ten_dong(self):
+		name = self._below()
+		self._act(self.dir, name, "Phê duyệt", acknowledged_rows=[self._item(name, "DV-TEST-A").name])
+		self.assertEqual(self._state(name), pr.APPROVED)
+		self.assertEqual(self._item(name, "DV-TEST-A").director_ack, 1)
+
+	def test_YC07_acknowledged_rows_theo_ma_dich_vu_dang_json(self):
+		name = self._below()
+		self._act(self.dir, name, "Phê duyệt", acknowledged_rows='["DV-TEST-A"]')
+		self.assertEqual(self._state(name), pr.APPROVED)
+
+	def test_YC07_hai_tham_so_hop_lai_va_khong_nhan_nham_dong(self):
+		name = self._below()
+		with self.assertRaises(frappe.ValidationError):
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=["DV-TEST-B"])
+		self._act(
+			self.dir,
+			name,
+			"Phê duyệt",
+			acknowledged=[],
+			acknowledged_rows=["DV-TEST-A"],
+		)
+		self.assertEqual(self._state(name), pr.APPROVED)
+
+
 class TestDirectSaveBypass(ActionCase):
 	"""QA rework: save trực tiếp ở "Nháp" không được né FR-PRICE-002/003/004."""
 
