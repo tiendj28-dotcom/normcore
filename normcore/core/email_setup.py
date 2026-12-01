@@ -127,13 +127,16 @@ def status() -> dict:
 	since = add_days(now_datetime(), -7)
 	errors = frappe.db.count("Email Queue", {"status": "Error", "creation": (">=", since)})
 	host = frappe.conf.get("host_name")
+	from frappe.utils import get_url
+
+	link = get_url()  # Frappe tự thêm :8000 vào host_name khi không đặt restart_supervisor/systemd_on_update
 	out = {
 		"outgoing_account": {
 			"ok": acc_ok,
 			"name": acc.get("name") if acc_ok else None,
 			"email_id": acc.get("email_id") if acc_ok else None,
 		},
-		"host_name": {"ok": link_base_ok(host), "value": host},
+		"host_name": {"ok": link_base_ok(host) and link == str(host).rstrip("/"), "value": host, "link_base": link},
 		"scheduler": {"ok": not is_scheduler_disabled()},
 		"email_queue_errors": {"ok": errors == 0, "count": errors, "since": str(since)},
 	}

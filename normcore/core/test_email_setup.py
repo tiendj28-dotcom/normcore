@@ -63,7 +63,7 @@ class TestEmailSetup(FrappeTestCase):
 
 	def test_NORM100_status_khong_lo_mat_khau(self):
 		self._run(CONF)
-		with patch.object(frappe, "conf", frappe._dict({**CONF, "host_name": "https://normcore.example.vn"})):
+		with patch.object(frappe.local, "conf", frappe._dict({**frappe.local.conf, **CONF, "host_name": "https://normcore.example.vn", "restart_supervisor_on_update": 1})):
 			st = email_setup.status()
 		for k in ("outgoing_account", "host_name", "scheduler", "email_queue_errors", "ok"):
 			self.assertIn(k, st)
