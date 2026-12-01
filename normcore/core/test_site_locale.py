@@ -1,6 +1,7 @@
 """NORM-99 (H-04, NFR-USE-001): ngôn ngữ hệ thống tiếng Việt, khách theo ngôn ngữ hệ thống."""
 
 import random
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -213,7 +214,10 @@ class TestGuestPages(SiteLocaleBase):
 			).insert(ignore_permissions=True)
 		frappe.db.delete("Email Queue", {"reference_name": email})
 		self._as_guest_en("/update-password")
-		reset_password(email)
+		# Gửi thư ngay (now=True) làm Frappe gọi frappe.db.commit(), sẽ chốt luôn dữ liệu chưa commit của module
+		# chạy trước và làm các test sau trùng khóa; chặn commit để test này không rò trạng thái.
+		with patch.object(frappe.db, "commit"):
+			reset_password(email)
 		frappe.set_user("Administrator")
 		err = frappe.get_all("Error Log", {"creation": (">", self._t0)}, ["method", "error"], limit=1)
 		parents = frappe.get_all(
