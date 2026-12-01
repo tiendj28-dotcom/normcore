@@ -14,8 +14,8 @@ Khi trên đĩa đã có `private/files/ho-so-<run>.zip`, Frappe (`File.save_fil
 ## Ảnh hưởng dữ liệu
 Patch `normcore/patches/norm102_dedupe_bundles.py` (idempotent): mỗi lần tính giữ bản hồ sơ nén mới nhất, xóa các bản trùng. Không đụng File khác.
 
-## ASM-NORM102-03
-Assertion cũ trong `test_ho_so_nen_chay_nen_va_loi` đếm File theo tên đúng; đổi thành `len(_bundle_records(run)) == 1` (vẫn so bằng 1), theo quyết định BA.
+## ASM-NORM102-03 (Quyết định BA: chọn B)
+Assertion cũ của `test_ho_so_nen_chay_nen_va_loi` (đếm File theo tên đúng `== 1`) giữ nguyên văn; thêm ngay dưới `len(_bundle_records(run)) == 1`. Test xóa tệp mồ côi `private/files/ho-so-<run>.zip` (không File nào trỏ tới) trước lần đóng gói đầu để không chập chờn trên bench dùng chung.
 
 ## Cách kiểm
 `scripts/with_bench.sh 'bench --site normcore.test migrate && bench --site normcore.test run-tests --app normcore --module normcore.api.test_export'` (gồm 6 test `test_NORM102_*`); `pytest normcore/tests/unit/test_query_fields_v16.py`.

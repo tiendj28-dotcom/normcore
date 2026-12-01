@@ -73,6 +73,14 @@ class TestExportApi(FrappeTestCase):
 		frappe.set_user("Administrator")
 		frappe.response.pop("filecontent", None)
 
+	def _rm_orphan_bundle(self):
+		import os
+
+		url = f"/private/files/ho-so-{self.run.name}.zip"
+		path = frappe.get_site_path("private", "files", f"ho-so-{self.run.name}.zip")
+		if os.path.exists(path) and not frappe.db.exists("File", {"file_url": url}):
+			os.remove(path)
+
 	def _cost(self, service):
 		return frappe.db.get_value(
 			"NC Service Cost", {"costing_run": self.run.name, "technical_service": service}
@@ -225,6 +233,7 @@ class TestExportApi(FrappeTestCase):
 		self.assertTrue(out["queued"])
 		self.assertEqual(enq.call_args.kwargs["queue"], "long")
 		frappe.set_user("Administrator")
+		self._rm_orphan_bundle()  # chuẩn bị dữ liệu: tệp mồ côi trên bench dùng chung làm Frappe thêm hậu tố
 		url = api.build_bundle(self.run.name, FIN)
 		f = frappe.get_doc("File", {"file_url": url})
 		self.assertEqual(f.is_private, 1)
@@ -245,7 +254,13 @@ class TestExportApi(FrappeTestCase):
 		):
 			api.build_bundle(self.run.name, FIN)
 		self.assertEqual(len([e for e in self._events(self.run.name) if "Hồ sơ nén" in e["detail"]]), 1)
-		self.assertEqual(len(api._bundle_records(self.run.name)), 1)  # ASM-NORM102-03
+		self.assertEqual(
+			frappe.db.count(
+				"File", {"attached_to_name": self.run.name, "file_name": f"ho-so-{self.run.name}.zip"}
+			),
+			1,
+		)
+		self.assertEqual(len(api._bundle_records(self.run.name)), 1)  # ASM-NORM102-03 (B)
 		self.assertTrue(
 			frappe.db.exists("Error Log", {"method": ["like", f"%Xuất hồ sơ nén {self.run.name}%"]})
 		)
