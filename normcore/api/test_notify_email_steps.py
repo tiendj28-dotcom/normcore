@@ -40,7 +40,7 @@ class EmailMixin:
 	def _email_setup(self):
 		for n in frappe.get_all("Email Account", {"default_outgoing": 1}, pluck="name"):
 			frappe.db.set_value("Email Account", n, "default_outgoing", 0)
-		frappe.cache.delete_value("outgoing_email_account")
+		email_setup.clear_outgoing_cache()
 		conf = frappe._dict({**frappe.conf, **CONF, "host_name": HOST, "restart_supervisor_on_update": 1})
 		with patch.object(frappe, "conf", conf):
 			self.assertEqual(email_setup.ensure_outgoing_account(), "created")
@@ -51,7 +51,7 @@ class EmailMixin:
 		)
 		self._conf.start()
 		self.addCleanup(self._conf.stop)
-		self.addCleanup(frappe.cache.delete_value, "outgoing_email_account")
+		self.addCleanup(email_setup.clear_outgoing_cache)
 		# Chỉ xếp hàng, không gửi ngay (frappe test gửi ngay với now=True và commit): không mở SMTP, không commit.
 		real = frappe.sendmail
 

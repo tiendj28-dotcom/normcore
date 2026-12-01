@@ -21,11 +21,11 @@ class TestEmailSetup(FrappeTestCase):
 		frappe.set_user("Administrator")
 		for n in frappe.get_all("Email Account", {"default_outgoing": 1}, pluck="name"):
 			frappe.db.set_value("Email Account", n, "default_outgoing", 0)
-		frappe.cache.delete_value("outgoing_email_account")
+		email_setup.clear_outgoing_cache()
 
 	def tearDown(self):
 		frappe.db.rollback()
-		frappe.cache.delete_value("outgoing_email_account")
+		email_setup.clear_outgoing_cache()
 
 	def _run(self, conf):
 		with patch.object(frappe, "conf", frappe._dict(conf)):

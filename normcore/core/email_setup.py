@@ -122,12 +122,22 @@ def ensure_outgoing_account() -> str:
 			result = "updated"
 		doc.flags.ignore_permissions = True
 		doc.save() if not doc.is_new() else doc.insert()
-		frappe.cache.delete_value("outgoing_email_account")
+		clear_outgoing_cache()
 		return result
 	except Exception:
 		frappe.db.rollback()
 		frappe.log_error(title="NORM-100: không lưu được Email Account gửi đi")
 		return "error"
+
+
+def clear_outgoing_cache():
+	"""Frappe nhớ tài khoản gửi đi trong `frappe.local.outgoing_email_account` suốt tiến trình; xóa để
+	`find_outgoing` đọc lại CSDL (sau khi đổi tài khoản, và trong test sau khi rollback)."""
+	import frappe
+
+	if hasattr(frappe.local, "outgoing_email_account"):
+		del frappe.local.outgoing_email_account
+	frappe.cache.delete_value("outgoing_email_account")
 
 
 def status() -> dict:
