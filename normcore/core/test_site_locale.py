@@ -1,6 +1,7 @@
 """NORM-99 (H-04, NFR-USE-001): ngôn ngữ hệ thống tiếng Việt, khách theo ngôn ngữ hệ thống."""
 
 import random
+import unicodedata
 from unittest.mock import patch
 
 import frappe
@@ -179,7 +180,8 @@ class TestGuestPages(SiteLocaleBase):
 
 		site_locale.ensure_site_language()
 		self._as_guest_en("/login")
-		html = frappe.safe_decode(get_response("login").get_data())
+		# CI trả chuỗi dịch ở dạng NFD (dấu tách rời); chuẩn hóa NFC trước khi so khớp
+		html = unicodedata.normalize("NFC", frappe.safe_decode(get_response("login").get_data()))
 		self.assertIn("Mật khẩu", html)
 		self.assertIn("Quên mật khẩu?", html)
 		m = re.search(r"<title>(.*?)</title>", html, flags=re.S)
