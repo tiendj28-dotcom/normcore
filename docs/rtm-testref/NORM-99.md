@@ -1,0 +1,1 @@
+| NFR-USE-001 (NORM-99) | `normcore/core/test_site_locale.py` (`test_NORM99_*`: patch vi, khách en → vi, trang đăng nhập, email đặt lại mật khẩu, chuỗi JS), `tests/unit/test_norm99_login_vi.py`, `tests/unit/test_hook_registry.py::TestNorm99` |
