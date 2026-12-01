@@ -107,3 +107,22 @@ class TestPendingSources(NotifyBase):
 		self.assertEqual(got[0]["route"], f"/app/procedure-editor/{self.name}")
 		self.assertEqual(wf.pending_for(other), [])
 		self.assertEqual(wf.pending_for("Guest"), [])
+
+
+class TestYC10CloseForDoc(NotifyBase):
+	def test_YC10_close_for_doc_chi_dong_chua_doc_cua_ban_ghi(self):
+		notify.notify([self.u1, self.u2], "chờ A", DT, self.name)
+		other = make_procedure(self.service, self.dept, version=2)
+		notify.notify([self.u1], "chờ B", DT, other.name)
+		self.assertEqual(notify.close_for_doc(DT, self.name), 2)
+		self.assertEqual(notify.close_for_doc(DT, self.name), 0)  # không đóng lại
+		reads = frappe.get_all(
+			"Notification Log",
+			{"document_type": DT, "document_name": self.name},
+			pluck="read",
+		)
+		self.assertEqual(reads, [1, 1])  # không xóa, chỉ đánh dấu đã đọc
+		self.assertEqual(
+			frappe.get_all("Notification Log", {"document_name": other.name, "read": 0}, pluck="subject"),
+			["chờ B"],
+		)

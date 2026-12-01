@@ -313,6 +313,7 @@ def _transition(doc, action, new_state, reason=None):
 	doc.flags.audit_detail = reason or None
 	doc.save(ignore_permissions=True)
 	doc.add_comment("Workflow", f"{action}: {old} → {new_state}" + (f" — {reason}" if reason else ""))
+	notify.close_for_doc(DT, doc.name)  # YC-10: thông báo của bước trước tự đóng, trước thông báo mới
 
 
 def _head_users(depts):

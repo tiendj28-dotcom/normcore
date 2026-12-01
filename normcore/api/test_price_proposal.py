@@ -570,6 +570,28 @@ class TestYC07Acknowledged(ActionCase):
 		self.assertEqual(self._state(name), pr.APPROVED)
 
 
+class TestYC10Notifications(ActionCase):
+	"""NORM-94 YC-10: thông báo của bước trước tự đóng khi phương án giá chuyển trạng thái."""
+
+	def _unread(self, user, name, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_YC10_phuong_an_gia_thong_bao_tu_dong(self):
+		name = self._submitted()
+		self.assertTrue(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self._act(self.head, name, "Xác nhận")
+		self.assertFalse(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
+		self._act(self.dir, name, "Phê duyệt")
+		self.assertFalse(self._unread(self.dir, name, "chờ phê duyệt"))
+		self.assertTrue(self._unread(self.fin, name, "đã duyệt") or frappe.get_all(
+			"Notification Log", {"document_name": name, "read": 0}
+		))
+
+
 class TestDirectSaveBypass(ActionCase):
 	"""QA rework: save trực tiếp ở "Nháp" không được né FR-PRICE-002/003/004."""
 

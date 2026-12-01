@@ -207,6 +207,7 @@ def _withdraw(doc, reason):
 	frappe.db.set_value(DT, doc.name, "workflow_state", new_state, update_modified=False)
 	audit.log_event("Chuyển trạng thái", DT, doc.name, state, new_state, detail=reason)
 	doc.add_comment("Workflow", f"Thu hồi: {state} → {new_state} — {reason}")
+	notify.close_for_doc(DT, doc.name)
 	_notify([doc.owner], f"{doc.name}: đã thu hồi — {reason}", doc)
 	return {"workflow_state": new_state}
 
@@ -256,6 +257,7 @@ def _flag_norm_sets(doc):
 
 def _after_action(doc, action, from_state, new_state, reason):
 	name = doc.name
+	notify.close_for_doc(DT, name)  # YC-10: thông báo của bước trước tự đóng, trước khi tạo thông báo mới
 	if action in ("Gửi duyệt", "Đồng ý", "Thông qua"):
 		_notify(_recipients(new_state, doc), f"{name}: {new_state[0].lower()}{new_state[1:]}", doc)
 	elif action == "Ban hành":
@@ -427,6 +429,7 @@ def supersede_due(today=None, for_procedure=None):
 		audit.log_event(
 			"Chuyển trạng thái", DT, name, approval.PUBLISHED, approval.SUPERSEDED, user="Administrator"
 		)
+		notify.close_for_doc(DT, name)
 	return len(names)
 
 

@@ -210,3 +210,40 @@ class TestApplyAction(WorkflowBase):
 		self.assertEqual(wf.get_review(self.name)["actions"], [])
 		frappe.set_user(self.sec)
 		self.assertTrue(wf.get_review(self.name)["is_secretary"])
+
+
+class TestYC10ThongBaoTuDong(WorkflowBase):
+	"""NORM-94 YC-10: thông báo "chờ duyệt" của bước trước tự đóng; thông báo kết quả vẫn chưa đọc."""
+
+	def _unread(self, user, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": self.name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_YC10_thong_bao_buoc_truoc_tu_dong(self):
+		self.act(self.clin, "Gửi duyệt")
+		self.assertTrue(self._unread(self.head, "chờ trưởng khoa duyệt"))
+		self.act(self.head, "Đồng ý")
+		self.assertFalse(self._unread(self.head, "chờ trưởng khoa duyệt"))  # đã đóng
+		self.assertTrue(self._unread(self.sec, "chờ hội đồng thẩm định"))
+		self.act(self.sec, "Thông qua")
+		self.assertFalse(self._unread(self.sec, "chờ hội đồng thẩm định"))
+		self.assertTrue(self._unread(self.director, "chờ ban hành"))
+		self.act(self.director, "Ban hành", decision_no="1/QĐ", effective_date="2026-01-01")
+		self.assertFalse(self._unread(self.director, "chờ ban hành"))
+		self.assertTrue(self._unread(self.clin, "đã ban hành"))
+		self.assertTrue(  # không xóa, chỉ đánh dấu đã đọc
+			frappe.db.exists("Notification Log", {"for_user": self.head, "document_name": self.name, "read": 1})
+		)
+
+	def test_YC10_ban_cu_thay_the_dong_thong_bao(self):
+		self.to_council()
+		self.assertTrue(self._unread(self.sec, "chờ hội đồng thẩm định"))
+		frappe.db.set_value(DT, self.name, "workflow_state", "Đã ban hành")
+		frappe.db.set_value(DT, self.name, "effective_date", "2020-01-01")
+		newer = make_procedure(self.service, self.dept, version=2)
+		frappe.db.set_value(DT, newer.name, {"workflow_state": "Đã ban hành", "effective_date": "2020-02-01"})
+		wf.supersede_due()
+		self.assertEqual(frappe.db.get_value(DT, self.name, "workflow_state"), "Đã thay thế")
+		self.assertFalse(self._unread(self.sec, "chờ hội đồng thẩm định"))
