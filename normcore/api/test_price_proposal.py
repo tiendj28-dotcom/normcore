@@ -528,6 +528,23 @@ class TestYC06ComparisonCpi(TestComparisonExport):
 		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
 		self.assertEqual(ws.max_row, 1)
 
+	def test_NORM97_tep_so_sanh_thieu_chi_so_co_canh_bao(self):
+		wb = self._wb()
+		ws = wb["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
+		self.assertIn("thiếu chỉ số giá tháng 12/2026", ws["B1"].value)
+		info = {r[0].value: r[1].value for r in wb["Thông tin xuất"].iter_rows() if r[0].value}
+		self.assertEqual(info["Hiệu chỉnh CPI"], ws["B1"].value)
+
+	def test_NORM97_tep_so_sanh_co_chi_so_ghi_nhan_hieu_chinh(self):
+		for month, value in (("2026-06-01", 100), ("2026-12-01", 104)):
+			frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+				ignore_permissions=True
+			)
+		wb = self._wb()
+		info = {r[0].value: r[1].value for r in wb["Thông tin xuất"].iter_rows() if r[0].value}
+		self.assertTrue(info["Hiệu chỉnh CPI"].startswith("Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 104)"))
+
 
 class TestYC07Acknowledged(ActionCase):
 	"""NORM-94 YC-07: acknowledged_rows (tên dòng hoặc mã dịch vụ); thông báo nêu tên dịch vụ."""
@@ -591,6 +608,33 @@ class TestYC10Notifications(ActionCase):
 			self._unread(self.fin, name, "đã duyệt")
 			or frappe.get_all("Notification Log", {"document_name": name, "read": 0})
 		)
+
+
+class TestNORM101PartialConfirm(ActionCase):
+	"""NORM-101: xác nhận một phần chỉ đóng thông báo của trưởng khoa vừa xác nhận (TC-NOTI-01)."""
+
+	def _unread(self, user, name, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_TC_NOTI_01_xac_nhan_mot_phan_khong_dong_khoa_khac(self):
+		self._two_departments()
+		name = self._submitted()
+		self.assertTrue(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self._act(self.head, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		self.assertFalse(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self._act(self.head2, name, "Xác nhận")
+		self.assertFalse(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
+		logs = frappe.get_all("Notification Log", {"document_name": name}, ["document_type", "document_name"])
+		self.assertTrue(logs)
+		for log in logs:
+			self.assertEqual((log.document_type, log.document_name), (DT, name))
 
 
 class TestDirectSaveBypass(ActionCase):
@@ -826,3 +870,49 @@ class TestYC02UserPermission(ActionCase):
 				meta = frappe.get_meta(dt)
 				df = meta.get_field(field)
 				self.assertTrue(df is None or not df.ignore_user_permissions, dt)
+
+
+class TestNORM105YC07(ActionCase):
+	"""NORM-105 YC-07: phiếu có hai dòng dưới giá thành (như PAG-2026-105), xác nhận qua apply_action."""
+
+	def _edit(self):
+		return {
+			"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng"),
+			"DV-TEST-B": (1000, "Giá cạnh tranh theo vùng"),
+		}
+
+	def _below2(self):
+		return self._to_director(edit=self._edit())
+
+	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_thieu(self):
+		name = self._below2()
+		with self.assertRaises(frappe.ValidationError) as cm:
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=["DV-TEST-A"])
+		msg = str(cm.exception)
+		svc_b = frappe.db.get_value("NC Technical Service", "DV-TEST-B", "service_name")
+		self.assertIn(f"DV-TEST-B · {svc_b}", msg)
+		self.assertNotIn("DV-TEST-A", msg)
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+		for row in frappe.get_doc(DT, name).items:
+			self.assertEqual(row.director_ack, 0)
+
+	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_du(self):
+		name = self._below2()
+		self._act(
+			self.dir,
+			name,
+			"Phê duyệt",
+			acknowledged_rows=[self._item(name, "DV-TEST-A").name, "DV-TEST-B"],
+		)
+		self.assertEqual(self._state(name), pr.APPROVED)
+		for row in frappe.get_doc(DT, name).items:
+			expected = 1 if row.technical_service in self._edit() else 0
+			self.assertEqual(row.director_ack, expected, row.technical_service)
+
+	def test_YC07_hop_thoai_cung_api(self):
+		import json
+
+		name = self._below2()
+		acked = [self._item(name, "DV-TEST-A").name, self._item(name, "DV-TEST-B").name]
+		self._act(self.dir, name, "Phê duyệt", acknowledged=json.dumps(acked))
+		self.assertEqual(self._state(name), pr.APPROVED)

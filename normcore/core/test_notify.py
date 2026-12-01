@@ -126,3 +126,13 @@ class TestYC10CloseForDoc(NotifyBase):
 			frappe.get_all("Notification Log", {"document_name": other.name, "read": 0}, pluck="subject"),
 			["chờ B"],
 		)
+
+	def test_NORM101_close_for_doc_users_chi_dong_cua_nguoi_chi_dinh(self):
+		notify.notify([self.u1, self.u2], "chờ A", DT, self.name)
+		self.assertEqual(notify.close_for_doc(DT, self.name, users=[self.u1]), 1)
+		self.assertEqual(
+			frappe.get_all("Notification Log", {"document_name": self.name, "read": 0}, pluck="for_user"),
+			[self.u2],
+		)
+		self.assertEqual(notify.close_for_doc(DT, self.name, users=[]), 0)
+		self.assertEqual(notify.close_for_doc(DT, self.name), 1)  # None: mọi người nhận

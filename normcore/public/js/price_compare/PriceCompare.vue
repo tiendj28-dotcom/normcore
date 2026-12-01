@@ -45,7 +45,12 @@
 				<input v-model="q" type="search" class="form-control input-sm nc-pc__search" :placeholder="__('Search service')" :aria-label="__('Search service')" />
 			</section>
 
-			<div v-if="showRaw" class="text-muted nc-pc__small" role="status">{{ __("Adjusted to CPI of {0} ({1})", [cpiMonth, cpiIndex]) }}</div>
+			<div v-if="!cpiAvailable" class="alert alert-warning nc-pc__cpi-warning" role="alert">
+				<div><strong>{{ __("Reference prices are not CPI-adjusted") }}</strong></div>
+				<div>{{ data.cpi && data.cpi.warning }}</div>
+				<a v-if="canCreateCpi" :href="cpiNewHref">{{ __("Enter price index for {0}", [cpiMonth]) }}</a>
+			</div>
+			<div v-else class="text-muted nc-pc__small" role="status">{{ data.cpi.label || __("Adjusted to CPI of {0} ({1})", [cpiMonth, cpiIndex]) }}</div>
 
 			<div v-if="!data.rows.length" class="alert alert-info" role="status">{{ __("This costing run has no service results") }}</div>
 
@@ -71,7 +76,7 @@
 								<td class="text-right">{{ r.count }}</td>
 								<template v-if="r.sufficient">
 									<td class="text-right">{{ money(r.min) }}</td>
-									<td class="text-right">
+									<td class="text-right" :title="r.adjustment_label">
 										{{ money(r.median) }}
 										<span v-if="showRaw && r.adjusted_missing > 0" class="indicator-pill orange" :title="__('{0} prices lack an index; original price used', [r.adjusted_missing])">{{ r.adjusted_missing }}</span>
 									</td>
@@ -145,6 +150,7 @@
 					<template v-if="detail && !showScenario">
 						<section>
 							<h6>{{ __("Reference prices") }}</h6>
+							<div v-if="detail.stats.adjustment_label" class="text-muted nc-pc__small">{{ detail.stats.adjustment_label }}</div>
 							<table class="table table-bordered nc-pc__table">
 								<thead><tr>
 									<th scope="col">{{ __("Facility") }}</th><th scope="col">{{ __("Province/City") }}</th><th scope="col">{{ __("Level") }}</th><th scope="col">{{ __("Ownership") }}</th>
@@ -288,6 +294,13 @@ export default {
 		},
 		showRaw() {
 			return this.useAdjusted && this.cpiAvailable;
+		},
+		canCreateCpi() {
+			return !!frappe.model.can_create("NC CPI Index");
+		},
+		cpiNewHref() {
+			const m = this.data && this.data.cpi && this.data.cpi.target_month;
+			return "/app/nc-cpi-index/new?month=" + encodeURIComponent(m || "");
 		},
 		cpiMonth() {
 			const m = this.data && this.data.cpi && this.data.cpi.target_month;

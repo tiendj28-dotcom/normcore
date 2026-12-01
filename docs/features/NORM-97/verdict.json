@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Full run-tests trên site sạch: 2314 OK; pytest 1339 passed, độ phủ 98%", "TC-BM-04 và TestNORM97Cpi đạt; thiếu CPI có cảnh báo trên bàn so sánh và Excel", "Diff test chỉ thêm; phạm vi đúng; tài liệu chỉ đọc không đổi; CI 2 job xanh; chưa kiểm UI bằng trình duyệt"], "commit": "8d33943c52a1123a8d646eaf72252e385776745a"}
