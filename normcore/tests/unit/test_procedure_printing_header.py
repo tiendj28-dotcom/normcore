@@ -34,3 +34,16 @@ def test_facility_header_chi_ten_va_chi_logo():
 	assert "max-height:60px" in h
 	both = printing.facility_header("BV N95", "/files/n95_logo.png")
 	assert "BV N95" in both and "<img" in both
+
+
+def test_nc_settings_co_truong_thong_tin_don_vi():
+	import json
+	from pathlib import Path
+
+	p = Path(__file__).parents[2] / "nc_core/doctype/nc_settings/nc_settings.json"
+	d = json.loads(p.read_text(encoding="utf-8"))
+	f = {x["fieldname"]: x for x in d["fields"]}
+	assert f["facility_section"]["fieldtype"] == "Section Break"
+	assert f["facility_name"]["fieldtype"] == "Data" and f["facility_name"]["label"] == "Tên đơn vị"
+	assert f["facility_logo"]["fieldtype"] == "Attach Image" and f["facility_logo"]["label"] == "Logo đơn vị"
+	assert d["field_order"][:3] == ["facility_section", "facility_name", "facility_logo"]
