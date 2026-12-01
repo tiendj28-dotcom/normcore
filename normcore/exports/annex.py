@@ -112,7 +112,21 @@ ANNEX_II_ROWS = (
 )
 DIRECT_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS[:7] if lv == 1)
 ALLOC_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS[7:13] if lv == 1)
-PARACLINICAL_NOTE = "Bình quân gia quyền theo hệ thống xét nghiệm"
+# NORM-94 YC-09: nhãn theo loại dịch vụ cận lâm sàng. PARACLINICAL_NOTE là nhãn chung (nhóm Khác, chưa chọn nhóm).
+LAB_NOTE = "Bình quân gia quyền theo hệ thống xét nghiệm"
+DEVICE_NOTE = "Bình quân gia quyền theo hệ thống thiết bị"
+PARACLINICAL_NOTE = "Bình quân gia quyền theo hệ thống xét nghiệm/thiết bị"
+LAB_GROUPS = frozenset({"Hóa sinh", "Miễn dịch", "Huyết học", "Vi sinh", "Giải phẫu bệnh"})
+DEVICE_GROUPS = frozenset({"Chẩn đoán hình ảnh", "Thăm dò chức năng"})
+
+
+def paraclinical_note(cls_group) -> str:
+	if cls_group in LAB_GROUPS:
+		return LAB_NOTE
+	if cls_group in DEVICE_GROUPS:
+		return DEVICE_NOTE
+	return PARACLINICAL_NOTE
+
 EQA_NOTE_LABEL = "Trong đó: ngoại kiểm (đã gồm ở dòng Thuốc/Vật tư theo bộ tham số)"
 MISMATCH_TOLERANCE = Decimal("0.01")
 
@@ -193,7 +207,7 @@ def annex_rows_ii(svc: dict) -> list[list]:
 		share = _share(value, full) if key in ("@direct", "@alloc") or level == 1 else None
 		note = ""
 		if key == "@direct" and paraclinical:
-			note = PARACLINICAL_NOTE
+			note = paraclinical_note(svc.get("cls_group"))
 		if key == "full_cost":
 			diff = _direct(svc) + _alloc(svc) - full
 			if abs(diff) > MISMATCH_TOLERANCE:

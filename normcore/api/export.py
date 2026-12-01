@@ -97,7 +97,7 @@ def _dec(x):
 	return Decimal(str(x or 0))
 
 
-def _service_row(sc, names, his):
+def _service_row(sc, names, his, groups=None):
 	row = {f: _dec(sc.get(f)) for f in MONEY_FIELDS}
 	row.update(
 		service_code=sc.technical_service,
@@ -108,6 +108,7 @@ def _service_row(sc, names, his):
 		calc_status=sc.calc_status,
 		calc_message=sc.calc_message,
 		is_paraclinical=sc.is_paraclinical,
+		cls_group=(groups or {}).get(sc.technical_service),
 		alloc_lines=[
 			{
 				"component": ln.component,
@@ -136,9 +137,12 @@ def _annex_data(run_doc, meta):
 		order_by="idx",
 	):
 		his.setdefault(r.parent, r.external_code)
+	groups = dict(
+		frappe.get_all("NC Technical Service", fields=["service_code", "cls_group"], as_list=True)
+	)
 	services = []
 	for name in frappe.get_all(COST, {"costing_run": run_doc.name}, pluck="name"):
-		row = _service_row(frappe.get_doc(COST, name), names, his)
+		row = _service_row(frappe.get_doc(COST, name), names, his, groups)
 		row["price_category"] = run_doc.price_category
 		services.append(row)
 	return {

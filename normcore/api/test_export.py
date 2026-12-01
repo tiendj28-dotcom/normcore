@@ -350,3 +350,17 @@ class TestYC08NormSetsCls(TestExportApi):
 		names = {n for n, _c in api._bundle_files(frappe.get_doc("NC Costing Run", self.run.name), FIN)}
 		self.assertIn(f"{self.ts_set}.xlsx", names)
 		self.assertIn(f"{self.ts_set}.pdf", names)
+
+	def test_YC09_phu_luc_ii_nhan_theo_nhom(self):
+		frappe.db.set_value("NC Service Cost", self.cost_a, "is_paraclinical", 1)
+		frappe.db.set_value("NC Service Cost", self._cost("DV-TEST-B"), "is_paraclinical", 1)
+		frappe.db.set_value("NC Technical Service", "DV-TEST-A", "cls_group", "Hóa sinh")
+		frappe.db.set_value("NC Technical Service", "DV-TEST-B", "cls_group", "Chẩn đoán hình ảnh")
+		data = api._annex_data(frappe.get_doc("NC Costing Run", self.run.name), {})
+		notes = {s["service_code"]: annex.annex_rows_ii(s)[0][4] for s in data["services"]}
+		self.assertEqual(notes["DV-TEST-A"], "Bình quân gia quyền theo hệ thống xét nghiệm")
+		self.assertEqual(notes["DV-TEST-B"], "Bình quân gia quyền theo hệ thống thiết bị")
+		_n, content = self._export("annex_ii", user=FIN, run=self.run.name)
+		text = "|".join(str(c.value) for ws in wb_of(content).worksheets for r in ws.iter_rows() for c in r)
+		self.assertIn("hệ thống thiết bị", text)
+		self.assertIn("hệ thống xét nghiệm", text)
