@@ -132,3 +132,108 @@ class TestYC04PdfNhungAnh(WorkflowBase):
 				self.assertTrue(resp.filecontent.startswith(b"%PDF"))
 		finally:
 			frappe.conf.host_name = old
+
+
+JINJA_ERPNEXT = (
+	'{% set company_logo = frappe.db.get_value("Company", doc.company, "company_logo") %}'
+	"<div>{{ doc.company }}</div>"
+)
+
+
+def pdf_text(data):
+	import io
+	import unicodedata
+
+	from pypdf import PdfReader
+
+	text = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages)
+	return " ".join(unicodedata.normalize("NFC", text).split())  # wkhtmltopdf chèn tab giữa các từ
+
+
+class TestNorm95Header(WorkflowBase):
+	"""NORM-95 YC-04: PDF không lộ mã Jinja của Letter Head; header từ NC Settings; không Error Log."""
+
+	publish_via_flow = TestPrint.publish_via_flow
+	_download = TestPrint._download
+
+	def make_letter_head(self, content, name="n95-lh"):
+		frappe.get_doc(
+			{
+				"doctype": "Letter Head",
+				"letter_head_name": name,
+				"is_default": 1,
+				"source": "HTML",
+				"content": content,
+			}
+		).insert(ignore_permissions=True)
+
+	def set_facility(self, name=None, logo=None):
+		frappe.db.set_single_value("NC Settings", {"facility_name": name, "facility_logo": logo})
+
+	def make_logo(self):
+		import base64
+		import os
+
+		path = frappe.get_site_path("public", "files", "n95_logo.png")
+		os.makedirs(os.path.dirname(path), exist_ok=True)
+		with open(path, "wb") as f:
+			f.write(
+				base64.b64decode(
+					"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg=="
+				)
+			)
+		self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+
+	def test_NORM95_letterhead_jinja_khong_lo_ma(self):
+		self.set_facility(None, None)
+		self.make_letter_head(JINJA_ERPNEXT)
+		doc = frappe.get_doc(DT, self.name)
+		html = wf._html(doc)
+		self.assertNotIn("{%", html)
+		self.assertNotIn("{{", html)
+		for publish in (False, True):
+			if publish:
+				self.publish_via_flow()
+			resp = self._download(wf.download_pdf, self.clin)
+			self.assertTrue(resp.filecontent.startswith(b"%PDF"))
+			text = pdf_text(resp.filecontent)
+			self.assertNotIn("{%", text)
+			self.assertNotIn("{{", text)
+
+	def test_NORM95_letterhead_render_duoc(self):
+		self.set_facility(None, None)
+		self.make_letter_head("<b>{{ letter_head.letter_head_name }}</b>")
+		html = wf._html(frappe.get_doc(DT, self.name))
+		self.assertIn("n95-lh", html)
+		self.assertNotIn("{{", html)
+
+	def test_NORM95_header_tu_nc_settings(self):
+		self.make_logo()
+		self.make_letter_head("<div>LETTERHEAD-MAC-DINH</div>")
+		self.set_facility("Bệnh viện Thử N95", "/files/n95_logo.png")
+		html = wf._html(frappe.get_doc(DT, self.name))
+		self.assertIn("Bệnh viện Thử N95", html)
+		self.assertIn("data:image/png;base64,", html)
+		self.assertNotIn("LETTERHEAD-MAC-DINH", html)
+		resp = self._download(wf.download_pdf, self.clin)
+		self.assertIn("N95", pdf_text(resp.filecontent))
+
+	def test_NORM95_pdf_du_noi_dung_nhu_docx(self):
+		self.set_facility("Bệnh viện Thử N95", None)
+		self.publish_via_flow()
+		doc = frappe.get_doc(DT, self.name)
+		ctx = wf.get_print_context(doc)
+		text = pdf_text(self._download(wf.download_pdf, self.clin).filecontent)
+		for s in (ctx["number"], "456/QĐ-BV", "05/03/2026", doc.steps[0].step_id):
+			self.assertIn(s, text)
+		self.assertIn("Phiên bản 1", text)
+
+	def test_NORM95_khong_ghi_error_log(self):
+		self.make_letter_head(JINJA_ERPNEXT)
+		self.set_facility(None, None)
+		before = frappe.db.count("Error Log")
+		self._download(wf.download_pdf, self.clin)
+		self.assertEqual(frappe.db.count("Error Log"), before)
+		self.set_facility("Bệnh viện Thử N95", "/files/khong-co.png")
+		self._download(wf.download_pdf, self.clin)
+		self.assertEqual(frappe.db.count("Error Log"), before)

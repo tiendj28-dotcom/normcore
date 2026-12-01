@@ -1,5 +1,6 @@
 """Ngữ cảnh in quy trình (FR-PROC-010, FR-PROC-011). Thuần Python, dùng chung cho PDF và DOCX."""
 
+import html as _html_lib
 from datetime import date, datetime
 
 CLOSED = ("Đã ban hành", "Đã thay thế", "Đã thu hồi")
@@ -22,6 +23,30 @@ SIGNATURE_LABELS = (
 	("council", "Hội đồng chuyên môn"),
 	("director", "Giám đốc"),
 )
+
+JINJA_MARKERS = ("{%", "{{", "{#")
+
+
+def has_template_code(html):
+	"""True nếu chuỗi còn dấu mở khối Jinja (NORM-95: không in mã template thô)."""
+	return bool(html) and any(m in html for m in JINJA_MARKERS)
+
+
+def facility_header(name, logo_url):
+	"""HTML header NormCore: logo (cao tối đa 60px) và tên đơn vị (đậm 14px). Cả hai trống thì trả ''."""
+	name = (name or "").strip()
+	logo_url = (logo_url or "").strip()
+	if not name and not logo_url:
+		return ""
+	parts = ['<div class="nc-facility" style="margin-bottom:8px">']
+	if logo_url:
+		parts.append(
+			f'<img src="{_html_lib.escape(logo_url, quote=True)}" style="max-height:60px;vertical-align:middle">'
+		)
+	if name:
+		parts.append(f'<span style="font-weight:bold;font-size:14px">{_html_lib.escape(name)}</span>')
+	parts.append("</div>")
+	return "".join(parts)
 
 
 def format_date(value):
