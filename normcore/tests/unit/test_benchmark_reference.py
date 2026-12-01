@@ -130,3 +130,62 @@ class TestBenchmarkReference(unittest.TestCase):
 			)
 		]
 		assert [r["name"] for r in ref.comparable_prices(rows)] == ["0", "2", "4"]
+
+
+class TestNORM97Cpi(unittest.TestCase):
+	"""NORM-97 T01: trạng thái và nhãn CPI khi thiếu chỉ số tháng tính giá (BR-ADJ-009)."""
+
+	def test_NORM97_cpi_status_thieu_thang_tinh_gia(self):
+		st = ref.cpi_status({date(2026, 11, 1): 106.1}, "2026-12-31")
+		assert st["available"] is False
+		assert st["index_target"] is None
+		assert st["target_month"] == date(2026, 12, 1)
+		assert st["latest_month"] == date(2026, 11, 1)
+		assert st["latest_index"] == 106.1
+		assert st["warning"] == (
+			"Chưa hiệu chỉnh CPI: thiếu chỉ số giá tháng 12/2026; đang dùng giá gốc. "
+			"Tháng gần nhất có chỉ số: 11/2026 (chỉ để tham khảo, không dùng để hiệu chỉnh)"
+		)
+
+	def test_NORM97_cpi_status_khong_co_chi_so_nao(self):
+		st = ref.cpi_status({}, date(2026, 12, 5))
+		assert st["latest_month"] is None
+		assert st["warning"].endswith(". Chưa có chỉ số giá tháng nào")
+
+	def test_NORM97_cpi_status_bo_qua_thang_sau_thang_tinh(self):
+		st = ref.cpi_status({date(2027, 1, 1): 110}, date(2026, 12, 1))
+		assert st["available"] is False
+		assert st["latest_month"] is None
+
+	def test_NORM97_cpi_status_chi_so_khong_hop_le_la_thieu(self):
+		st = ref.cpi_status({date(2026, 12, 1): 0, date(2026, 10, 1): 100}, date(2026, 12, 1))
+		assert st["available"] is False
+		assert st["latest_month"] == date(2026, 10, 1)
+
+	def test_NORM97_cpi_status_co_chi_so(self):
+		st = ref.cpi_status({date(2026, 12, 1): 106.34}, date(2026, 12, 20))
+		assert st["available"] is True
+		assert st["index_target"] == 106.34
+		assert st["warning"] is None
+		assert st["latest_month"] is None
+
+	def test_NORM97_cpi_label_ba_truong_hop(self):
+		miss = ref.cpi_status({}, date(2026, 12, 1))
+		assert ref.cpi_label(miss, True) == (
+			"Chưa hiệu chỉnh CPI: thiếu chỉ số giá tháng 12/2026; đang dùng giá gốc"
+		)
+		ok = ref.cpi_status({date(2026, 12, 1): 104}, date(2026, 12, 1))
+		assert ref.cpi_label(ok, False) == "Giá gốc, chưa hiệu chỉnh CPI"
+		assert ref.cpi_label(ok, True) == "Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 104)"
+		assert ref.cpi_label(ok, True, 2) == (
+			"Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 104); 2 giá thiếu chỉ số giữ giá gốc"
+		)
+
+	def test_NORM97_cpi_label_so_kieu_viet(self):
+		ok = ref.cpi_status({date(2026, 12, 1): 106.34}, date(2026, 12, 1))
+		assert ref.cpi_label(ok, True) == "Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 106,34)"
+		big = ref.cpi_status({date(2026, 12, 1): 1234.5}, date(2026, 12, 1))
+		assert "(chỉ số 1.234,5)" in ref.cpi_label(big, True)
+
+	def test_TC_BM_04_van_dung_cong_thuc(self):
+		assert ref.adjusted_price(200000, 100, 104) == Decimal("208000.00")

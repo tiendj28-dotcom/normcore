@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["get_export_options lấy bundle theo bản ghi File mới nhất của lần tính; chèn trước xóa sau; patch dọn bản cũ", "Toàn bộ 2309 test bench trên site sạch OK; pytest 1324 passed, phủ 98%", "Không sửa/skip/nới test nào; không chạm tài liệu chỉ đọc"], "commit": "803fd3cfa1660aa200594d9187ccf9e3bd57f172"}

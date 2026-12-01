@@ -1,0 +1,4 @@
+{
+ "after_install": ["normcore.core.locale_vn.apply"],
+ "app_include_js": ["/assets/normcore/js/nc_format.js"]
+}

@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Full run-tests trên site sạch: 2282 OK", "7 test NORM96 đạt, đủ 4 tiêu chí của issue", "Diff test không nới; mã sản phẩm không đổi; CI xanh"], "commit": "18c552debc3d1adb4eb523aca2bce6e27973076b"}

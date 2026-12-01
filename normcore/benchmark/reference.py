@@ -132,3 +132,63 @@ def adjust(row, cpi_by_month, target_month):
 		"index_target": i_tgt,
 		"target_month": tgt,
 	}
+
+
+CPI_LABEL_ADJUSTED = "Đã hiệu chỉnh CPI tháng {month} (chỉ số {index})"
+CPI_LABEL_ADJUSTED_MISSING = "; {n} giá thiếu chỉ số giữ giá gốc"
+CPI_LABEL_RAW = "Giá gốc, chưa hiệu chỉnh CPI"
+CPI_LABEL_MISSING = "Chưa hiệu chỉnh CPI: thiếu chỉ số giá tháng {month}; đang dùng giá gốc"
+CPI_LATEST_HINT = ". Tháng gần nhất có chỉ số: {month} (chỉ để tham khảo, không dùng để hiệu chỉnh)"
+CPI_NO_INDEX_HINT = ". Chưa có chỉ số giá tháng nào"
+
+
+def _month_text(d):
+	return f"{d.month:02d}/{d.year}"
+
+
+def _vn_num(value):
+	"""Số kiểu Việt: dấu phẩy thập phân, dấu chấm hàng nghìn, bỏ số 0 thừa."""
+	text = f"{float(value):,.2f}".rstrip("0").rstrip(".")
+	return text.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def cpi_status(cpi_by_month, target_month):
+	"""Trạng thái chỉ số tháng tính giá (BR-ADJ-009: thiếu thì không áp dụng, ASM-NORM97-01)."""
+	tgt = month_start(target_month)
+	index = cpi_by_month.get(tgt)
+	available = _valid_index(index)
+	latest_month = latest_index = None
+	if not available:
+		earlier = [m for m, v in cpi_by_month.items() if m < tgt and _valid_index(v)]
+		if earlier:
+			latest_month = max(earlier)
+			latest_index = cpi_by_month[latest_month]
+	warning = None
+	if not available:
+		warning = CPI_LABEL_MISSING.format(month=_month_text(tgt))
+		if latest_month:
+			warning += CPI_LATEST_HINT.format(month=_month_text(latest_month))
+		else:
+			warning += CPI_NO_INDEX_HINT
+	return {
+		"available": available,
+		"target_month": tgt,
+		"index_target": index if available else None,
+		"latest_month": latest_month,
+		"latest_index": latest_index,
+		"warning": warning,
+	}
+
+
+def cpi_label(status, use_adjusted, adjusted_missing=0):
+	"""Nhãn nói rõ đã / chưa hiệu chỉnh CPI và tháng chỉ số đã dùng (ASM-NORM97-02)."""
+	if not status["available"]:
+		return CPI_LABEL_MISSING.format(month=_month_text(status["target_month"]))
+	if not use_adjusted:
+		return CPI_LABEL_RAW
+	label = CPI_LABEL_ADJUSTED.format(
+		month=_month_text(status["target_month"]), index=_vn_num(status["index_target"])
+	)
+	if adjusted_missing and adjusted_missing > 0:
+		label += CPI_LABEL_ADJUSTED_MISSING.format(n=adjusted_missing)
+	return label

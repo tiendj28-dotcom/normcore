@@ -20,7 +20,7 @@ function money(v) {
 }
 
 function num(v, digits) {
-	return Number(v || 0).toLocaleString("vi-VN", { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 });
+	return normcore.fmt.num(v || 0, digits || 0);
 }
 
 function render_run_warnings(section, data) {

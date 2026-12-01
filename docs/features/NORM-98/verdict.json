@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Full run-tests trên site sạch: 2315 OK; unit+golden 1336 passed, phủ 98%", "System Settings đúng #.###,## sau install; diff test chỉ thêm; phạm vi đúng; CI xanh", "Giới hạn: chưa kiểm trình duyệt (staging chưa có mã PR)"], "commit": "a848fc8d4780cec5ccc8fbcef46ec9782ab990a1"}

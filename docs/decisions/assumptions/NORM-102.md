@@ -1,0 +1,10 @@
+# Giả định của NORM-102 (hồ sơ nén mới nhất theo bản ghi File)
+
+Tệp theo quy ước ASM-NORM32-02. Quyết định của BA khi thiết kế (CLAUDE.md mục 2, mục 6; "câu hỏi của chính BA khi thiết kế: tự quyết").
+
+| Mã | TBD | FEAT/BR | Lựa chọn | Chỗ trong mã | Trạng thái |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| ASM-NORM102-01 | — | FR-OUT-009 | Định danh hồ sơ nén là bản ghi File gắn `NC Costing Run`/`run` có `file_name like "ho-so-<run>%.zip"`, mới nhất theo `creation desc, name desc`. Không thêm trường lưu tên File vào NC Costing Run (data-model không có; phương án không cần AMD, đảo ngược được). | `api/export.py::_bundle_records` | Quyết định BA |
+| ASM-NORM102-02 | — | FR-OUT-009 | Chèn bản mới trước, xóa các bản cũ sau khi chèn thành công: luôn còn ít nhất một tệp hợp lệ. Chấp nhận tên tệp có hậu tố hash do Frappe thêm khi trùng tên trên đĩa. Không quét xóa tệp mồ côi trên đĩa (không có bản ghi File). | `api/export.py::build_bundle`, `patches/norm102_dedupe_bundles.py` | Quyết định BA |
+| ASM-NORM102-03 | — | FR-OUT-009 | **Đã thay bằng quyết định BA trên NORM-102 (bình luận trả lời Reviewer, 01/12/2026): chọn B.** Không đổi assertion cũ ở `api/test_export.py::test_ho_so_nen_chay_nen_va_loi` (`frappe.db.count("File", {"attached_to_name": run, "file_name": f"ho-so-{run}.zip"}) == 1`). Ca này không thuộc ngoại lệ CLAUDE.md mục 3.1 (không thêm DocType, bộ nhập hay vai trò). Thêm ngay bên dưới `self.assertEqual(len(api._bundle_records(run)), 1)`. Để assertion cũ không chập chờn do tệp mồ côi trên đĩa (Frappe thêm hậu tố), test được dọn trước khi đóng gói: xóa `private/files/ho-so-<run>.zip` nếu không bản ghi File nào trỏ tới nó (chuẩn bị dữ liệu, không đổi assertion). Assertion cũ vẫn đỏ sau đó thì ghi DEF-NNN, không sửa test. | `api/test_export.py` | Quyết định BA (từ chối sửa test cũ) |
+| ASM-NORM102-04 | — | FR-OUT-009 | Trong mẫu `like`, thoát `%` và `_` của mã lần tính để không khớp nhầm; lọc thêm `attached_to_name = run` nên tiền tố trùng của lần tính khác không ảnh hưởng. | `api/export.py::_bundle_records` | Quyết định BA |

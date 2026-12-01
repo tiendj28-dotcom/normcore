@@ -134,6 +134,18 @@ class ActionCase(ProposalCase):
 		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
 		return name
 
+	def _grant_all(self, user, department):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "NC Department",
+				"for_value": department,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+
 	def _logs(self, user, name):
 		return frappe.get_all("Notification Log", {"for_user": user, "document_name": name}, pluck="subject")
 
@@ -528,6 +540,23 @@ class TestYC06ComparisonCpi(TestComparisonExport):
 		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
 		self.assertEqual(ws.max_row, 1)
 
+	def test_NORM97_tep_so_sanh_thieu_chi_so_co_canh_bao(self):
+		wb = self._wb()
+		ws = wb["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
+		self.assertIn("thiếu chỉ số giá tháng 12/2026", ws["B1"].value)
+		info = {r[0].value: r[1].value for r in wb["Thông tin xuất"].iter_rows() if r[0].value}
+		self.assertEqual(info["Hiệu chỉnh CPI"], ws["B1"].value)
+
+	def test_NORM97_tep_so_sanh_co_chi_so_ghi_nhan_hieu_chinh(self):
+		for month, value in (("2026-06-01", 100), ("2026-12-01", 104)):
+			frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+				ignore_permissions=True
+			)
+		wb = self._wb()
+		info = {r[0].value: r[1].value for r in wb["Thông tin xuất"].iter_rows() if r[0].value}
+		self.assertTrue(info["Hiệu chỉnh CPI"].startswith("Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 104)"))
+
 
 class TestYC07Acknowledged(ActionCase):
 	"""NORM-94 YC-07: acknowledged_rows (tên dòng hoặc mã dịch vụ); thông báo nêu tên dịch vụ."""
@@ -591,6 +620,33 @@ class TestYC10Notifications(ActionCase):
 			self._unread(self.fin, name, "đã duyệt")
 			or frappe.get_all("Notification Log", {"document_name": name, "read": 0})
 		)
+
+
+class TestNORM101PartialConfirm(ActionCase):
+	"""NORM-101: xác nhận một phần chỉ đóng thông báo của trưởng khoa vừa xác nhận (TC-NOTI-01)."""
+
+	def _unread(self, user, name, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_TC_NOTI_01_xac_nhan_mot_phan_khong_dong_khoa_khac(self):
+		self._two_departments()
+		name = self._submitted()
+		self.assertTrue(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self._act(self.head, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		self.assertFalse(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self._act(self.head2, name, "Xác nhận")
+		self.assertFalse(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
+		logs = frappe.get_all("Notification Log", {"document_name": name}, ["document_type", "document_name"])
+		self.assertTrue(logs)
+		for log in logs:
+			self.assertEqual((log.document_type, log.document_name), (DT, name))
 
 
 class TestDirectSaveBypass(ActionCase):
@@ -762,18 +818,6 @@ class TestYC02UserPermission(ActionCase):
 	"""NORM-94 YC-02: trưởng khoa có User Permission NC Department (áp mọi DocType, như tạo tay trên Desk)
 	vẫn mở và xác nhận được phương án nhiều khoa; bảng con không bị chặn bởi User Permission của Frappe."""
 
-	def _grant_all(self, user, department):
-		frappe.get_doc(
-			{
-				"doctype": "User Permission",
-				"user": user,
-				"allow": "NC Department",
-				"for_value": department,
-				"apply_to_all_doctypes": 1,
-			}
-		).insert(ignore_permissions=True)
-		frappe.clear_cache(user=user)
-
 	def test_TC_PRICE_04_truong_khoa_user_permission_nhieu_khoa(self):
 		self._two_departments()
 		for user, dept in ((self.head, self.dept), (self.head2, "KHOA-TEST-2")):
@@ -826,3 +870,256 @@ class TestYC02UserPermission(ActionCase):
 				meta = frappe.get_meta(dt)
 				df = meta.get_field(field)
 				self.assertTrue(df is None or not df.ignore_user_permissions, dt)
+
+
+N96_NGOAI, N96_XN, N96_CDHA = "KHOA-N96-NGOAI", "KHOA-N96-XN", "KHOA-N96-CDHA"
+
+
+class TestNORM96DeptConfirmation(ActionCase):
+	"""NORM-96: ba trưởng khoa (mô phỏng tk.ngoai, tk.xn, tk.cdha, phiếu PAG-2026-107) xác nhận bằng người dùng thật."""
+
+	def setUp(self):
+		super().setUp()
+		from normcore.tests.utils import make_base
+
+		for svc, dept in (("DV-N96-N", N96_NGOAI), ("DV-N96-X", N96_XN), ("DV-N96-C", N96_CDHA)):
+			make_base(svc, dept)
+		self.u = {
+			N96_NGOAI: make_user("tk.ngoai.n96@normcore.test", "NC Department Head"),
+			N96_XN: make_user("tk.xn.n96@normcore.test", "NC Department Head"),
+			N96_CDHA: make_user("tk.cdha.n96@normcore.test", "NC Department Head"),
+		}
+		self.bs = make_user("bs.ngoai.n96@normcore.test", "NC Clinician")
+		self.ktv = make_user("ktv.xn.n96@normcore.test", "NC Clinician")
+		for dept, user in self.u.items():
+			self._grant_all(user, dept)
+			frappe.db.set_value("NC Department", dept, "head_user", user)
+		self._grant_all(self.bs, N96_NGOAI)
+		self._grant_all(self.ktv, N96_XN)
+		self._three_departments()
+
+	def _three_departments(self):
+		cost = lambda svc: frappe.db.get_value(  # noqa: E731
+			"NC Service Cost", {"costing_run": self.run.name, "technical_service": svc}
+		)
+		frappe.db.set_value("NC Service Cost", cost("DV-TEST-A"), "department", N96_NGOAI)
+		frappe.db.set_value("NC Service Cost", cost("DV-TEST-B"), "department", N96_XN)
+		third = frappe.copy_doc(frappe.get_doc("NC Service Cost", cost("DV-TEST-B")))
+		third.technical_service, third.department = "DV-N96-C", N96_CDHA
+		third.flags.ignore_permissions = True
+		third.insert()
+
+	def _submitted3(self):
+		name = self._submitted()
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		return name
+
+	def _confirmations(self, name):
+		return {r.department: r for r in frappe.get_doc(DT, name).department_confirmations}
+
+	def _as(self, user, fn):
+		frappe.set_user(user)
+		try:
+			return fn()
+		finally:
+			frappe.set_user("Administrator")
+
+	def _counts(self, name):
+		return (
+			frappe.db.count("Version", {"ref_doctype": DT, "docname": name}),
+			frappe.db.count("Notification Log", {"document_type": DT, "document_name": name}),
+		)
+
+	def test_TC_PRICE_04_khoi_tao_ba_khoa(self):
+		name = self._submitted3()
+		self.assertEqual(set(self._confirmations(name)), {N96_NGOAI, N96_XN, N96_CDHA})
+
+	def test_TC_PRICE_04_ba_truong_khoa_xac_nhan_khoa_minh(self):
+		name = self._submitted3()
+		order = (N96_NGOAI, N96_XN, N96_CDHA)
+		for i, dept in enumerate(order):
+			user = self.u[dept]
+			self.assertTrue(self._as(user, lambda: frappe.has_permission(DT, "read", doc=name)))
+			self._as(user, lambda: frappe.get_doc(DT, name).check_permission("read"))
+			data = self._as(user, lambda: api.get_proposal(name))
+			self.assertEqual(len(data["items"]), 3)
+			self.assertEqual(data["my_departments"], [dept])
+			self.assertIn("Xác nhận", data["actions"])
+			before = frappe.utils.now_datetime()
+			self._act(user, name, "Xác nhận", department=dept, note="Đồng ý")
+			after = frappe.utils.now_datetime()
+			row = self._confirmations(name)[dept]
+			self.assertEqual(row.confirmed_by, user)
+			self.assertEqual(row.note, "Đồng ý")
+			self.assertTrue(row.confirmed_on)
+			self.assertTrue(
+				before.replace(microsecond=0) <= frappe.utils.get_datetime(row.confirmed_on) <= after
+			)
+			waiting = [d for d in order[i + 1 :]]
+			for d in waiting:
+				self.assertFalse(self._confirmations(name)[d].confirmed_by)
+			if waiting:
+				self.assertEqual(self._state(name), pr.WAIT_DEPT)
+				self.assertEqual([s for s in self._logs(self.dir, name) if "chờ phê duyệt" in s], [])
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+		self.assertEqual({r.confirmed_by for r in self._confirmations(name).values()}, set(self.u.values()))
+		self.assertEqual(len([s for s in self._logs(self.dir, name) if "chờ phê duyệt" in s]), 1)
+		for user in self.u.values():
+			unread = frappe.get_all(
+				"Notification Log",
+				{
+					"for_user": user,
+					"document_name": name,
+					"read": 0,
+					"subject": ["like", "%chờ khoa xác nhận%"],
+				},
+			)
+			self.assertEqual(unread, [])
+
+	def test_TC_PRICE_04_tu_choi_xac_nhan_khoa_khac(self):
+		name = self._submitted3()
+		before = self._counts(name)
+		attempts = (
+			(self.u[N96_NGOAI], N96_XN),
+			(self.u[N96_XN], N96_CDHA),
+			(self.u[N96_CDHA], N96_NGOAI),
+			(self.head3, N96_NGOAI),
+			(self.head3, None),
+		)
+		for user, dept in attempts:
+			with self.assertRaises(frappe.PermissionError):
+				self._act(user, name, "Xác nhận", department=dept)
+		for row in self._confirmations(name).values():
+			self.assertFalse(row.confirmed_by)
+			self.assertFalse(row.confirmed_on)
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		self.assertEqual(self._counts(name), before)
+		self.assertFalse(self._as(self.head3, lambda: frappe.has_permission(DT, "read", doc=name)))
+
+	def test_TC_PRICE_04_khong_xac_nhan_lai_hay_ghi_de(self):
+		name = self._submitted3()
+		self._act(self.u[N96_NGOAI], name, "Xác nhận", department=N96_NGOAI)
+		first = self._confirmations(name)[N96_NGOAI]
+		by, on = first.confirmed_by, first.confirmed_on
+		for user in (self.u[N96_XN], self.u[N96_NGOAI]):
+			with self.assertRaises(frappe.PermissionError):
+				self._act(user, name, "Xác nhận", department=N96_NGOAI)
+		again = self._confirmations(name)[N96_NGOAI]
+		self.assertEqual((again.confirmed_by, again.confirmed_on), (by, on))
+
+	def test_NORM96_vai_tro_khac_khong_xac_nhan(self):
+		name = self._submitted3()
+		for user in (self.bs, self.ktv):
+			self.assertFalse(self._as(user, lambda: frappe.has_permission(DT, "read", doc=name)))
+			with self.assertRaises(frappe.PermissionError):
+				self._as(user, lambda: frappe.get_doc(DT, name).check_permission("read"))
+			with self.assertRaises(frappe.PermissionError):
+				self._as(user, lambda: api.get_proposal(name))
+			with self.assertRaises(
+				frappe.PermissionError
+			):  # không có quyền đọc DocType nên không liệt kê được
+				self._as(user, lambda: frappe.get_list(DT, pluck="name"))
+		self.assertEqual(len(self._as(self.aud, lambda: api.get_proposal(name))["items"]), 3)
+		for dept in (None, N96_NGOAI):
+			with self.assertRaises(frappe.PermissionError):
+				self._act(self.aud, name, "Xác nhận", department=dept)
+		with self.assertRaises(frappe.PermissionError):
+			self._act(self.aud, name, "Từ chối", reason="x")
+
+		def save_as_auditor():
+			doc = frappe.get_doc(DT, name)
+			doc.title = "Sửa trái phép"
+			doc.save()
+
+		with self.assertRaises(frappe.PermissionError):
+			self._as(self.aud, save_as_auditor)
+		self.assertEqual(len(self._as(self.fin, lambda: api.get_proposal(name))["items"]), 3)
+		self.assertTrue(self._as(self.fin, lambda: frappe.has_permission(DT, "write", doc=name)))
+		with self.assertRaises(frappe.PermissionError):
+			self._act(self.fin, name, "Xác nhận", department=N96_NGOAI)
+		with self.assertRaises(frappe.PermissionError):
+			self._act(self.dir, name, "Xác nhận", department=N96_NGOAI)
+		for row in self._confirmations(name).values():
+			self.assertFalse(row.confirmed_by)
+
+	def test_NORM96_danh_sach_theo_khoa(self):
+		name = self._submitted3()
+		listing = lambda user: set(self._as(user, lambda: frappe.get_list(DT, pluck="name")))  # noqa: E731
+		for dept in (N96_NGOAI, N96_XN, N96_CDHA):
+			self.assertEqual(listing(self.u[dept]), {name})
+		self.assertEqual(listing(self.head3), set())
+
+	def test_TC_CLS_44_pham_vi_khoa_doctype_khac_khong_noi(self):
+		from normcore.tests.utils import make_procedure, publish_procedure
+
+		user = self.u[N96_NGOAI]
+		procs = {d: make_procedure(svc, d) for d, svc in ((N96_NGOAI, "DV-N96-N"), (N96_XN, "DV-N96-X"))}
+		for proc in procs.values():
+			publish_procedure(proc, "QĐ-N96", "2026-01-01")
+		norm_sets = {}
+		for dept, svc in ((N96_NGOAI, "DV-N96-N"), (N96_XN, "DV-N96-X")):
+			ns = frappe.get_doc(
+				{
+					"doctype": "NC Norm Set",
+					"technical_service": svc,
+					"department": dept,
+					"procedure": procs[dept].name,
+					"version_no": 1,
+				}
+			)
+			ns.insert(ignore_permissions=True)
+			norm_sets[dept] = ns
+		for dt, docs in (("NC Norm Set", norm_sets), ("NC Clinical Procedure", procs)):
+			own, other = docs[N96_NGOAI], docs[N96_XN]
+			self.assertTrue(self._as(user, lambda: frappe.has_permission(dt, "read", doc=own.name)))
+			self.assertFalse(self._as(user, lambda: frappe.has_permission(dt, "read", doc=other.name)))
+			self.assertFalse(self._as(user, lambda: frappe.has_permission(dt, "write", doc=other.name)))
+			listed = set(self._as(user, lambda: frappe.get_list(dt, pluck="name")))
+			self.assertIn(own.name, listed)
+			self.assertNotIn(other.name, listed)
+
+
+class TestNORM105YC07(ActionCase):
+	"""NORM-105 YC-07: phiếu có hai dòng dưới giá thành (như PAG-2026-105), xác nhận qua apply_action."""
+
+	def _edit(self):
+		return {
+			"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng"),
+			"DV-TEST-B": (1000, "Giá cạnh tranh theo vùng"),
+		}
+
+	def _below2(self):
+		return self._to_director(edit=self._edit())
+
+	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_thieu(self):
+		name = self._below2()
+		with self.assertRaises(frappe.ValidationError) as cm:
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=["DV-TEST-A"])
+		msg = str(cm.exception)
+		svc_b = frappe.db.get_value("NC Technical Service", "DV-TEST-B", "service_name")
+		self.assertIn(f"DV-TEST-B · {svc_b}", msg)
+		self.assertNotIn("DV-TEST-A", msg)
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+		for row in frappe.get_doc(DT, name).items:
+			self.assertEqual(row.director_ack, 0)
+
+	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_du(self):
+		name = self._below2()
+		self._act(
+			self.dir,
+			name,
+			"Phê duyệt",
+			acknowledged_rows=[self._item(name, "DV-TEST-A").name, "DV-TEST-B"],
+		)
+		self.assertEqual(self._state(name), pr.APPROVED)
+		for row in frappe.get_doc(DT, name).items:
+			expected = 1 if row.technical_service in self._edit() else 0
+			self.assertEqual(row.director_ack, expected, row.technical_service)
+
+	def test_YC07_hop_thoai_cung_api(self):
+		import json
+
+		name = self._below2()
+		acked = [self._item(name, "DV-TEST-A").name, self._item(name, "DV-TEST-B").name]
+		self._act(self.dir, name, "Phê duyệt", acknowledged=json.dumps(acked))
+		self.assertEqual(self._state(name), pr.APPROVED)

@@ -172,3 +172,39 @@ def test_YC06_sheet_hieu_chinh_cpi():
 	data["cpi"] = {"available": False, "target_month": "2026-12-01", "index_target": None}
 	ws = load_workbook(io.BytesIO(pc.build_workbook(data, META)))[pc.CPI_SHEET]
 	assert ws["A1"].value == pc.NO_CPI_NOTE and ws.max_row == 1
+
+
+def _norm97_data(cpi):
+	data = _data()
+	data["cpi"] = cpi
+	return data
+
+
+def _info_rows(wb):
+	ws = wb[meta_mod.INFO_SHEET]
+	return {r[0].value: r[1].value for r in ws.iter_rows() if r[0].value}
+
+
+def test_NORM97_tep_so_sanh_thieu_chi_so_co_canh_bao():
+	"""NORM-97 (FR-OUT-007): thiếu CPI tháng tính giá → A1 giữ nguyên, B1 cảnh báo, trang Thông tin có dòng."""
+	warning = "Chưa hiệu chỉnh CPI: thiếu chỉ số giá tháng 12/2026; đang dùng giá gốc. Tháng gần nhất có chỉ số: 11/2026 (chỉ để tham khảo, không dùng để hiệu chỉnh)"
+	cpi = {"available": False, "target_month": "2026-12-01", "index_target": None, "warning": warning}
+	wb = load_workbook(io.BytesIO(pc.build_workbook(_norm97_data(cpi), META)))
+	ws = wb[pc.CPI_SHEET]
+	assert ws["A1"].value == pc.NO_CPI_NOTE
+	assert ws["B1"].value == warning
+	assert ws.max_row == 1
+	assert ws["B1"].font.bold and ws["B1"].fill.fgColor.rgb.endswith("FFF4CE")
+	assert _info_rows(wb)["Hiệu chỉnh CPI"] == warning
+
+
+def test_NORM97_tep_so_sanh_co_chi_so_ghi_nhan_hieu_chinh():
+	cpi = {"available": True, "target_month": "2026-12-01", "index_target": 106.34, "warning": None}
+	wb = load_workbook(io.BytesIO(pc.build_workbook(_norm97_data(cpi), META)))
+	assert wb[pc.CPI_SHEET]["B1"].value is None
+	assert _info_rows(wb)["Hiệu chỉnh CPI"].startswith("Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 106,34)")
+
+
+def test_NORM97_tep_so_sanh_khong_co_khoa_cpi_khong_them_dong():
+	wb = load_workbook(io.BytesIO(pc.build_workbook(_data(), META)))
+	assert "Hiệu chỉnh CPI" not in _info_rows(wb)

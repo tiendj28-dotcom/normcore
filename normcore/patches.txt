@@ -15,4 +15,7 @@ normcore.patches.nc_settings_operating_defaults
 normcore.patches.link_procedure_citation_legal
 normcore.patches.backfill_reconciliation_type
 normcore.patches.set_system_language_vi
+normcore.patches.norm102_dedupe_bundles
 normcore.patches.clear_replaced_needs_update
+normcore.patches.set_vn_locale
+normcore.patches.close_stale_notifications
