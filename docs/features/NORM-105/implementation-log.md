@@ -1,2 +1,3 @@
 - T01: 3 test TestNORM105YC07; lệnh done-when của T01 → OK (37 tests), không sửa mã sản phẩm.
 - T02, T03: test_norm94_h07 (TestAuditorXuatHoSo, TestAuditorLenhGhi, 20 lệnh); done-when → OK (4 tests), không sửa mã sản phẩm; PDF quy trình thay _pdf_bytes như test_procedure_print.
+- T04: golden OK; build_rtm VAN DE: 0; pytest unit+golden 1324 passed (cov 98%); check_conventions OK. Bench toàn bộ: 2302 tests, 3 failures + 4 errors (compliance, nc_settings, bundle nền) — baseline develop 910dd4f cũng đỏ 3 failures + 11 errors ở cùng nhóm, không liên quan NORM-105. Hai lần chạy trước đó đỏ hàng loạt do dữ liệu rác dùng chung trên site bench (Duplicate entry), lần sạch cho kết quả trên.
