@@ -1,6 +1,6 @@
 """NORM-100 T01: hàm thuần của core/email_setup (tiêu chí 1, 10). Giá trị mật khẩu là giả."""
 
-import pytest
+from unittest import TestCase
 
 from normcore.core.email_setup import account_spec, link_base_ok
 
@@ -10,6 +10,12 @@ BASE = {
 	"mail_password": "gia-lap",
 	"use_tls": 1,
 }
+
+_CASE = TestCase()
+
+
+def _raises():
+	return _CASE.assertRaises(ValueError)
 
 
 def test_account_spec_khong_co_mail_server_la_none():
@@ -39,11 +45,11 @@ def test_account_spec_login_khac_email_va_ten_gui():
 
 
 def test_account_spec_loi_cau_hinh():
-	with pytest.raises(ValueError):
+	with _raises():
 		account_spec({**BASE, "use_ssl": 1})
-	with pytest.raises(ValueError):
+	with _raises():
 		account_spec({"mail_server": "x", "mail_login": "khong-phai-email"})
-	with pytest.raises(ValueError):
+	with _raises():
 		account_spec({"mail_server": "x"})
 
 
