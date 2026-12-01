@@ -313,7 +313,9 @@ def _transition(doc, action, new_state, reason=None):
 	doc.flags.audit_detail = reason or None
 	doc.save(ignore_permissions=True)
 	doc.add_comment("Workflow", f"{action}: {old} → {new_state}" + (f" — {reason}" if reason else ""))
-	notify.close_for_doc(DT, doc.name)  # YC-10: thông báo của bước trước tự đóng, trước thông báo mới
+	# YC-10: thông báo của bước trước tự đóng, trước thông báo mới. NORM-101: không đổi trạng thái
+	# (xác nhận một phần) thì chỉ đóng của người vừa thao tác, khoa chưa xác nhận còn việc phải làm.
+	notify.close_for_doc(DT, doc.name, users=None if old != new_state else [frappe.session.user])
 
 
 def _head_users(depts):

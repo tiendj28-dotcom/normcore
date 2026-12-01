@@ -593,6 +593,35 @@ class TestYC10Notifications(ActionCase):
 		)
 
 
+class TestNORM101PartialConfirm(ActionCase):
+	"""NORM-101: xác nhận một phần chỉ đóng thông báo của trưởng khoa vừa xác nhận (TC-NOTI-01)."""
+
+	def _unread(self, user, name, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_TC_NOTI_01_xac_nhan_mot_phan_khong_dong_khoa_khac(self):
+		self._two_departments()
+		name = self._submitted()
+		self.assertTrue(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self._act(self.head, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		self.assertFalse(self._unread(self.head, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self._act(self.head2, name, "Xác nhận")
+		self.assertFalse(self._unread(self.head2, name, "chờ khoa xác nhận"))
+		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
+		logs = frappe.get_all(
+			"Notification Log", {"document_name": name}, ["document_type", "document_name"]
+		)
+		self.assertTrue(logs)
+		for log in logs:
+			self.assertEqual((log.document_type, log.document_name), (DT, name))
+
+
 class TestDirectSaveBypass(ActionCase):
 	"""QA rework: save trực tiếp ở "Nháp" không được né FR-PRICE-002/003/004."""
 
