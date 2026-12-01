@@ -11,9 +11,19 @@ from urllib.parse import urlparse
 ACCOUNT_NAME = "NormCore"
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _COMPARE = (
-	"email_id", "smtp_server", "smtp_port", "use_tls", "use_ssl_for_outgoing", "login_id",
-	"login_id_is_different", "no_smtp_authentication", "enable_outgoing", "default_outgoing",
-	"enable_incoming", "always_use_account_email_id_as_sender", "always_use_account_name_as_sender_name",
+	"email_id",
+	"smtp_server",
+	"smtp_port",
+	"use_tls",
+	"use_ssl_for_outgoing",
+	"login_id",
+	"login_id_is_different",
+	"no_smtp_authentication",
+	"enable_outgoing",
+	"default_outgoing",
+	"enable_incoming",
+	"always_use_account_email_id_as_sender",
+	"always_use_account_name_as_sender_name",
 )
 
 
@@ -95,8 +105,13 @@ def ensure_outgoing_account() -> str:
 			result = "created"
 		else:
 			doc = frappe.get_doc("Email Account", name)
-			changed = any(str(doc.get(k) or 0) != str(spec[k] or 0) for k in _COMPARE if k != "login_id") or (doc.login_id or "") != (spec["login_id"] or "")
-			pw_same = not spec["password"] or doc.get_password("password", raise_exception=False) == spec["password"]
+			changed = any(str(doc.get(k) or 0) != str(spec[k] or 0) for k in _COMPARE if k != "login_id") or (
+				doc.login_id or ""
+			) != (spec["login_id"] or "")
+			pw_same = (
+				not spec["password"]
+				or doc.get_password("password", raise_exception=False) == spec["password"]
+			)
 			if not changed and pw_same:
 				return "unchanged"
 			for k in _COMPARE:
@@ -136,7 +151,11 @@ def status() -> dict:
 			"name": acc.get("name") if acc_ok else None,
 			"email_id": acc.get("email_id") if acc_ok else None,
 		},
-		"host_name": {"ok": link_base_ok(host) and link == str(host).rstrip("/"), "value": host, "link_base": link},
+		"host_name": {
+			"ok": link_base_ok(host) and link == str(host).rstrip("/"),
+			"value": host,
+			"link_base": link,
+		},
 		"scheduler": {"ok": not is_scheduler_disabled()},
 		"email_queue_errors": {"ok": errors == 0, "count": errors, "since": str(since)},
 	}

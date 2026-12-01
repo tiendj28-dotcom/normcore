@@ -5,16 +5,20 @@ from unittest.mock import patch
 
 import frappe
 
-from normcore.api import access
+from normcore.api import access, test_home, test_price_proposal
 from normcore.api import procedure_workflow as wf
-from normcore.api import test_home, test_price_proposal
 from normcore.core import email_setup
 from normcore.tests.utils import make_base, make_procedure, make_user
 
 HOST = "https://normcore.example.vn"
 DT = "NC Clinical Procedure"
 PDT = "NC Price Proposal"
-CONF = {"mail_server": "smtp.example.vn", "mail_login": "gui@example.vn", "mail_password": "gia-lap", "use_tls": 1}
+CONF = {
+	"mail_server": "smtp.example.vn",
+	"mail_login": "gui@example.vn",
+	"mail_password": "gia-lap",
+	"use_tls": 1,
+}
 
 
 def _decoded(raw: str) -> str:
@@ -24,7 +28,11 @@ def _decoded(raw: str) -> str:
 	out = []
 	for part in email.message_from_string(raw).walk():
 		if part.get_content_maintype() == "text":
-			out.append((part.get_payload(decode=True) or b"").decode(part.get_content_charset() or "utf-8", "replace"))
+			out.append(
+				(part.get_payload(decode=True) or b"").decode(
+					part.get_content_charset() or "utf-8", "replace"
+				)
+			)
 	return "\n".join(out)
 
 
@@ -36,7 +44,11 @@ class EmailMixin:
 		conf = frappe._dict({**frappe.conf, **CONF, "host_name": HOST, "restart_supervisor_on_update": 1})
 		with patch.object(frappe, "conf", conf):
 			self.assertEqual(email_setup.ensure_outgoing_account(), "created")
-		self._conf = patch.object(frappe.local, "conf", frappe._dict({**frappe.local.conf, "host_name": HOST, "restart_supervisor_on_update": 1}))
+		self._conf = patch.object(
+			frappe.local,
+			"conf",
+			frappe._dict({**frappe.local.conf, "host_name": HOST, "restart_supervisor_on_update": 1}),
+		)
 		self._conf.start()
 		self.addCleanup(self._conf.stop)
 		self.addCleanup(frappe.cache.delete_value, "outgoing_email_account")
@@ -80,7 +92,8 @@ class EmailMixin:
 def _role_users(role):
 	names = frappe.get_all("Has Role", {"role": role, "parenttype": "User"}, pluck="parent")
 	return {
-		u for u in frappe.get_all("User", {"name": ["in", names or [""]], "enabled": 1}, pluck="name")
+		u
+		for u in frappe.get_all("User", {"name": ["in", names or [""]], "enabled": 1}, pluck="name")
 		if u not in ("Administrator", "Guest")
 	}
 

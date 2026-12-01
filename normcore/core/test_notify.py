@@ -75,8 +75,9 @@ class TestNotify(NotifyBase):
 		frappe.flags.pop("normcore_no_outgoing_logged", None)
 		before = len(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]}))
 		frappe.local.message_log = []
-		with patch.object(EmailAccount, "find_outgoing", return_value=None), patch.object(
-			EmailAccount, "find_default_outgoing", return_value=None
+		with (
+			patch.object(EmailAccount, "find_outgoing", return_value=None),
+			patch.object(EmailAccount, "find_default_outgoing", return_value=None),
 		):
 			n = notify.notify([self.u1, self.u2], "Không tài khoản", DT, self.name)
 		self.assertEqual(n, 2)

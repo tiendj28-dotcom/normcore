@@ -4,7 +4,12 @@ import pytest
 
 from normcore.core.email_setup import account_spec, link_base_ok
 
-BASE = {"mail_server": "smtp.example.vn", "mail_login": "gui@example.vn", "mail_password": "gia-lap", "use_tls": 1}
+BASE = {
+	"mail_server": "smtp.example.vn",
+	"mail_login": "gui@example.vn",
+	"mail_password": "gia-lap",
+	"use_tls": 1,
+}
 
 
 def test_account_spec_khong_co_mail_server_la_none():

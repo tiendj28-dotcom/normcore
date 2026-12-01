@@ -68,7 +68,9 @@ def _email(log):
 		del frappe.local.message_log[n_msgs:]
 		if not frappe.flags.get("normcore_no_outgoing_logged"):
 			frappe.flags.normcore_no_outgoing_logged = True
-			frappe.log_error(title="NORM-100: không gửi được email thông báo (thông báo chỉ hiện trong ứng dụng)")
+			frappe.log_error(
+				title="NORM-100: không gửi được email thông báo (thông báo chỉ hiện trong ứng dụng)"
+			)
 
 
 def register_pending_sources():
