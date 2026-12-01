@@ -828,7 +828,7 @@ Lần nhập "Nháp" có `error_count` > 0 không chốt được [FR-ACCT-002].
 
 ## 4. Ma trận quyền
 
-R = đọc, W = tạo và sửa, A = thao tác duyệt theo luồng, — = không có quyền. Phạm vi khoa áp cho NC Clinician và NC Department Head [FR-ACC-003, FR-ACC-008]. **[1.1]** Thêm cột Auditor: NC Auditor chỉ có quyền đọc, ở mọi DocType [FR-ACC-007]; thêm bốn dòng cuối.
+R = đọc, W = tạo và sửa, A = thao tác duyệt theo luồng, — = không có quyền. Phạm vi khoa áp cho NC Clinician và NC Department Head [FR-ACC-003, FR-ACC-008]. **[1.1]** Thêm cột Auditor: NC Auditor chỉ có quyền đọc, ở mọi DocType [FR-ACC-007]; thêm bốn dòng cuối. **[AMD-NORM94-01]** Ở cột Auditor, "R" gồm cờ `read`, `print`, `export`, `report` (in, xuất tệp, xuất danh sách, xem báo cáo; mỗi lần xuất ghi sự kiện "Xuất tệp" theo FR-AUD-004); vẫn không có `write`, `create`, `delete`, `submit`, `cancel`, `amend`, `import`, `share`, `set_user_permissions` và không là vai trò được chuyển trạng thái trong luồng duyệt.
 
 | Nhóm DocType | Clinician | Dept Head | Council | Finance | Resource Mgr | Doc Controller | Director | Consultant | Admin | Auditor |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
