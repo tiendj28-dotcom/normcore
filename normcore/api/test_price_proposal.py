@@ -528,6 +528,23 @@ class TestYC06ComparisonCpi(TestComparisonExport):
 		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
 		self.assertEqual(ws.max_row, 1)
 
+	def test_NORM97_tep_so_sanh_thieu_chi_so_co_canh_bao(self):
+		wb = self._wb()
+		ws = wb["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
+		self.assertIn("thiếu chỉ số giá tháng 12/2026", ws["B1"].value)
+		info = {r[0].value: r[1].value for r in wb["Thông tin xuất"].iter_rows() if r[0].value}
+		self.assertEqual(info["Hiệu chỉnh CPI"], ws["B1"].value)
+
+	def test_NORM97_tep_so_sanh_co_chi_so_ghi_nhan_hieu_chinh(self):
+		for month, value in (("2026-06-01", 100), ("2026-12-01", 104)):
+			frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+				ignore_permissions=True
+			)
+		wb = self._wb()
+		info = {r[0].value: r[1].value for r in wb["Thông tin xuất"].iter_rows() if r[0].value}
+		self.assertTrue(info["Hiệu chỉnh CPI"].startswith("Đã hiệu chỉnh CPI tháng 12/2026 (chỉ số 104)"))
+
 
 class TestYC07Acknowledged(ActionCase):
 	"""NORM-94 YC-07: acknowledged_rows (tên dòng hoặc mã dịch vụ); thông báo nêu tên dịch vụ."""
