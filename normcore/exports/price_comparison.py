@@ -8,12 +8,14 @@ import io
 from datetime import date, datetime
 
 from openpyxl import Workbook
-from openpyxl.styles import Font
+from openpyxl.styles import Font, PatternFill
 
+from normcore.benchmark import reference as ref
 from normcore.exports import meta as meta_mod
 
 SUMMARY_SHEET = "Tổng hợp"
 PRICES_SHEET = "Giá tham chiếu"
+CPI_WARN_FILL = "FFF4CE"  # NORM-97: nền cảnh báo nhạt, chữ đen (NFR-USE-004)
 CPI_SHEET = "Hiệu chỉnh CPI"  # NORM-94 YC-06, BR-ADJ-009
 NO_CPI_NOTE = "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc"
 CPI_COLUMNS = (
@@ -145,6 +147,16 @@ def cpi_rows(data: dict) -> tuple[str, list[list]]:
 	return note, rows
 
 
+def cpi_info_line(cpi: dict) -> str:
+	"""Giá trị dòng "Hiệu chỉnh CPI" ở trang Thông tin (NORM-97, FR-OUT-007)."""
+	status = {**cpi, "target_month": ref.month_start(cpi["target_month"])}
+	if not cpi.get("available"):
+		return cpi.get("warning") or ref.cpi_label(status, True)
+	return (
+		f'{ref.cpi_label(status, True)} ở sheet "{CPI_SHEET}"; sheet "{SUMMARY_SHEET}" và "{PRICES_SHEET}" dùng giá gốc'
+	)
+
+
 def _write(ws, columns, rows, money_cols=(), pct_cols=(), date_cols=(), widths=()):
 	ws.append(list(columns))
 	for c in range(1, len(columns) + 1):
@@ -171,6 +183,8 @@ def build_workbook(data: dict, meta: dict) -> bytes:
 	if with_proposed:
 		label = f"{data['proposal']['name']} — {data['proposal'].get('title') or ''}"
 		meta["extra"] = [*(meta.get("extra") or ()), ("Phương án giá", label)]
+	if data.get("cpi") is not None:
+		meta["extra"] = [*(meta.get("extra") or ()), ("Hiệu chỉnh CPI", cpi_info_line(data["cpi"]))]
 	wb = Workbook()
 	ws = wb.active
 	ws.title = SUMMARY_SHEET
@@ -201,6 +215,10 @@ def build_workbook(data: dict, meta: dict) -> bytes:
 		wc = wb.create_sheet(CPI_SHEET)
 		wc.append([note])
 		wc.cell(1, 1).font = Font(bold=True)
+		if not rows and data["cpi"].get("warning"):  # NORM-97: A1 giữ nguyên, B1 cảnh báo
+			wc.cell(1, 2).value = data["cpi"]["warning"]
+			wc.cell(1, 2).font = Font(bold=True, color="FF000000")
+			wc.cell(1, 2).fill = PatternFill("solid", fgColor=CPI_WARN_FILL)
 		if rows:
 			wc.append(list(CPI_COLUMNS))
 			for c in range(1, len(CPI_COLUMNS) + 1):

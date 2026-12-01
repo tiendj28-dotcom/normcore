@@ -358,3 +358,80 @@ class TestYC06Cpi(PriceCompareBase):
 		row = next(r for r in res["rows"] if r["service_cost"] == self.cost)
 		self.assertEqual(float(row["median"]), 280000)
 		self.assertEqual(row["adjusted_missing"], 3)
+
+
+class TestNORM97Cpi(PriceCompareBase):
+	"""NORM-97: tháng tính giá chưa có CPI → giữ giá gốc + cảnh báo rõ (BR-ADJ-009, ASM-NORM97-01)."""
+
+	def _cpi(self, month, value):
+		frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+			ignore_permissions=True
+		)
+
+	def _target_month(self):
+		return frappe.db.get_value("NC Costing Run", self.run.name, "costing_date").strftime("%Y-%m-01")
+
+	def _prev_month(self):
+		from datetime import date
+
+		d = date.fromisoformat(self._target_month())
+		return date(d.year - 1, 12, 1) if d.month == 1 else date(d.year, d.month - 1, 1)
+
+	def _row(self, res):
+		return next(r for r in res["rows"] if r["service_cost"] == self.cost)
+
+	def _prices_sep_2025(self):
+		_price("BV-N81-0", 30000, "2025-09-01")
+		_price("BV-N81-1", 36000, "2025-09-01")
+		_price("BV-N81-2", 40000, "2025-09-01")
+
+	def test_NORM97_thieu_chi_so_co_canh_bao(self):
+		self._prices_sep_2025()
+		prev = self._prev_month()
+		self._cpi(prev.isoformat(), 106.1)
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name, use_adjusted=1)
+		cpi = res["cpi"]
+		self.assertFalse(cpi["available"])
+		self.assertIn("thiếu chỉ số giá tháng", cpi["warning"])
+		self.assertIn(f"{prev.month:02d}/{prev.year}", cpi["warning"])
+		self.assertTrue(cpi["label"].startswith("Chưa hiệu chỉnh CPI: thiếu chỉ số giá tháng"))
+		row = self._row(res)
+		self.assertEqual(row["adjustment_label"], cpi["label"])
+		self.assertEqual(float(row["median"]), 36000)  # trung vị giá gốc
+
+	def test_NORM97_co_chi_so_hieu_chinh_dung_cong_thuc(self):
+		self._prices_sep_2025()
+		self._cpi("2025-09-01", 102.26)
+		self._cpi(self._target_month(), 106.34)
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name, use_adjusted=1)
+		row = self._row(res)
+		# 36.000 x 106,34 / 102,26 = 37.436,34 (BR-ADJ-009)
+		self.assertEqual(float(row["median"]), 37436.34)
+		self.assertEqual(float(row["raw"]["median"]), 36000)
+		self.assertTrue(row["adjustment_label"].startswith("Đã hiệu chỉnh CPI tháng "))
+		self.assertTrue(row["adjustment_label"].endswith("(chỉ số 106,34)"))
+		self.assertEqual(row["adjusted_missing"], 0)
+		d = api.get_service_detail(self.cost, use_adjusted=1)
+		self.assertEqual(d["stats"]["adjustment_label"], row["adjustment_label"])
+
+	def test_NORM97_mot_gia_thieu_chi_so(self):
+		self._prices_sep_2025()
+		self._cpi("2025-09-01", 102.26)
+		self._cpi(self._target_month(), 106.34)
+		_price("BV-N81-3", 50000, "2026-02-01", source_doc_no="x")  # thiếu chỉ số 02/2026
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name, use_adjusted=1)
+		row = self._row(res)
+		self.assertEqual(row["adjusted_missing"], 1)
+		self.assertIn("; 1 giá thiếu chỉ số giữ giá gốc", row["adjustment_label"])
+
+	def test_NORM97_khong_dung_gia_hieu_chinh(self):
+		self._prices_sep_2025()
+		self._cpi(self._target_month(), 106.34)
+		frappe.set_user(self.fin)
+		res = api.get_comparison(self.run.name, use_adjusted=0)
+		self.assertTrue(res["cpi"]["available"])
+		self.assertEqual(res["cpi"]["label"], "Giá gốc, chưa hiệu chỉnh CPI")
+		self.assertEqual(self._row(res)["adjustment_label"], "Giá gốc, chưa hiệu chỉnh CPI")
