@@ -152,9 +152,7 @@ def cpi_info_line(cpi: dict) -> str:
 	status = {**cpi, "target_month": ref.month_start(cpi["target_month"])}
 	if not cpi.get("available"):
 		return cpi.get("warning") or ref.cpi_label(status, True)
-	return (
-		f'{ref.cpi_label(status, True)} ở sheet "{CPI_SHEET}"; sheet "{SUMMARY_SHEET}" và "{PRICES_SHEET}" dùng giá gốc'
-	)
+	return f'{ref.cpi_label(status, True)} ở sheet "{CPI_SHEET}"; sheet "{SUMMARY_SHEET}" và "{PRICES_SHEET}" dùng giá gốc'
 
 
 def _write(ws, columns, rows, money_cols=(), pct_cols=(), date_cols=(), widths=()):
