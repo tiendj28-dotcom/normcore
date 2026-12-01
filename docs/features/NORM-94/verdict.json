@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["2275 test OK trên site sạch", "pytest 1318 passed, độ phủ 98%", "CI PR #97 xanh", "Không test bị sửa/skip, tài liệu chỉ đọc không đổi"], "commit": "265c8b14b961d99530ab2ec211d2345f136e3ce2"}
