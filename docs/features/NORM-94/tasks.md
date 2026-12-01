@@ -14,7 +14,7 @@ Thiết kế: `technical-design.md` (TD), `ui-design.md` (UI). Thứ tự theo �
 
 - [x] T06 YC-03: `test_content_lock_paths.py::test_TC_WF_03_khoa_noi_dung_qua_moi_duong_ghi` cho 3 trạng thái × 4 đường ghi, so CSDL (TD 2.3 bước 1, tiêu chí 9); sửa đường lọt (TD 2.3 bước 2); ghi vào implementation-log đường nào lọt hoặc "không đường nào lọt" kèm đầu ra — done-when: `run-tests --module normcore.nc_procedure.doctype.nc_clinical_procedure.test_content_lock_paths` xanh; TC-WF-05 hiện có xanh
 - [x] T07 YC-03: `test_YC03_bo_dinh_muc_lan_tinh_da_khoa` (TD 2.3 bước 3, tiêu chí 10), sửa nếu lọt — done-when: test xanh
-- [ ] T08 YC-04: `_inline_local_assets` + test đơn vị/tích hợp `test_YC04_pdf_nhung_anh_noi_bo` (Letter Head có `<img src="/files/...">`, `host_name` trỏ cổng đóng) (TD 2.4, tiêu chí 12) — done-when: `run-tests --module normcore.api.test_procedure_print` xanh, nội dung trả về bắt đầu `%PDF`
+- [x] T08 YC-04: `_inline_local_assets` + test đơn vị/tích hợp `test_YC04_pdf_nhung_anh_noi_bo` (Letter Head có `<img src="/files/...">`, `host_name` trỏ cổng đóng) (TD 2.4, tiêu chí 12) — done-when: `run-tests --module normcore.api.test_procedure_print` xanh, nội dung trả về bắt đầu `%PDF`
 - [ ] T09 H-07: thêm `print`, `export`, `report` cho NC Auditor trên DocType nghiệp vụ (AMD-NORM94-01); cập nhật ma trận khai báo/test so cờ theo ASM-NORM94-08; test `test_H07_auditor_in_xuat` (TD 2.10, tiêu chí 21) — done-when: `python3 scripts/check_conventions.py` 0 lỗi; `run-tests --app normcore` xanh (gồm TC-CLS-44, TC-ACC-04)
 
 **Đợt 3 — trung bình, thấp**

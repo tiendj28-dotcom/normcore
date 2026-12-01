@@ -564,7 +564,49 @@ def _html(doc):
 	fmt = frappe.get_doc("Print Format", PRINT_FORMAT)
 	body = frappe.render_template(fmt.html, {"doc": doc})
 	head = frappe.db.get_value("Letter Head", {"is_default": 1, "disabled": 0}, "content") or ""
-	return f"<!DOCTYPE html><html><head><meta charset='utf-8'></head><body>{head}{body}</body></html>"
+	html = f"<!DOCTYPE html><html><head><meta charset='utf-8'></head><body>{head}{body}</body></html>"
+	return _inline_local_assets(html)
+
+
+def _local_asset(url):
+	"""(mime, bytes) của tệp nội bộ trong site/bench, hoặc None (URL ngoài, tệp không có, đường dẫn thoát thư mục)."""
+	import mimetypes
+	import os
+	from urllib.parse import unquote, urlparse
+
+	parsed = urlparse(url)
+	if parsed.scheme or parsed.netloc:
+		site = urlparse(frappe.utils.get_url())
+		if parsed.netloc != site.netloc:
+			return None
+	path = unquote(parsed.path)
+	if path.startswith("/private/files/"):
+		root, rel = frappe.get_site_path("private", "files"), path[len("/private/files/") :]
+	elif path.startswith("/files/"):
+		root, rel = frappe.get_site_path("public", "files"), path[len("/files/") :]
+	elif path.startswith("/assets/"):
+		root, rel = os.path.join(frappe.utils.get_bench_path(), "sites", "assets"), path[len("/assets/") :]
+	else:
+		return None
+	full = os.path.realpath(os.path.join(root, rel))
+	if not full.startswith(os.path.realpath(root) + os.sep) or not os.path.isfile(full):
+		return None
+	mime = mimetypes.guess_type(full)[0] or "application/octet-stream"
+	with open(full, "rb") as f:
+		return mime, f.read()
+
+
+def _inline_local_assets(html):
+	"""YC-04: ảnh nội bộ thành data URI; ảnh không đọc được hoặc ngoài site bị bỏ (PDF không phụ thuộc mạng)."""
+	from normcore.procedure.assets import inline_assets
+
+	missing = []
+	out = inline_assets(html, _local_asset, missing.append)
+	if missing:
+		frappe.log_error(
+			title="PDF quy trình: bỏ tài nguyên không nhúng được", message="\n".join(sorted(set(missing)))
+		)
+	return out
 
 
 def _pdf_bytes(doc):
