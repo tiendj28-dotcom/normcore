@@ -343,8 +343,7 @@ export default {
 	},
 	methods: {
 		fmt(v, digits) {
-			if (v === null || v === undefined) return "—";
-			return Number(v).toLocaleString("vi-VN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+			return normcore.fmt.num(v, digits);
 		},
 		pct(v, signed = true) {
 			if (v === null || v === undefined) return "—";
@@ -352,10 +351,10 @@ export default {
 			return (signed && n > 0 ? "+" : "") + this.fmt(n, 2) + "%";
 		},
 		money(v) {
-			return frappe.format(v || 0, { fieldtype: "Currency" });
+			return normcore.fmt.money(v || 0);
 		},
 		date(v) {
-			return v ? frappe.datetime.str_to_user(v) : "";
+			return normcore.fmt.date(v);
 		},
 		palette(i) {
 			return `var(${PALETTE[i % PALETTE.length]})`;
@@ -530,7 +529,7 @@ export default {
 			this.reload();
 		},
 		num(v) {
-			return v === null || v === undefined ? "" : Number(v).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+			return v === null || v === undefined ? "" : normcore.fmt.num(v, 2);
 		},
 		indexText(p) {
 			const a = p.adjusted;

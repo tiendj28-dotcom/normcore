@@ -37,3 +37,24 @@ class TestNcFormat(unittest.TestCase):
 
 	def test_NORM98_nc_format_khong_html(self):
 		self.assertNotIn("frappe.format(", JS)
+
+	def test_NORM98_sensitivity_money(self):
+		t = (ROOT / "public" / "js" / "sensitivity" / "Sensitivity.vue").read_text(encoding="utf-8")
+		self.assertRegex(t, r"money\(v\)\s*\{\s*return format_currency\(v \|\| 0, [^)]*currency_decimals")
+		self.assertIn("normcore.fmt.num(", t)
+
+	def test_NORM98_price_compare_money(self):
+		t = (ROOT / "public" / "js" / "price_compare" / "PriceCompare.vue").read_text(encoding="utf-8")
+		self.assertIn("normcore.fmt.money(", t)
+		self.assertIn("normcore.fmt.date(", t)
+		self.assertNotIn("frappe.format(", t)
+
+	def test_NORM98_khong_dinh_dang_cung(self):
+		bad = [
+			str(p.relative_to(ROOT))
+			for p in _sources()
+			if p.suffix == ".vue" and "toLocaleString(" in p.read_text(encoding="utf-8")
+		]
+		self.assertEqual(bad, [])
+		vue = [p.name for p in _sources() if p.suffix == ".vue" and "frappe.format(" in p.read_text(encoding="utf-8")]
+		self.assertEqual(vue, [])
