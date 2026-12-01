@@ -197,11 +197,10 @@ export default {
 	},
 	methods: {
 		fmt(v, digits) {
-			if (v === null || v === undefined) return "—";
-			return Number(v).toLocaleString("vi-VN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+			return normcore.fmt.num(v, digits);
 		},
 		money(v) {
-			return format_currency(v || 0);
+			return format_currency(v || 0, frappe.boot.sysdefaults.currency, normcore.fmt.currency_decimals(frappe.boot.sysdefaults.currency));
 		},
 		needsContract(code) {
 			const m = this.form.modes[code] && this.form.modes[code].mode;

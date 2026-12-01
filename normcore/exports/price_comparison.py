@@ -27,7 +27,7 @@ CPI_COLUMNS = (
 	"Cao nhất (hiệu chỉnh)",
 	"Số giá thiếu chỉ số",
 )
-MONEY_FMT = "#,##0.00"
+MONEY_FMT = "#,##0"
 PCT_FMT = "0.00"
 DATE_FMT = "dd/mm/yyyy"
 INSUFFICIENT_NOTE = "Chưa đủ dữ liệu so sánh"
