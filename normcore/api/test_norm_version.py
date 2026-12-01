@@ -2,6 +2,8 @@
 
 import frappe
 
+from normcore.tests.utils import make_user
+
 from normcore.api import norm as api
 from normcore.api import test_procedure_norm_flag as flagmod
 from normcore.api.test_procedure_norm_flag import NS
@@ -85,6 +87,25 @@ class TestNormVersion(RevisionBase):
 		)
 		# bộ nguồn không đổi
 		self.assertEqual(frappe.db.get_value(NS, self.src, "status"), "Đã khóa")
+
+	def test_YC01_new_version_co_can_cap_nhat(self):
+		"""NORM-94 YC-01c (FEAT-013, ASM-013-06): bộ cũ giữ cờ; bộ mới cờ 0; bộ cũ "Đã thay thế" khi bộ mới khóa."""
+		self.assertEqual(frappe.db.get_value(NS, self.src, "needs_update"), 1)
+		res = self.as_user(self.clin, api.new_version, self.src)
+		new = frappe.get_doc(NS, res["name"])
+		self.assertEqual(new.needs_update, 0)
+		self.assertEqual(new.previous_version, self.src)
+		self.assertEqual(new.procedure, self.v2.name)
+		self.assertEqual(frappe.db.get_value(NS, self.src, "needs_update"), 1)  # giữ cờ tới khi bộ mới khóa
+		frappe.db.set_value(NS, new.name, "status", "Đã xác nhận chuyên môn")
+		fin = make_user("fin.nv94@normcore.test", "NC Finance")
+		frappe.set_user(fin)
+		try:
+			api.lock_set(new.name)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value(NS, new.name, "status"), "Đã khóa")
+		self.assertEqual(frappe.db.get_value(NS, self.src, "status"), "Đã thay thế")
 
 	def test_FR_NORM_015_dong_buoc_bo_chan_xac_nhan(self):
 		name = self.as_user(self.clin, api.new_version, self.src)["name"]
