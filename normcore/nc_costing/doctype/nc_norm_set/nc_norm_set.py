@@ -311,7 +311,8 @@ def lock_norm_set(ns):
 	):
 		old = frappe.get_doc("NC Norm Set", name)
 		old.status = REPLACED
-		old.needs_update = 0  # NORM-103 (ASM-NORM103-01): bộ đã bị thay thế hết cần cập nhật; step_change_note giữ
+		# NORM-103 (ASM-NORM103-01): bộ đã bị thay thế hết cần cập nhật; step_change_note giữ
+		old.needs_update = 0
 		old.flags.allow_replace = True  # qua save() để track_changes ghi lịch sử
 		old.flags.norm_action = "replace"
 		old.save(ignore_permissions=True)
