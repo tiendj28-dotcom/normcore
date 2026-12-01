@@ -24,7 +24,7 @@ Thiết kế: `technical-design.md` (TD), `ui-design.md` (UI). Thứ tự theo �
 - [x] T12 YC-06: Bàn so sánh giá tự bật ô hiệu chỉnh, hiện giá gốc cạnh giá hiệu chỉnh, nhãn tháng chỉ số (UI mục 3) — done-when: `pytest normcore/tests/unit/test_feat_026_ui.py` và test UI price-compare hiện có xanh; `bench build` không lỗi
 - [x] T13 YC-06: sheet "Hiệu chỉnh CPI" trong tệp so sánh; `test_YC06_tep_so_sanh_co_sheet_cpi` (tiêu chí 16) — done-when: `run-tests --module normcore.api.test_price_proposal` xanh
 - [x] T14 YC-07: `acknowledged_rows`, ánh xạ mã dịch vụ, thông báo nêu tên dịch vụ và số kiểu Việt; hộp thoại dùng `acknowledged_rows`; test đơn vị `approve_errors` + `test_YC07_*` (TD 2.6, tiêu chí 17) — done-when: `pytest normcore/tests/unit` và `run-tests --module normcore.api.test_price_proposal` xanh
-- [ ] T15 YC-08: `_run_norm_sets` dùng ở 3 chỗ; `test_YC08_*` (TD 2.7, tiêu chí 18) — done-when: `run-tests --module normcore.api.test_export` xanh
+- [x] T15 YC-08: `_run_norm_sets` dùng ở 3 chỗ; `test_YC08_*` (TD 2.7, tiêu chí 18) — done-when: `run-tests --module normcore.api.test_export` xanh
 - [ ] T16 YC-09: `paraclinical_note(cls_group)`; test đơn vị + `test_YC09_*` (TD 2.8, tiêu chí 19) — done-when: `pytest normcore/tests/unit` xanh; `run-tests --module normcore.api.test_export` xanh
 - [ ] T17 YC-10: `notify.close_for_doc` và lời gọi ở quy trình, phương án giá; `test_YC10_*` (TD 2.9, tiêu chí 20) — done-when: `run-tests --module normcore.core.test_notify` và `--module normcore.api.test_procedure_workflow` xanh
 - [ ] T18 As-Built `docs/as-built/NORM-94.md`: theo từng YC — tệp/hàm đã sửa, lý do, cách kiểm, ảnh hưởng dữ liệu (biên bản mục 8); danh sách việc vận hành (TD 1.2); phiên bản app — done-when: tệp có đủ 10 YC + H-02, H-07

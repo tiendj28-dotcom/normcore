@@ -309,3 +309,44 @@ class TestExportApi(FrappeTestCase):
 		self.assertTrue(all(o["enabled"] for o in ok["options"]))
 		self.assertEqual(len(ok["service_costs"]), 2)
 		self.assertEqual(len(ok["norm_sets"]), 2)
+
+
+class TestYC08NormSetsCls(TestExportApi):
+	"""NORM-94 YC-08: bộ định mức của hệ thống xét nghiệm (bảng con test_system_costs) có trong Xuất hồ sơ."""
+
+	def setUp(self):
+		super().setUp()
+		cost_b = self._cost("DV-TEST-B")
+		self.ts_set = frappe.db.get_value("NC Service Cost", cost_b, "norm_set")
+		self.assertTrue(self.ts_set)
+		# bộ của DV-TEST-B chỉ còn đường bảng con: gắn vào hệ thống xét nghiệm của DV-TEST-A
+		frappe.db.set_value("NC Service Cost", cost_b, "norm_set", None)
+		frappe.get_doc(
+			{
+				"doctype": "NC Test System Cost",
+				"parent": self.cost_a,
+				"parenttype": "NC Service Cost",
+				"parentfield": "test_system_costs",
+				"test_system": "HT-N94",
+				"norm_set": self.ts_set,
+			}
+		).insert(ignore_permissions=True, ignore_links=True, ignore_mandatory=True)
+
+	def test_YC08_get_export_options_du_bo_dinh_muc(self):
+		frappe.set_user(FIN)
+		opts = api.get_export_options(run=self.run.name)
+		by = {n["name"]: n for n in opts["norm_sets"]}
+		own = frappe.db.get_value("NC Service Cost", self.cost_a, "norm_set")
+		self.assertEqual(set(by), {own, self.ts_set})
+		self.assertEqual(by[self.ts_set]["test_system"], "HT-N94")
+		self.assertEqual(by[self.ts_set]["service_code"], "DV-TEST-A")
+		self.assertNotIn("test_system", by[own])
+
+	def test_YC08_xuat_bo_cua_he_thong_va_tep_nen(self):
+		name, content = self._export("norm_set_xlsx", user=FIN, norm_set=self.ts_set, run=self.run.name)
+		self.assertTrue(name.startswith(self.ts_set) and content)
+		with self.assertRaises(frappe.ValidationError):  # bộ không thuộc lần tính vẫn bị chặn
+			self._export("norm_set_pdf", user=FIN, norm_set=self.sets[0].name + "-khong-co", run=self.run.name)
+		names = {n for n, _c in api._bundle_files(frappe.get_doc("NC Costing Run", self.run.name), FIN)}
+		self.assertIn(f"{self.ts_set}.xlsx", names)
+		self.assertIn(f"{self.ts_set}.pdf", names)
