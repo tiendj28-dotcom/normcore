@@ -114,6 +114,8 @@ erDiagram
 | accounting_regime | Chế độ kế toán | Select | Hành chính sự nghiệp |
 | compliance_reminder_days **[1.1]** | Số ngày nhắc hạn hồ sơ tuân thủ | Int | 30 [FR-CMP-005] |
 | council_secretary **[AMD-007-01]** | Thư ký hội đồng | Link User | — | Người dùng có vai trò NC Council Member; thực hiện Thông qua, Từ chối ở cấp hội đồng [FR-WF-004] |
+| facility_name **[AMD-NORM95-01]** | Tên đơn vị | Data | — | In ở đầu trang PDF quy trình kỹ thuật [FR-PROC-010] |
+| facility_logo **[AMD-NORM95-01]** | Logo đơn vị | Attach Image | — | In ở đầu trang PDF quy trình kỹ thuật [FR-PROC-010] |
 
 **NC Audit Event** — Sổ sự kiện nghiệp vụ, chỉ ghi qua mã máy chủ, không vai trò nào có quyền sửa, xóa [FR-AUD-002]. Naming: tự động.
 

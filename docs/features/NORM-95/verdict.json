@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Full run-tests trên site sạch: 2286 OK", "5 test NORM95 + 6 unit đạt, kiểm văn bản PDF không còn {%/{{ và không Error Log", "Diff test chỉ thêm; phạm vi đúng; CI xanh"], "commit": "9e56eadd49d144b606efbc9e41d6c069116658ee"}
