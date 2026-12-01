@@ -1,0 +1,1 @@
+| FR-ACC-003, FR-PRICE (NORM-96) | `TestNORM96DeptConfirmation` trong `normcore/api/test_price_proposal.py`: `test_TC_PRICE_04_*` (trưởng khoa xác nhận khoa mình, từ chối khoa khác), `test_NORM96_*` (vai trò khác, danh sách theo khoa), `test_TC_CLS_44_pham_vi_khoa_doctype_khac_khong_noi` |
