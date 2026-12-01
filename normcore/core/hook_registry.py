@@ -2,7 +2,8 @@
 
 Mỗi FEAT/issue một tệp `normcore/hook_registry/<FEAT-NNN|NORM-NN>.json`, ví dụ:
     {"scheduler_events": {"daily": ["normcore.api.x.daily_job"]}, "app_include_js": ["/assets/normcore/js/x.js"]}
-Khóa hỗ trợ: app_include_js, after_install, after_migrate, before_migrate, fixtures, normcore_pending_sources,
+Khóa hỗ trợ: app_include_js, after_install, after_migrate, before_migrate, before_request,
+update_website_context, fixtures, normcore_pending_sources,
 scheduler_events.<all|hourly|daily|weekly|monthly>. Ghép theo tên tệp (sắp chuỗi), bỏ phần tử trùng, giữ thứ tự.
 Khóa lạ: ValueError nêu tên tệp.
 """
@@ -15,6 +16,8 @@ LIST_KEYS = (
 	"after_install",
 	"after_migrate",
 	"before_migrate",
+	"before_request",
+	"update_website_context",
 	"fixtures",
 	"normcore_pending_sources",
 )
