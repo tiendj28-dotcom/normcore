@@ -561,14 +561,38 @@ def _check_print(procedure):
 	return frappe.get_doc(DT, procedure)
 
 
+def _header(doc):
+	"""Header PDF (NORM-95): NC Settings (tên, logo đơn vị) → Letter Head mặc định render an toàn → không có.
+	Không bao giờ trả mã Jinja thô; không phụ thuộc Company của ERPNext."""
+	name = frappe.db.get_single_value("NC Settings", "facility_name")
+	logo = frappe.db.get_single_value("NC Settings", "facility_logo")
+	if name or logo:
+		return printing.facility_header(name, logo)
+	lh = frappe.db.get_value("Letter Head", {"is_default": 1, "disabled": 0}, ["name", "content"], as_dict=True)
+	if not lh:
+		return ""
+	log = frappe.logger("normcore")
+	# Letter Head nguồn Image: Frappe đã sinh sẵn HTML vào `content` khi lưu, nên cùng đường render với HTML
+	try:
+		letter_head = frappe.get_doc("Letter Head", lh.name)
+		head = frappe.render_template(lh.content or "", {"doc": doc, "letter_head": letter_head})
+	except Exception as e:
+		log.info("PDF quy trình: bỏ Letter Head %s: render lỗi (%s)", lh.name, e)
+		return ""
+	if printing.has_template_code(head):
+		log.info("PDF quy trình: bỏ Letter Head %s: còn mã template sau khi render", lh.name)
+		return ""
+	return head
+
+
 def _html(doc):
-	"""HTML tự chứa (không tải CSS, ảnh ngoài) từ Print Format mặc định; thêm Letter Head mặc định nếu có.
+	"""HTML tự chứa (không tải CSS, ảnh ngoài) từ Print Format mặc định; thêm header đơn vị (xem _header).
 	Dùng cho PDF để in được cả khi máy chủ không phân giải được tên miền site."""
 	fmt = frappe.get_doc("Print Format", PRINT_FORMAT)
 	body = frappe.render_template(fmt.html, {"doc": doc})
-	head = frappe.db.get_value("Letter Head", {"is_default": 1, "disabled": 0}, "content") or ""
+	head = _header(doc)
 	html = f"<!DOCTYPE html><html><head><meta charset='utf-8'></head><body>{head}{body}</body></html>"
-	return _inline_local_assets(html)
+	return _inline_local_assets(html, doc.name)
 
 
 def _local_asset(url):
@@ -599,15 +623,15 @@ def _local_asset(url):
 		return mime, f.read()
 
 
-def _inline_local_assets(html):
+def _inline_local_assets(html, doc_name=""):
 	"""YC-04: ảnh nội bộ thành data URI; ảnh không đọc được hoặc ngoài site bị bỏ (PDF không phụ thuộc mạng)."""
 	from normcore.procedure.assets import inline_assets
 
 	missing = []
 	out = inline_assets(html, _local_asset, missing.append)
 	if missing:
-		frappe.log_error(
-			title="PDF quy trình: bỏ tài nguyên không nhúng được", message="\n".join(sorted(set(missing)))
+		frappe.logger("normcore").warning(
+			"PDF quy trình %s: bỏ tài nguyên không nhúng được: %s", doc_name, ", ".join(sorted(set(missing)))
 		)
 	return out
 
