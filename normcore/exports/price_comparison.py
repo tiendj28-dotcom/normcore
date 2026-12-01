@@ -14,6 +14,17 @@ from normcore.exports import meta as meta_mod
 
 SUMMARY_SHEET = "Tổng hợp"
 PRICES_SHEET = "Giá tham chiếu"
+CPI_SHEET = "Hiệu chỉnh CPI"  # NORM-94 YC-06, BR-ADJ-009
+NO_CPI_NOTE = "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc"
+CPI_COLUMNS = (
+	"Mã dịch vụ",
+	"Tên dịch vụ",
+	"Trung vị giá gốc",
+	"Trung vị giá hiệu chỉnh",
+	"Thấp nhất (hiệu chỉnh)",
+	"Cao nhất (hiệu chỉnh)",
+	"Số giá thiếu chỉ số",
+)
 MONEY_FMT = "#,##0.00"
 PCT_FMT = "0.00"
 DATE_FMT = "dd/mm/yyyy"
@@ -99,6 +110,41 @@ def price_rows(data: dict) -> list[list]:
 	]
 
 
+def _month_text(value):
+	d = _date(value)
+	return f"{d.month:02d}/{d.year}" if d else ""
+
+
+def _vn(value) -> str:
+	text = f"{float(value):,.2f}".rstrip("0").rstrip(".")
+	return text.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def cpi_rows(data: dict) -> tuple[str, list[list]]:
+	"""Dòng ghi chú đầu sheet và các dòng dịch vụ (rỗng khi không có chỉ số tháng tính giá)."""
+	cpi = data.get("cpi") or {}
+	if not cpi.get("available"):
+		return NO_CPI_NOTE, []
+	note = f"Chỉ số giá tháng {_month_text(cpi.get('target_month'))}: {_vn(cpi['index_target'])}"
+	rows = []
+	for s in data["services"]:
+		adj = s.get("adjusted")
+		if not adj:
+			continue
+		rows.append(
+			[
+				s["service_code"],
+				s.get("service_name") or s["service_code"],
+				_num(s.get("median")),
+				_num(adj.get("median")),
+				_num(adj.get("min")),
+				_num(adj.get("max")),
+				adj.get("adjusted_missing") or 0,
+			]
+		)
+	return note, rows
+
+
 def _write(ws, columns, rows, money_cols=(), pct_cols=(), date_cols=(), widths=()):
 	ws.append(list(columns))
 	for c in range(1, len(columns) + 1):
@@ -148,6 +194,23 @@ def build_workbook(data: dict, meta: dict) -> bytes:
 		date_cols={9},
 		widths=(16, 36, 36, 18, 14, 16, 16, 18, 16, 30),
 	)
+	if data.get("cpi") is not None:  # dữ liệu không có khóa cpi (bản cũ, test đơn vị FEAT-030) thì giữ hai sheet như cũ
+		note, rows = cpi_rows(data)
+		wc = wb.create_sheet(CPI_SHEET)
+		wc.append([note])
+		wc.cell(1, 1).font = Font(bold=True)
+		if rows:
+			wc.append(list(CPI_COLUMNS))
+			for c in range(1, len(CPI_COLUMNS) + 1):
+				wc.cell(2, c).font = Font(bold=True)
+			for r in rows:
+				wc.append(r)
+			for row in wc.iter_rows(min_row=3):
+				for cell in row:
+					if cell.column in (3, 4, 5, 6) and cell.value is not None:
+						cell.number_format = MONEY_FMT
+			for i, w in enumerate((16, 36, 20, 24, 22, 22, 18), 1):
+				wc.column_dimensions[wc.cell(2, i).column_letter].width = w
 	meta_mod.add_info_sheet(wb, meta)
 	buf = io.BytesIO()
 	wb.save(buf)

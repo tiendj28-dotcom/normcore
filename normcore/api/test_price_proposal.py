@@ -488,6 +488,47 @@ class TestComparisonExport(ActionCase):
 		self._file(api.export_price_comparison, self.aud, prop)
 
 
+class TestYC06ComparisonCpi(TestComparisonExport):
+	"""NORM-94 YC-06: tệp so sánh có sheet "Hiệu chỉnh CPI" (FR-OUT-007)."""
+
+	test_TC_OUT_05_xuat_bang_so_sanh_gia = None  # đã chạy ở lớp cha; không chạy lại
+
+	def _wb(self):
+		import io
+
+		from openpyxl import load_workbook
+
+		from normcore.api import export as export_api
+
+		_n, content = self._file(export_api.export_file, self.fin, "price_comparison", run=self.run.name)
+		return load_workbook(io.BytesIO(content))
+
+	def test_YC06_tep_so_sanh_co_sheet_cpi(self):
+		for month, value in (("2026-06-01", 100), ("2026-12-01", 104)):
+			frappe.get_doc({"doctype": "NC CPI Index", "month": month, "index_value": value}).insert(
+				ignore_permissions=True
+			)
+		wb = self._wb()
+		self.assertIn("Hiệu chỉnh CPI", wb.sheetnames)
+		self.assertEqual(wb.sheetnames[:2], ["Tổng hợp", "Giá tham chiếu"])
+		ws = wb["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chỉ số giá tháng 12/2026: 104")
+		header = [c.value for c in ws[2]]
+		row = next([c.value for c in r] for r in ws.iter_rows(min_row=3) if r[0].value == "DV-TEST-A")
+		self.assertEqual(row[header.index("Trung vị giá gốc")], 280000)
+		self.assertEqual(row[header.index("Trung vị giá hiệu chỉnh")], 291200)
+		# sheet cũ giữ giá gốc
+		summary = wb["Tổng hợp"]
+		h = [c.value for c in summary[1]]
+		a = next([c.value for c in r] for r in summary.iter_rows(min_row=2) if r[0].value == "DV-TEST-A")
+		self.assertEqual(a[h.index("Trung vị")], 280000)
+
+	def test_YC06_tep_so_sanh_khong_co_chi_so(self):
+		ws = self._wb()["Hiệu chỉnh CPI"]
+		self.assertEqual(ws["A1"].value, "Chưa có chỉ số giá của tháng tính giá; dùng giá gốc")
+		self.assertEqual(ws.max_row, 1)
+
+
 class TestDirectSaveBypass(ActionCase):
 	"""QA rework: save trực tiếp ở "Nháp" không được né FR-PRICE-002/003/004."""
 

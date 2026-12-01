@@ -480,11 +480,17 @@ def comparison_data(run_doc, proposal_doc=None, departments=None):
 	proposed = {i.technical_service: i.proposed_price for i in proposal_doc.items} if proposal_doc else {}
 	prices = benchmark_api.comparable_prices_bulk(services, run_doc.price_category, run_doc.costing_date)
 	filters = price_compare._filters(None, None, None)
+	cpi = price_compare._cpi_info(run_doc)
 	out_services, out_prices = [], []
 	for c in costs:
 		summary, selected, _excluded = price_compare._stats_for(
 			c, prices.get(c.technical_service, []), run_doc, filters, False
 		)
+		adjusted = None
+		if cpi["available"]:  # sheet "Hiệu chỉnh CPI" (YC-06); các sheet cũ giữ giá gốc
+			adjusted = price_compare._stats_for(
+				c, prices.get(c.technical_service, []), run_doc, filters, True
+			)[0]
 		out_services.append(
 			{
 				"service_code": c.technical_service,
@@ -494,13 +500,14 @@ def comparison_data(run_doc, proposal_doc=None, departments=None):
 				"rounded_price": c.rounded_price,
 				"proposed_price": proposed.get(c.technical_service),
 				**{k: summary[k] for k in ("count", "min", "median", "max", "deviation_pct", "label")},
+				"adjusted": adjusted,
 			}
 		)
 		for r in selected:
 			out_prices.append(
 				{**r, "service_code": c.technical_service, "service_name": names.get(c.technical_service)}
 			)
-	data = {"services": out_services, "prices": out_prices, "proposal": None}
+	data = {"services": out_services, "prices": out_prices, "proposal": None, "cpi": cpi}
 	if proposal_doc:
 		data["proposal"] = {"name": proposal_doc.name, "title": proposal_doc.title}
 	return data

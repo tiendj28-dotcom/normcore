@@ -138,3 +138,37 @@ def test_khong_co_gia_tham_chieu_van_xuat_duoc():
 	d["prices"] = []
 	wb = _wb(d)
 	assert wb[pc.PRICES_SHEET].max_row == 1
+
+
+def test_YC06_sheet_hieu_chinh_cpi():
+	"""NORM-94 YC-06: có `cpi` trong dữ liệu thì thêm sheet "Hiệu chỉnh CPI"; sheet cũ giữ nguyên."""
+	svc = {
+		"service_code": "DV-A",
+		"service_name": "Dịch vụ A",
+		"department": "K1",
+		"calculated_price": 1,
+		"rounded_price": 1,
+		"count": 3,
+		"min": 250000,
+		"median": 280000,
+		"max": 300000,
+		"deviation_pct": 1,
+		"label": None,
+		"adjusted": {"min": 260000, "median": 291200, "max": 312000, "adjusted_missing": 0},
+	}
+	data = {
+		"services": [svc],
+		"prices": [],
+		"proposal": None,
+		"cpi": {"available": True, "target_month": "2026-12-01", "index_target": 106.34},
+	}
+	wb = load_workbook(io.BytesIO(pc.build_workbook(data, META)))
+	assert wb.sheetnames == [pc.SUMMARY_SHEET, pc.PRICES_SHEET, pc.CPI_SHEET, meta_mod.INFO_SHEET]
+	ws = wb[pc.CPI_SHEET]
+	assert ws["A1"].value == "Chỉ số giá tháng 12/2026: 106,34"
+	assert [c.value for c in ws[2]] == list(pc.CPI_COLUMNS)
+	assert [c.value for c in ws[3]][2:] == [280000, 291200, 260000, 312000, 0]
+	# không có chỉ số: một dòng ghi chú
+	data["cpi"] = {"available": False, "target_month": "2026-12-01", "index_target": None}
+	ws = load_workbook(io.BytesIO(pc.build_workbook(data, META)))[pc.CPI_SHEET]
+	assert ws["A1"].value == pc.NO_CPI_NOTE and ws.max_row == 1
