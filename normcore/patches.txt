@@ -15,3 +15,4 @@ normcore.patches.nc_settings_operating_defaults
 normcore.patches.link_procedure_citation_legal
 normcore.patches.backfill_reconciliation_type
 normcore.patches.norm102_dedupe_bundles
+normcore.patches.clear_replaced_needs_update
