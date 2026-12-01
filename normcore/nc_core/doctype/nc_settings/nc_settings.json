@@ -4,6 +4,9 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "facility_section",
+  "facility_name",
+  "facility_logo",
   "operating_section",
   "min_time_study_cases",
   "price_valid_months",
@@ -17,6 +20,23 @@
   "compliance_reminder_days"
  ],
  "fields": [
+  {
+   "fieldname": "facility_section",
+   "fieldtype": "Section Break",
+   "label": "Thông tin đơn vị"
+  },
+  {
+   "fieldname": "facility_name",
+   "fieldtype": "Data",
+   "label": "Tên đơn vị",
+   "description": "In ở đầu trang PDF quy trình kỹ thuật"
+  },
+  {
+   "fieldname": "facility_logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo đơn vị",
+   "description": "Ảnh PNG/JPG; in ở đầu trang PDF quy trình kỹ thuật"
+  },
   {
    "fieldname": "operating_section",
    "label": "Tham số vận hành",
