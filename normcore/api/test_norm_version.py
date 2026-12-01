@@ -105,6 +105,7 @@ class TestNormVersion(RevisionBase):
 			frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value(NS, new.name, "status"), "Đã khóa")
 		self.assertEqual(frappe.db.get_value(NS, self.src, "status"), "Đã thay thế")
+		self.assertEqual(frappe.db.get_value(NS, self.src, "needs_update"), 0)  # NORM-103: gỡ cờ khi bộ mới khóa
 
 	def test_FR_NORM_015_dong_buoc_bo_chan_xac_nhan(self):
 		name = self.as_user(self.clin, api.new_version, self.src)["name"]
