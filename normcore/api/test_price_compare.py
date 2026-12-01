@@ -420,6 +420,7 @@ class TestNORM97Cpi(PriceCompareBase):
 		self._prices_sep_2025()
 		self._cpi("2025-09-01", 102.26)
 		self._cpi(self._target_month(), 106.34)
+		make_facility("BV-N81-3", province="Huế", facility_level="Hạng II", ownership="Công lập")
 		_price("BV-N81-3", 50000, "2026-02-01", source_doc_no="x")  # thiếu chỉ số 02/2026
 		frappe.set_user(self.fin)
 		res = api.get_comparison(self.run.name, use_adjusted=1)
