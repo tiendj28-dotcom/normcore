@@ -1,8 +1,8 @@
 """NORM-101 (ISSUE-08/YC-10): nhận diện thông báo "chờ …" đã cũ (hàm thuần)."""
 
+from normcore.benchmark import proposal
 from normcore.core import notify_stale as ns
 from normcore.procedure import approval
-from normcore.benchmark import proposal
 
 PROC, PROP = ns.PROCEDURE, ns.PROPOSAL
 

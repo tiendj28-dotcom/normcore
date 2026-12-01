@@ -3,10 +3,10 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from normcore.api import price_proposal as api
 from normcore.patches import close_stale_notifications as patch
 from normcore.tests import proposal_fixtures as pf
 from normcore.tests.utils import make_base, make_procedure, make_user
-from normcore.api import price_proposal as api
 
 PROC = "NC Clinical Procedure"
 PROP = "NC Price Proposal"

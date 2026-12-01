@@ -614,9 +614,7 @@ class TestNORM101PartialConfirm(ActionCase):
 		self._act(self.head2, name, "Xác nhận")
 		self.assertFalse(self._unread(self.head2, name, "chờ khoa xác nhận"))
 		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
-		logs = frappe.get_all(
-			"Notification Log", {"document_name": name}, ["document_type", "document_name"]
-		)
+		logs = frappe.get_all("Notification Log", {"document_name": name}, ["document_type", "document_name"])
 		self.assertTrue(logs)
 		for log in logs:
 			self.assertEqual((log.document_type, log.document_name), (DT, name))
