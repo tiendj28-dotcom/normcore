@@ -50,11 +50,7 @@ class TestNcFormat(unittest.TestCase):
 		self.assertNotIn("frappe.format(", t)
 
 	def test_NORM98_khong_dinh_dang_cung(self):
-		bad = [
-			str(p.relative_to(ROOT))
-			for p in _sources()
-			if p.suffix == ".vue" and "toLocaleString(" in p.read_text(encoding="utf-8")
-		]
+		bad = [str(p.relative_to(ROOT)) for p in _sources() if "toLocaleString(" in p.read_text(encoding="utf-8")]
 		self.assertEqual(bad, [])
 		vue = [p.name for p in _sources() if p.suffix == ".vue" and "frappe.format(" in p.read_text(encoding="utf-8")]
 		self.assertEqual(vue, [])

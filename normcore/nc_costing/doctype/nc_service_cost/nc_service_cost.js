@@ -31,7 +31,7 @@ function warning_pill(text) {
 }
 
 function num(v, digits) {
-	return Number(v || 0).toLocaleString("vi-VN", { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 });
+	return normcore.fmt.num(v || 0, digits || 0);
 }
 
 function line_name(l) {
