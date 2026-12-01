@@ -1,1 +1,2 @@
 - T01: 3 test TestNORM105YC07; lệnh done-when của T01 → OK (37 tests), không sửa mã sản phẩm.
+- T02, T03: test_norm94_h07 (TestAuditorXuatHoSo, TestAuditorLenhGhi, 20 lệnh); done-when → OK (4 tests), không sửa mã sản phẩm; PDF quy trình thay _pdf_bytes như test_procedure_print.
