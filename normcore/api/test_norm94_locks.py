@@ -47,16 +47,21 @@ class TestNormSetLocked(_Denied, FrappeTestCase):
 		d["lines"][0]["hospital_qty"] = float(before or 0) + 5
 		self.denied(self.fin, save, json.dumps(d, default=str))
 		self.assertEqual(frappe.db.get_value("NC Norm Line", line.name, "hospital_qty"), before)
+		tpt = frappe.db.get_value("NC Norm Set", name, "tests_per_tube")
 		self.denied(self.fin, set_value, "NC Norm Set", name, "tests_per_tube", 7)
+		self.assertEqual(frappe.db.get_value("NC Norm Set", name, "tests_per_tube"), tpt)
 		self.denied(self.fin, set_value, "NC Norm Line", line.name, "hospital_qty", 99)
 		self.assertEqual(frappe.db.get_value("NC Norm Line", line.name, "hospital_qty"), before)
 
 		def save_line():
 			row = frappe.get_doc("NC Norm Line", line.name)
-			row.quantity = 99
+			row.hospital_qty = float(before or 0) + 7
 			row.save()
 
 		self.denied(self.fin, save_line)
+		self.assertEqual(frappe.db.get_value("NC Norm Line", line.name, "hospital_qty"), before)
+		# quyền hệ thống (Administrator): chỉ khóa nội dung mới chặn được, không nhờ thiếu quyền ghi
+		self.denied("Administrator", save_line)
 		self.assertEqual(frappe.db.get_value("NC Norm Line", line.name, "hospital_qty"), before)
 
 

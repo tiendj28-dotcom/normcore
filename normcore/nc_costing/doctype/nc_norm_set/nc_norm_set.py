@@ -59,6 +59,20 @@ def _norm(v):
 	return v
 
 
+def guard_line_row(row):
+	"""NORM-94 YC-03 (DI-06): dòng định mức lưu độc lập không lách được khóa của bộ "Đã khóa", "Đã thay thế".
+	Dòng không đổi (cha lưu khi khóa, thay thế) thì qua; dòng đổi hoặc dòng mới bị chặn."""
+	if row.parenttype != "NC Norm Set" or not row.parent:
+		return
+	status = frappe.db.get_value("NC Norm Set", row.parent, "status")
+	if status not in (LOCKED, REPLACED):
+		return
+	prev = None if row.is_new() else row.get_doc_before_save()
+	if prev is not None and _inputs(prev) == _inputs(row):
+		return
+	frappe.throw(_("Bộ định mức đã khóa, không sửa được."), title=_("Bản ghi đã khóa"))
+
+
 def _inputs(row, skip=()) -> tuple:
 	return tuple(_norm(row.get(f)) for f in LINE_INPUTS if f not in skip)
 
