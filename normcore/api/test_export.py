@@ -366,3 +366,105 @@ class TestYC08NormSetsCls(TestExportApi):
 		text = "|".join(str(c.value) for ws in wb_of(content).worksheets for r in ws.iter_rows() for c in r)
 		self.assertIn("hệ thống thiết bị", text)
 		self.assertIn("hệ thống xét nghiệm", text)
+
+
+class TestNorm102Bundle(TestExportApi):
+	"""NORM-102: hồ sơ nén lấy theo bản ghi File mới nhất gắn với lần tính, mỗi lần tính một tệp."""
+
+	def setUp(self):
+		super().setUp()
+		self._disk = []
+		self.addCleanup(self._rm_disk)
+
+	def _rm_disk(self):
+		import os
+
+		for p in self._disk:
+			if os.path.exists(p):
+				os.remove(p)
+
+	def _file(self, name, attached="NC Costing Run", to=None, age=0, content=b"x"):
+		f = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": name,
+				"attached_to_doctype": attached,
+				"attached_to_name": to or self.run.name,
+				"is_private": 1,
+				"content": content,
+			}
+		).insert(ignore_permissions=True)
+		self._disk.append(frappe.get_site_path(f.file_url.lstrip("/")))
+		if age:
+			frappe.db.set_value("File", f.name, "creation", frappe.utils.add_to_date(None, seconds=-age), update_modified=False)
+		return f
+
+	def _url(self):
+		frappe.set_user(FIN)
+		try:
+			b = api.get_export_options(run=self.run.name)["bundle"]
+		finally:
+			frappe.set_user("Administrator")
+		return b and b["file_url"]
+
+	def test_NORM102_options_lay_ban_moi_nhat(self):
+		self._file(f"ho-so-{self.run.name}.zip", age=60, content=b"cu")
+		new = self._file(f"ho-so-{self.run.name}abc123.zip", content=b"moi")
+		self.assertEqual(self._url(), new.file_url)
+
+	def test_NORM102_tao_lai_khi_trung_ten_tren_dia(self):
+		import os
+
+		p = frappe.get_site_path("private", "files", f"ho-so-{self.run.name}.zip")
+		with open(p, "wb") as fh:
+			fh.write(b"mo coi")
+		self._disk.append(p)
+		url = api.build_bundle(self.run.name, FIN)
+		self.assertTrue(url)
+		self.assertTrue(os.path.exists(p))
+		self.assertEqual(self._url(), url)
+
+	def test_NORM102_chi_con_mot_tep_moi_lan_tinh(self):
+		u1 = api.build_bundle(self.run.name, FIN)
+		n1 = frappe.db.get_value("File", {"file_url": u1})
+		u2 = api.build_bundle(self.run.name, FIN)
+		recs = api._bundle_records(self.run.name)
+		self.assertEqual(len(recs), 1)
+		self.assertEqual(recs[0].file_url, u2)
+		if n1 != recs[0].name:
+			self.assertIsNone(frappe.db.exists("File", n1))
+		self.assertEqual(self._url(), u2)
+
+	def test_NORM102_loi_giu_ban_cu(self):
+		u1 = api.build_bundle(self.run.name, FIN)
+		with mock.patch(
+			"normcore.api.export.ANNEX_BUILDERS",
+			{**api.ANNEX_BUILDERS, "annex_iii": mock.Mock(side_effect=RuntimeError("hỏng"))},
+		):
+			api.build_bundle(self.run.name, FIN)
+		self.assertEqual(len(api._bundle_records(self.run.name)), 1)
+		self.assertEqual(self._url(), u1)
+
+	def test_NORM102_khong_dung_tep_khac(self):
+		other_run = self.run.name + "1"
+		keep1 = self._file(f"ho-so-{other_run}.zip", to=other_run, content=b"khac")
+		keep2 = self._file(f"PL-II-{self.run.name}.xlsx", content=b"pl")
+		api.build_bundle(self.run.name, FIN)
+		self.assertTrue(frappe.db.exists("File", keep1.name))
+		self.assertTrue(frappe.db.exists("File", keep2.name))
+		self.assertNotEqual(self._url(), keep1.file_url)
+		self.assertEqual(len(api._bundle_records(self.run.name)), 1)
+
+	def test_NORM102_patch_don_ban_cu(self):
+		from normcore.patches import norm102_dedupe_bundles as patch
+
+		self._file(f"ho-so-{self.run.name}.zip", age=120, content=b"a")
+		self._file(f"ho-so-{self.run.name}111111.zip", age=60, content=b"b")
+		new = self._file(f"ho-so-{self.run.name}222222.zip", content=b"c")
+		other = self._file(f"PL-II-{self.run.name}.xlsx", content=b"pl")
+		patch.execute()
+		recs = api._bundle_records(self.run.name)
+		self.assertEqual([r.name for r in recs], [new.name])
+		patch.execute()
+		self.assertEqual(len(api._bundle_records(self.run.name)), 1)
+		self.assertTrue(frappe.db.exists("File", other.name))
