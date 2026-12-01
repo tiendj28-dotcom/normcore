@@ -69,6 +69,22 @@ class TestNotify(NotifyBase):
 		self.assertEqual(n, 1)
 		self.assertEqual(len(_logs(self.u1, self.name, "Không email")), 1)
 
+	def test_TC_NOTI_01_khong_co_email_account_khong_hien_loi(self):
+		from frappe.email.doctype.email_account.email_account import EmailAccount
+
+		frappe.flags.pop("normcore_no_outgoing_logged", None)
+		before = len(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]}))
+		frappe.local.message_log = []
+		with patch.object(EmailAccount, "find_outgoing", return_value=None), patch.object(
+			EmailAccount, "find_default_outgoing", return_value=None
+		):
+			n = notify.notify([self.u1, self.u2], "Không tài khoản", DT, self.name)
+		self.assertEqual(n, 2)
+		self.assertEqual(len(_logs(self.u1, self.name, "Không tài khoản")), 1)
+		self.assertFalse([m for m in frappe.local.message_log if "Email Account" in str(m)])
+		self.assertEqual(len(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]})) - before, 1)
+		self.assertFalse(frappe.get_all("Email Queue", {"reference_name": self.name}))
+
 
 class TestPendingSources(NotifyBase):
 	def test_FR_NOTI_003_nguon_loi_duong_dan_bi_bo(self):
