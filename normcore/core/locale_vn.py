@@ -28,7 +28,13 @@ def ensure_currency() -> None:
 		doc.update(CURRENCY_VND)
 	else:
 		doc = frappe.get_doc(
-			{"doctype": "Currency", "currency_name": "VND", "fraction": "Hào", "fraction_units": 10, **CURRENCY_VND}
+			{
+				"doctype": "Currency",
+				"currency_name": "VND",
+				"fraction": "Hào",
+				"fraction_units": 10,
+				**CURRENCY_VND,
+			}
 		)
 	doc.flags.ignore_permissions = True
 	doc.save()
