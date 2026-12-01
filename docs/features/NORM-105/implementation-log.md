@@ -1,0 +1,1 @@
+- T01: 3 test TestNORM105YC07; lệnh done-when của T01 → OK (37 tests), không sửa mã sản phẩm.

@@ -826,3 +826,48 @@ class TestYC02UserPermission(ActionCase):
 				meta = frappe.get_meta(dt)
 				df = meta.get_field(field)
 				self.assertTrue(df is None or not df.ignore_user_permissions, dt)
+
+
+class TestNORM105YC07(ActionCase):
+	"""NORM-105 YC-07: phiếu có hai dòng dưới giá thành (như PAG-2026-105), xác nhận qua apply_action."""
+
+	EDIT = {
+		"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng"),
+		"DV-TEST-B": (1000, "Giá cạnh tranh theo vùng"),
+	}
+
+	def _below2(self):
+		return self._to_director(edit=self.EDIT)
+
+	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_thieu(self):
+		name = self._below2()
+		with self.assertRaises(frappe.ValidationError) as cm:
+			self._act(self.dir, name, "Phê duyệt", acknowledged_rows=["DV-TEST-A"])
+		msg = str(cm.exception)
+		svc_b = frappe.db.get_value("NC Technical Service", "DV-TEST-B", "service_name")
+		self.assertIn(f"DV-TEST-B · {svc_b}", msg)
+		self.assertNotIn("DV-TEST-A", msg)
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+		for row in frappe.get_doc(DT, name).items:
+			self.assertEqual(row.director_ack, 0)
+
+	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_du(self):
+		name = self._below2()
+		self._act(
+			self.dir,
+			name,
+			"Phê duyệt",
+			acknowledged_rows=[self._item(name, "DV-TEST-A").name, "DV-TEST-B"],
+		)
+		self.assertEqual(self._state(name), pr.APPROVED)
+		for row in frappe.get_doc(DT, name).items:
+			expected = 1 if row.technical_service in self.EDIT else 0
+			self.assertEqual(row.director_ack, expected, row.technical_service)
+
+	def test_YC07_hop_thoai_cung_api(self):
+		import json
+
+		name = self._below2()
+		acked = [self._item(name, "DV-TEST-A").name, self._item(name, "DV-TEST-B").name]
+		self._act(self.dir, name, "Phê duyệt", acknowledged=json.dumps(acked))
+		self.assertEqual(self._state(name), pr.APPROVED)
