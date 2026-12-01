@@ -8,3 +8,4 @@
 | T04+T05 | with_bench migrate + --module normcore.api.test_procedure_print | 11 tests OK (gồm TestYC04PdfNhungAnh, TC-PROC-07, 5 test NORM95). Ghi chú: gộp T04 và T05 một commit; test error_log không đỏ riêng trước khi sửa. Letter Head nguồn Image: Frappe sinh HTML vào `content`, nên dùng chung đường render | (commit T04-T05) |
 | T06 | `wkhtmltopdf -V` bench dev | `wkhtmltopdf 0.12.6` (dòng phiên bản không ghi "with patched qt"); đã viết docs/as-built/NORM-95.md kèm việc vận hành | (commit T06) |
 | T07 | golden_engine+golden_cls; build_rtm; pytest unit+golden --cov; with_bench migrate + run-tests --app normcore; check_conventions | golden ok; RTM Must chưa có TC: 0; 1329 passed, cov 98%; bench 2280 tests OK; conventions rc=0 | (commit T07) |
+| CI | ruff format --check (0.17.6) | sửa định dạng `_header`, 636 tệp đạt | (commit sửa CI) |

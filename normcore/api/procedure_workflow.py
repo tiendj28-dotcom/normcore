@@ -568,7 +568,9 @@ def _header(doc):
 	logo = frappe.db.get_single_value("NC Settings", "facility_logo")
 	if name or logo:
 		return printing.facility_header(name, logo)
-	lh = frappe.db.get_value("Letter Head", {"is_default": 1, "disabled": 0}, ["name", "content"], as_dict=True)
+	lh = frappe.db.get_value(
+		"Letter Head", {"is_default": 1, "disabled": 0}, ["name", "content"], as_dict=True
+	)
 	if not lh:
 		return ""
 	log = frappe.logger("normcore")
