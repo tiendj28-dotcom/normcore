@@ -309,19 +309,20 @@ def lock_norm_set(ns):
 
 
 def next_version(service, department, test_system=None) -> int:
-	"""ASM-034-02: version_no lớn nhất + 1 theo (dịch vụ, khoa, hệ thống)."""
-	return (
-		frappe.db.get_value(
-			"NC Norm Set",
-			{
-				"technical_service": service,
-				"department": department,
-				"test_system": test_system or ["is", "not set"],
-			},
-			"max(version_no)",
-		)
-		or 0
-	) + 1
+	"""ASM-034-02: version_no lớn nhất + 1 theo (dịch vụ, khoa, hệ thống).
+	Không dùng chuỗi "max(version_no)": Frappe v16 chặn hàm SQL dạng chuỗi (ValidationError, HTTP 417)."""
+	latest = frappe.get_all(
+		"NC Norm Set",
+		filters={
+			"technical_service": service,
+			"department": department,
+			"test_system": test_system or ["is", "not set"],
+		},
+		pluck="version_no",
+		order_by="version_no desc",
+		limit=1,
+	)
+	return cint(latest[0] if latest else 0) + 1
 
 
 def create_from_procedure(procedure, test_system=None):
