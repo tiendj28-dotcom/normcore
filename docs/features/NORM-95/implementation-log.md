@@ -6,3 +6,4 @@
 | T02 | with_bench migrate + test_nc_settings; check_conventions | 11 tests OK; conventions rc=0 | (commit T02) |
 | T03 | with_bench ... --module normcore.api.test_procedure_print (trước khi sửa mã) | ĐỎ như dự kiến: letterhead_jinja_khong_lo_ma, letterhead_render_duoc, header_tu_nc_settings (HTML còn `{%`/`{{`, không có tên đơn vị); test pdf_du_noi_dung sửa chuẩn hóa khoảng trắng tab của pdf text | (commit T03) |
 | T04+T05 | with_bench migrate + --module normcore.api.test_procedure_print | 11 tests OK (gồm TestYC04PdfNhungAnh, TC-PROC-07, 5 test NORM95). Ghi chú: gộp T04 và T05 một commit; test error_log không đỏ riêng trước khi sửa. Letter Head nguồn Image: Frappe sinh HTML vào `content`, nên dùng chung đường render | (commit T04-T05) |
+| T06 | `wkhtmltopdf -V` bench dev | `wkhtmltopdf 0.12.6` (dòng phiên bản không ghi "with patched qt"); đã viết docs/as-built/NORM-95.md kèm việc vận hành | (commit T06) |
