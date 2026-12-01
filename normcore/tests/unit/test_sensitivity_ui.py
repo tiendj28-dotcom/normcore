@@ -84,3 +84,18 @@ class TestSensitivityUI(unittest.TestCase):
 		t = SERVICE_COST_JS.read_text(encoding="utf-8")
 		self.assertIn('__("Sensitivity analysis")', t)
 		self.assertIn('frappe.set_route("sensitivity"', t)
+
+
+class TestYC05(unittest.TestCase):
+	"""NORM-94 YC-05: tiền là chuỗi thuần (không HTML), mọi chuỗi __() có bản dịch không ngữ cảnh."""
+
+	def test_YC05_tien_la_chuoi_thuan(self):
+		self.assertNotIn("frappe.format(", VUE)
+		self.assertRegex(VUE, r"money\(v\)\s*\{\s*return format_currency\(")
+
+	def test_YC05_moi_chuoi_co_ban_dich_khong_ngu_canh(self):
+		with open(ROOT / "translations" / "vi.csv", encoding="utf-8", newline="") as f:
+			plain = {row[0] for row in csv.reader(f) if len(row) == 2 or (len(row) > 2 and not row[2])}
+		used = {a or b for p in UI_DIR.glob("*.vue") for a, b in I18N.findall(p.read_text(encoding="utf-8"))}
+		self.assertIn("Unit price", used)
+		self.assertEqual(sorted(used - plain), [])

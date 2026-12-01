@@ -19,7 +19,7 @@ Thiết kế: `technical-design.md` (TD), `ui-design.md` (UI). Thứ tự theo �
 
 **Đợt 3 — trung bình, thấp**
 
-- [ ] T10 YC-05: `Sensitivity.vue` dùng `format_currency` (chuỗi thuần), bản dịch không ngữ cảnh cho "Unit price" và mọi chuỗi `__()` của trang; test `test_YC05_*` trong `tests/unit/test_sensitivity_ui.py` (TD/UI, tiêu chí 13) — done-when: `pytest normcore/tests/unit/test_sensitivity_ui.py` xanh; `bench build --app normcore` không lỗi
+- [x] T10 YC-05: `Sensitivity.vue` dùng `format_currency` (chuỗi thuần), bản dịch không ngữ cảnh cho "Unit price" và mọi chuỗi `__()` của trang; test `test_YC05_*` trong `tests/unit/test_sensitivity_ui.py` (TD/UI, tiêu chí 13) — done-when: `pytest normcore/tests/unit/test_sensitivity_ui.py` xanh; `bench build --app normcore` không lỗi
 - [ ] T11 YC-06: `cpi`, `raw` trong `get_comparison`/`get_service_detail`; test `test_YC06_*` (TD 2.5, tiêu chí 15; số liệu theo TC-BM-04) — done-when: `run-tests --module normcore.api.test_price_compare` xanh; TC-BM-04 hiện có xanh
 - [ ] T12 YC-06: Bàn so sánh giá tự bật ô hiệu chỉnh, hiện giá gốc cạnh giá hiệu chỉnh, nhãn tháng chỉ số (UI mục 3) — done-when: `pytest normcore/tests/unit/test_feat_026_ui.py` và test UI price-compare hiện có xanh; `bench build` không lỗi
 - [ ] T13 YC-06: sheet "Hiệu chỉnh CPI" trong tệp so sánh; `test_YC06_tep_so_sanh_co_sheet_cpi` (tiêu chí 16) — done-when: `run-tests --module normcore.api.test_price_proposal` xanh

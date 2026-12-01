@@ -201,7 +201,7 @@ export default {
 			return Number(v).toLocaleString("vi-VN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 		},
 		money(v) {
-			return frappe.format(v || 0, { fieldtype: "Currency" });
+			return format_currency(v || 0);
 		},
 		needsContract(code) {
 			const m = this.form.modes[code] && this.form.modes[code].mode;
