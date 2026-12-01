@@ -9,3 +9,4 @@
 | T06 | `wkhtmltopdf -V` bench dev | `wkhtmltopdf 0.12.6` (dòng phiên bản không ghi "with patched qt"); đã viết docs/as-built/NORM-95.md kèm việc vận hành | (commit T06) |
 | T07 | golden_engine+golden_cls; build_rtm; pytest unit+golden --cov; with_bench migrate + run-tests --app normcore; check_conventions | golden ok; RTM Must chưa có TC: 0; 1329 passed, cov 98%; bench 2280 tests OK; conventions rc=0 | (commit T07) |
 | CI | ruff format --check (0.17.6) | sửa định dạng `_header`, 636 tệp đạt | (commit sửa CI) |
+| CI | log CI: ModuleNotFoundError pytest khi `run-tests --app` import test unit | viết lại test_procedure_printing_header.py bằng unittest (6 test OK), format ruff đạt | (commit sửa CI 2) |
