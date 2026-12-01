@@ -8,3 +8,4 @@
 | T04 | `pytest test_norm98_format_ui.py test_sensitivity_ui.py test_norm94_price_compare_ui.py test_feat_026_ui.py`; `bench build --app normcore` | 30 passed; build không lỗi. Quét `toLocaleString` ở T04 chỉ tính `.vue`, mở rộng sang `.js` ở T05 |
 | T05 | `grep -rn toLocaleString normcore --include=*.js --include=*.vue \| grep -v node_modules \| grep -v /dist/`; `pytest normcore/tests/unit` | grep rỗng; 1277 passed |
 | T06 | `pytest test_norm98_export_money.py test_exports_annex.py test_exports_price_comparison.py test_norm98_format_ui.py` | Trước khi sửa: 2 test đỏ (`#,##0.00`). Sau: 32 passed |
+| T07 | As-Built `docs/as-built/NORM-98.md` | Đủ: cấu hình, tệp, lý do giữ độ chính xác, việc vận hành, phiên bản Frappe 15.127.1 |
