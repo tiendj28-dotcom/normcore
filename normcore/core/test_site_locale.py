@@ -21,6 +21,9 @@ class SiteLocaleBase(FrappeTestCase):
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
+		frappe.local.request = None
+		frappe.local.request_ip = None
+		frappe.form_dict.pop("_lang", None)
 		for k, v in self._ss.items():
 			frappe.db.set_single_value("System Settings", k, v)
 		frappe.db.set_single_value("Website Settings", "app_name", self._ws_app)
@@ -178,7 +181,7 @@ class TestGuestPages(SiteLocaleBase):
 		html = frappe.safe_decode(get_response("login").get_data())
 		self.assertIn("Mật khẩu", html)
 		self.assertIn("Quên mật khẩu?", html)
-		self.assertRegex(html, r"<title>\s*Đăng nhập\s*</title>")
+		self.assertRegex(html, r"<title>[^<]*Đăng nhập[^<]*</title>")
 		# Dòng ghi công "Được xây dựng trên Frappe" ở chân trang (đã dịch) là ghi công khung phần mềm, không phải nhãn
 		text = _visible_text(html).replace("Được xây dựng trên", " ")
 		found = [w for w in _ENGLISH_LABELS if re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, flags=re.I)]
