@@ -391,7 +391,13 @@ class TestNorm102Bundle(TestExportApi):
 		).insert(ignore_permissions=True)
 		self._disk.append(frappe.get_site_path(f.file_url.lstrip("/")))
 		if age:
-			frappe.db.set_value("File", f.name, "creation", frappe.utils.add_to_date(None, seconds=-age), update_modified=False)
+			frappe.db.set_value(
+				"File",
+				f.name,
+				"creation",
+				frappe.utils.add_to_date(None, seconds=-age),
+				update_modified=False,
+			)
 		return f
 
 	def _url(self):
