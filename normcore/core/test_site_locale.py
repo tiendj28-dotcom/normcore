@@ -182,8 +182,9 @@ class TestGuestPages(SiteLocaleBase):
 		html = frappe.safe_decode(get_response("login").get_data())
 		self.assertIn("Mật khẩu", html)
 		self.assertIn("Quên mật khẩu?", html)
-		title = re.search(r"<title>(.*?)</title>", html, flags=re.S)
-		self.assertRegex(html, r"<title>[^<]*Đăng nhập[^<]*</title>", title and title.group(0))
+		m = re.search(r"<title>(.*?)</title>", html, flags=re.S)
+		title = re.sub(r"\s+", " ", m.group(1)).strip() if m else "KHONG-CO-TITLE"
+		self.assertIn("Đăng nhập", title)
 		# Dòng ghi công "Được xây dựng trên Frappe" ở chân trang (đã dịch) là ghi công khung phần mềm, không phải nhãn
 		text = _visible_text(html).replace("Được xây dựng trên", " ")
 		found = [w for w in _ENGLISH_LABELS if re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, flags=re.I)]
