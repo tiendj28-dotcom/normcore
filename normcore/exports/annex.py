@@ -16,7 +16,7 @@ from normcore.costing import engine
 from normcore.exports import meta as meta_mod
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
-MONEY_FMT = "#,##0.00"
+MONEY_FMT = "#,##0"
 MONEY0_FMT = "#,##0"
 ZERO = Decimal(0)
 
