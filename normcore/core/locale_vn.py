@@ -46,5 +46,7 @@ def apply() -> None:
 	ss = frappe.get_single("System Settings")
 	ss.update(SYSTEM_SETTINGS)
 	ss.flags.ignore_permissions = True
+	# Site mới cài (after_install) chưa có language, time_zone: trình hướng dẫn thiết lập đặt sau.
+	ss.flags.ignore_mandatory = True
 	ss.save()
 	frappe.clear_cache()

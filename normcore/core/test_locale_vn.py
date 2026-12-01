@@ -45,6 +45,15 @@ class TestLocaleVN(FrappeTestCase):
 		finally:
 			frappe.db.rollback(save_point="norm98")
 
+	def test_NORM98_apply_site_moi_chua_co_ngon_ngu(self):
+		frappe.db.savepoint("norm98b")
+		try:
+			frappe.db.set_single_value("System Settings", {"language": "", "time_zone": ""})
+			locale_vn.apply()
+			self.assertEqual(frappe.db.get_single_value("System Settings", "number_format"), "#.###,##")
+		finally:
+			frappe.db.rollback(save_point="norm98b")
+
 	def test_NORM98_apply_lap_lai(self):
 		locale_vn.apply()
 		locale_vn.apply()
