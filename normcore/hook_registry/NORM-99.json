@@ -1,0 +1,11 @@
+{
+ "after_install": [
+  "normcore.core.site_locale.ensure_site_language"
+ ],
+ "before_request": [
+  "normcore.core.site_locale.guest_language"
+ ],
+ "update_website_context": [
+  "normcore.core.site_locale.translate_login_title"
+ ]
+}

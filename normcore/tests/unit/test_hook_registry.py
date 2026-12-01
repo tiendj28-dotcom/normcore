@@ -65,3 +65,21 @@ class TestModulo(_Base):
 		src = (REPO / "normcore/hooks.py").read_text(encoding="utf-8")
 		ast.parse(src)
 		assert "hook_registry" in src and 'before_install = "normcore.install.before_install"' in src
+
+
+class TestNorm99(_Base):
+	def test_NORM99_before_request(self):
+		_w(self.tmp_path, "A.json", {"before_request": ["m.f"], "update_website_context": ["m.g"]})
+		reg = hr.load(self.tmp_path)
+		assert reg["before_request"] == ["m.f"]
+		assert reg["update_website_context"] == ["m.g"]
+
+	def test_NORM99_patch_khai_bao(self):
+		reg = hr.load()
+		assert "normcore.core.site_locale.ensure_site_language" in reg["after_install"]
+		assert "normcore.core.site_locale.guest_language" in reg["before_request"]
+		assert "normcore.core.site_locale.translate_login_title" in reg["update_website_context"]
+		patches = (REPO / "normcore/patches.txt").read_text(encoding="utf-8").splitlines()
+		assert "normcore.patches.set_system_language_vi" in patches
+		src = (REPO / "normcore/hooks.py").read_text(encoding="utf-8")
+		assert '_reg["before_request"]' in src and '_reg["update_website_context"]' in src

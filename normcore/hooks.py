@@ -346,6 +346,8 @@ app_include_js = app_include_js + _reg["app_include_js"]
 after_install = after_install + _reg["after_install"]
 after_migrate = after_migrate + _reg["after_migrate"]
 before_migrate = _reg["before_migrate"]
+before_request = _reg["before_request"]  # NORM-99
+update_website_context = _reg["update_website_context"]  # NORM-99
 fixtures = fixtures + _reg["fixtures"]
 normcore_pending_sources = normcore_pending_sources + _reg["normcore_pending_sources"]
 for _freq, _fns in _reg["scheduler_events"].items():
