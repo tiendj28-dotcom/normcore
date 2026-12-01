@@ -2,12 +2,11 @@
 
 import frappe
 
-from normcore.tests.utils import make_user
-
 from normcore.api import norm as api
 from normcore.api import test_procedure_norm_flag as flagmod
 from normcore.api.test_procedure_norm_flag import NS
 from normcore.api.test_procedure_revision import RevisionBase
+from normcore.tests.utils import make_user
 
 LINE = "NC Norm Line"
 

@@ -587,9 +587,10 @@ class TestYC10Notifications(ActionCase):
 		self.assertTrue(self._unread(self.dir, name, "chờ phê duyệt"))
 		self._act(self.dir, name, "Phê duyệt")
 		self.assertFalse(self._unread(self.dir, name, "chờ phê duyệt"))
-		self.assertTrue(self._unread(self.fin, name, "đã duyệt") or frappe.get_all(
-			"Notification Log", {"document_name": name, "read": 0}
-		))
+		self.assertTrue(
+			self._unread(self.fin, name, "đã duyệt")
+			or frappe.get_all("Notification Log", {"document_name": name, "read": 0})
+		)
 
 
 class TestDirectSaveBypass(ActionCase):

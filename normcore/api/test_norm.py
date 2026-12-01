@@ -6,9 +6,8 @@ import json
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from normcore.api import access
+from normcore.api import access, norm_sources
 from normcore.api import norm as api
-from normcore.api import norm_sources
 from normcore.tests.utils import (
 	ensure,
 	make_base,

@@ -346,7 +346,9 @@ class TestYC08NormSetsCls(TestExportApi):
 		name, content = self._export("norm_set_xlsx", user=FIN, norm_set=self.ts_set, run=self.run.name)
 		self.assertTrue(name.startswith(self.ts_set) and content)
 		with self.assertRaises(frappe.ValidationError):  # bộ không thuộc lần tính vẫn bị chặn
-			self._export("norm_set_pdf", user=FIN, norm_set=self.sets[0].name + "-khong-co", run=self.run.name)
+			self._export(
+				"norm_set_pdf", user=FIN, norm_set=self.sets[0].name + "-khong-co", run=self.run.name
+			)
 		names = {n for n, _c in api._bundle_files(frappe.get_doc("NC Costing Run", self.run.name), FIN)}
 		self.assertIn(f"{self.ts_set}.xlsx", names)
 		self.assertIn(f"{self.ts_set}.pdf", names)

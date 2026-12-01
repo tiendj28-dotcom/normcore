@@ -137,9 +137,7 @@ def _annex_data(run_doc, meta):
 		order_by="idx",
 	):
 		his.setdefault(r.parent, r.external_code)
-	groups = dict(
-		frappe.get_all("NC Technical Service", fields=["service_code", "cls_group"], as_list=True)
-	)
+	groups = dict(frappe.get_all("NC Technical Service", fields=["service_code", "cls_group"], as_list=True))
 	services = []
 	for name in frappe.get_all(COST, {"costing_run": run_doc.name}, pluck="name"):
 		row = _service_row(frappe.get_doc(COST, name), names, his, groups)

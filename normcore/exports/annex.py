@@ -127,6 +127,7 @@ def paraclinical_note(cls_group) -> str:
 		return DEVICE_NOTE
 	return PARACLINICAL_NOTE
 
+
 EQA_NOTE_LABEL = "Trong đó: ngoại kiểm (đã gồm ở dòng Thuốc/Vật tư theo bộ tham số)"
 MISMATCH_TOLERANCE = Decimal("0.01")
 

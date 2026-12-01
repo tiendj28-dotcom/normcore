@@ -3,9 +3,9 @@
 import unittest
 from pathlib import Path
 
-VUE = (Path(__file__).resolve().parents[2] / "public" / "js" / "price_compare" / "PriceCompare.vue").read_text(
-	encoding="utf-8"
-)
+VUE = (
+	Path(__file__).resolve().parents[2] / "public" / "js" / "price_compare" / "PriceCompare.vue"
+).read_text(encoding="utf-8")
 
 
 class TestPriceCompareCpiUi(unittest.TestCase):

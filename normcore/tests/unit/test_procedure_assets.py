@@ -15,7 +15,7 @@ def resolve(url):
 
 class TestInlineAssets(unittest.TestCase):
 	def test_nhung_src_noi_bo(self):
-		out = inline_assets('<img src="/files/logo.png"><img src=\'/assets/normcore/x.png\'>', resolve)
+		out = inline_assets("<img src=\"/files/logo.png\"><img src='/assets/normcore/x.png'>", resolve)
 		self.assertEqual(out.count(f"data:image/png;base64,{B64}"), 2)
 		self.assertNotIn("/files/", out)
 		self.assertNotIn("/assets/", out)

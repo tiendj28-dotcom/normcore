@@ -234,7 +234,9 @@ class TestYC10ThongBaoTuDong(WorkflowBase):
 		self.assertFalse(self._unread(self.director, "chờ ban hành"))
 		self.assertTrue(self._unread(self.clin, "đã ban hành"))
 		self.assertTrue(  # không xóa, chỉ đánh dấu đã đọc
-			frappe.db.exists("Notification Log", {"for_user": self.head, "document_name": self.name, "read": 1})
+			frappe.db.exists(
+				"Notification Log", {"for_user": self.head, "document_name": self.name, "read": 1}
+			)
 		)
 
 	def test_YC10_ban_cu_thay_the_dong_thong_bao(self):

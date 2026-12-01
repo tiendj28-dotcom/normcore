@@ -13,7 +13,11 @@ I18N = re.compile(r"__\(\s*(\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*')")
 
 class TestServiceNormButton(unittest.TestCase):
 	def test_chuoi_co_ban_dich(self):
-		vi = {r[0]: r[1] for r in csv.reader(open(ROOT / "translations" / "vi.csv", encoding="utf-8")) if len(r) > 1}
+		vi = {
+			r[0]: r[1]
+			for r in csv.reader(open(ROOT / "translations" / "vi.csv", encoding="utf-8"))
+			if len(r) > 1
+		}
 		used = {m[1:-1] for m in I18N.findall(JS.read_text(encoding="utf-8"))}
 		self.assertIn("Create norm set", used)
 		self.assertEqual(sorted(used - set(vi)), [])

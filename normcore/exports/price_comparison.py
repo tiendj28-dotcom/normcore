@@ -194,7 +194,9 @@ def build_workbook(data: dict, meta: dict) -> bytes:
 		date_cols={9},
 		widths=(16, 36, 36, 18, 14, 16, 16, 18, 16, 30),
 	)
-	if data.get("cpi") is not None:  # dữ liệu không có khóa cpi (bản cũ, test đơn vị FEAT-030) thì giữ hai sheet như cũ
+	if (
+		data.get("cpi") is not None
+	):  # dữ liệu không có khóa cpi (bản cũ, test đơn vị FEAT-030) thì giữ hai sheet như cũ
 		note, rows = cpi_rows(data)
 		wc = wb.create_sheet(CPI_SHEET)
 		wc.append([note])
