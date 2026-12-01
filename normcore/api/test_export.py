@@ -245,12 +245,7 @@ class TestExportApi(FrappeTestCase):
 		):
 			api.build_bundle(self.run.name, FIN)
 		self.assertEqual(len([e for e in self._events(self.run.name) if "Hồ sơ nén" in e["detail"]]), 1)
-		self.assertEqual(
-			frappe.db.count(
-				"File", {"attached_to_name": self.run.name, "file_name": f"ho-so-{self.run.name}.zip"}
-			),
-			1,
-		)
+		self.assertEqual(len(api._bundle_records(self.run.name)), 1)  # ASM-NORM102-03
 		self.assertTrue(
 			frappe.db.exists("Error Log", {"method": ["like", f"%Xuất hồ sơ nén {self.run.name}%"]})
 		)

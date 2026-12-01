@@ -361,6 +361,27 @@ def _commit():
 		frappe.db.commit()
 
 
+def _bundle_prefix(run) -> str:
+	"""Phần tên tệp trước `.zip` của hồ sơ nén, đã thoát ký tự đại diện của LIKE (ASM-NORM102-04)."""
+	stem = FILE_TYPES["bundle"][1].format(run=run).removesuffix(".zip")
+	return stem.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _bundle_records(run) -> list[dict]:
+	"""Mọi bản ghi File hồ sơ nén của lần tính, mới nhất trước (NORM-102)."""
+	return frappe.get_all(
+		"File",
+		filters={
+			"attached_to_doctype": RUN,
+			"attached_to_name": run,
+			"is_folder": 0,
+			"file_name": ["like", f"{_bundle_prefix(run)}%.zip"],
+		},
+		fields=["name", "file_name", "file_url", "creation"],
+		order_by="creation desc, name desc",
+	)
+
+
 def build_bundle(run, user):
 	"""Tác vụ nền (không whitelist): sinh tệp nén, gắn vào lần tính, ghi nhật ký và thông báo."""
 	frappe.set_user(user)
@@ -368,10 +389,7 @@ def build_bundle(run, user):
 		run_doc = _locked_run(run)
 		content = bundle.zip_files(_bundle_files(run_doc, user), _meta("bundle", f"{RUN} {run}", run, user))
 		filename = FILE_TYPES["bundle"][1].format(run=run)
-		for old in frappe.get_all(
-			"File", {"attached_to_doctype": RUN, "attached_to_name": run, "file_name": filename}, pluck="name"
-		):
-			frappe.delete_doc("File", old, ignore_permissions=True, force=True)
+		old = [r.name for r in _bundle_records(run)]  # chèn bản mới trước, xóa bản cũ sau (NORM-102)
 		f = frappe.get_doc(
 			{
 				"doctype": "File",
@@ -382,6 +400,8 @@ def build_bundle(run, user):
 				"content": content,
 			}
 		).insert(ignore_permissions=True)
+		for n in old:
+			frappe.delete_doc("File", n, ignore_permissions=True, force=True)
 		audit.log_export(FILE_TYPES["bundle"][0], RUN, run, filename, user=user)
 		notify.notify([user], _("Đã đóng gói hồ sơ {0}").format(run), RUN, run)
 		frappe.publish_realtime(
@@ -492,15 +512,6 @@ def get_export_options(run=None, service_cost=None, norm_set=None):
 			for c in costs
 		]
 		out["norm_sets"] = _run_norm_sets(run)
-		f = frappe.get_all(
-			"File",
-			{
-				"attached_to_doctype": RUN,
-				"attached_to_name": run,
-				"file_name": FILE_TYPES["bundle"][1].format(run=run),
-			},
-			["file_url", "creation"],
-			limit=1,
-		)
-		out["bundle"] = f[0] if f else None
+		recs = _bundle_records(run)
+		out["bundle"] = {"file_url": recs[0].file_url, "creation": recs[0].creation} if recs else None
 	return out
