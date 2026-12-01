@@ -1,0 +1,35 @@
+Welcome! Please sign in to continue.,Xin chào! Vui lòng đăng nhập để tiếp tục.
+Sign In,Đăng nhập
+Sign Up,Đăng ký
+Login with password,Đăng nhập bằng mật khẩu
+Forgot password?,Quên mật khẩu?
+Back to sign in,Quay lại đăng nhập
+"Please enter your email, we'll send you password reset link","Nhập email của bạn, hệ thống sẽ gửi liên kết đặt lại mật khẩu"
+Send Link,Gửi liên kết
+Create Account,Tạo tài khoản
+Let's setup your account.,Hãy thiết lập tài khoản của bạn.
+Didn't receive the link?,Chưa nhận được liên kết?
+Resend,Gửi lại
+"Invalid credentials, try again.","Thông tin đăng nhập không đúng, vui lòng thử lại."
+Please enter a valid email.,Vui lòng nhập email hợp lệ.
+Please check your email.,Vui lòng kiểm tra email.
+Reset link emailed,Đã gửi liên kết đặt lại mật khẩu qua email
+Full name is required.,Cần nhập họ và tên.
+No active user found with email address {0},Không có người dùng đang hoạt động với địa chỉ email {0}
+Your password has expired. Please set a new password.,Mật khẩu đã hết hạn. Vui lòng đặt mật khẩu mới.
+"Minimum 8 characters, including at least one number or special character.","Tối thiểu 8 ký tự, có ít nhất một chữ số hoặc ký tự đặc biệt."
+Use strong passwords.,Hãy dùng mật khẩu mạnh.
+Strength:,Độ mạnh:
+Poor,Yếu
+Good,Tốt
+Reset password,Đặt lại mật khẩu
+Click below to reset your password.,Bấm nút dưới đây để đặt lại mật khẩu.
+"If you didn't request this, you can safely ignore this email. Your password won't be changed.","Nếu bạn không yêu cầu, hãy bỏ qua email này. Mật khẩu của bạn sẽ không thay đổi."
+Click below to login.,Bấm nút dưới đây để đăng nhập.
+"If you didn't request this, you can safely ignore this email. Your account is safe.","Nếu bạn không yêu cầu, hãy bỏ qua email này. Tài khoản của bạn vẫn an toàn."
+The link expires in 1 minute.,Liên kết hết hạn sau 1 phút.
+The link expires in {0} minutes.,Liên kết hết hạn sau {0} phút.
+Or copy and paste:,Hoặc sao chép và dán:
+Complete registration,Hoàn tất đăng ký
+"Hi {0}, an account has been created for you at {1}. Before you can log in, you'll need to set your password.","Chào {0}, tài khoản của bạn đã được tạo tại {1}. Trước khi đăng nhập, bạn cần đặt mật khẩu."
+"If you weren't expecting this account, you can safely ignore this email.","Nếu bạn không chờ đợi tài khoản này, hãy bỏ qua email này."
