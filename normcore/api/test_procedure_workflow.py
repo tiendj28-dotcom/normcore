@@ -119,6 +119,17 @@ class TestApplyAction(WorkflowBase):
 			self.act(self.sec, "Thông qua")
 		self.assertEqual(_state(self.name), "Chờ hội đồng thẩm định")
 
+	def test_H06_thu_ky_rieng_nhan_thong_bao_va_thao_tac(self):
+		self.to_council()
+		self.assertTrue(_notified(self.sec, self.name))
+		self.assertEqual(frappe.get_all("Notification Log", {"for_user": "Administrator", "document_name": self.name}), [])
+		for user in (self.member, "Administrator"):
+			with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
+				self.act(user, "Thông qua")
+			self.assertEqual(_state(self.name), "Chờ hội đồng thẩm định")
+		self.act(self.sec, "Thông qua")
+		self.assertEqual(_state(self.name), "Chờ ban hành")
+
 	def test_quyen_auditor_va_finance(self):
 		for user in (self.auditor, self.finance):
 			with self.assertRaises(frappe.PermissionError):
