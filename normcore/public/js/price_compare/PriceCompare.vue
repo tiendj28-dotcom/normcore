@@ -40,10 +40,12 @@
 						<option v-for="o in data.filter_options[f.key]" :key="o" :value="o">{{ o }}</option>
 					</select>
 				</label>
-				<label class="nc-pc__check"><input v-model="useAdjusted" type="checkbox" @change="reload" /> {{ __("Use CPI-adjusted prices") }}</label>
+				<label class="nc-pc__check" :title="cpiAvailable ? '' : __('No price index for the costing month; original prices are used')"><input v-model="useAdjusted" type="checkbox" :disabled="!cpiAvailable" @change="onAdjustedChange" /> {{ __("Use CPI-adjusted prices") }}</label>
 				<label class="nc-pc__check"><input v-model="onlyOver" type="checkbox" /> {{ __("Only over tolerance") }}</label>
 				<input v-model="q" type="search" class="form-control input-sm nc-pc__search" :placeholder="__('Search service')" :aria-label="__('Search service')" />
 			</section>
+
+			<div v-if="showRaw" class="text-muted nc-pc__small" role="status">{{ __("Adjusted to CPI of {0} ({1})", [cpiMonth, cpiIndex]) }}</div>
 
 			<div v-if="!data.rows.length" class="alert alert-info" role="status">{{ __("This costing run has no service results") }}</div>
 
@@ -69,7 +71,11 @@
 								<td class="text-right">{{ r.count }}</td>
 								<template v-if="r.sufficient">
 									<td class="text-right">{{ money(r.min) }}</td>
-									<td class="text-right">{{ money(r.median) }}</td>
+									<td class="text-right">
+										{{ money(r.median) }}
+										<span v-if="showRaw && r.adjusted_missing > 0" class="indicator-pill orange" :title="__('{0} prices lack an index; original price used', [r.adjusted_missing])">{{ r.adjusted_missing }}</span>
+									</td>
+									<td v-if="showRaw" class="text-right">{{ r.raw ? money(r.raw.median) : "—" }}</td>
 									<td class="text-right">{{ money(r.max) }}</td>
 									<td class="text-right">
 										{{ pct(r.deviation_pct) }}
@@ -79,6 +85,7 @@
 								<template v-else>
 									<td class="text-right">—</td>
 									<td class="text-right">—</td>
+									<td v-if="showRaw" class="text-right">—</td>
 									<td class="text-right">—</td>
 									<td><span class="indicator-pill gray">{{ __("Not enough comparison data") }}</span></td>
 								</template>
@@ -141,13 +148,14 @@
 							<table class="table table-bordered nc-pc__table">
 								<thead><tr>
 									<th scope="col">{{ __("Facility") }}</th><th scope="col">{{ __("Province/City") }}</th><th scope="col">{{ __("Level") }}</th><th scope="col">{{ __("Ownership") }}</th>
-									<th scope="col">{{ __("Effective date") }}</th><th scope="col" class="text-right">{{ __("Price") }}</th><th scope="col" class="text-right">{{ __("Adjusted price") }}</th><th scope="col">{{ __("Source") }}</th>
+									<th scope="col">{{ __("Effective date") }}</th><th scope="col" class="text-right">{{ __("Price") }}</th><th scope="col" class="text-right">{{ __("Adjusted price") }}</th><th scope="col" class="text-right">{{ __("Index (effective → costing)") }}</th><th scope="col">{{ __("Source") }}</th>
 								</tr></thead>
 								<tbody>
 									<tr v-for="p in detail.prices" :key="p.name">
 										<td>{{ p.facility_name || p.facility }}</td><td>{{ p.province }}</td><td>{{ p.facility_level }}</td><td>{{ p.ownership }}</td>
 										<td>{{ date(p.effective_date) }}</td><td class="text-right">{{ money(p.price) }}</td>
 										<td class="text-right">{{ p.adjusted && p.adjusted.adjusted_price !== null && p.adjusted.adjusted_price !== undefined ? money(p.adjusted.adjusted_price) : __("Missing price index") }}</td>
+										<td class="text-right">{{ indexText(p) }}</td>
 										<td><a v-if="p.source_url" :href="p.source_url" target="_blank" rel="noopener">{{ p.source_doc_no || p.source_url }}</a><span v-else>{{ p.source_doc_no }}</span></td>
 									</tr>
 								</tbody>
@@ -249,6 +257,7 @@ export default {
 			error: "",
 			filters: { provinces: [], levels: [], ownerships: [] },
 			useAdjusted: false,
+			adjustedDecided: false,
 			onlyOver: false,
 			q: "",
 			sort: { key: "deviation_pct", dir: -1 },
@@ -274,6 +283,19 @@ export default {
 				{ key: "ownerships", label: __("Ownership") },
 			];
 		},
+		cpiAvailable() {
+			return Boolean(this.data && this.data.cpi && this.data.cpi.available);
+		},
+		showRaw() {
+			return this.useAdjusted && this.cpiAvailable;
+		},
+		cpiMonth() {
+			const m = this.data && this.data.cpi && this.data.cpi.target_month;
+			return m ? `${String(m).slice(5, 7)}/${String(m).slice(0, 4)}` : "";
+		},
+		cpiIndex() {
+			return this.data && this.data.cpi ? this.num(this.data.cpi.index_target) : "";
+		},
 		columns() {
 			return [
 				{ key: "technical_service", label: __("Code") },
@@ -282,7 +304,8 @@ export default {
 				{ key: "calculated_price", label: __("Calculated price"), num: true },
 				{ key: "count", label: __("Facilities"), num: true },
 				{ key: "min", label: __("Lowest"), num: true },
-				{ key: "median", label: __("Median"), num: true },
+				{ key: "median", label: this.showRaw ? __("Median (adjusted)") : __("Median"), num: true },
+				...(this.showRaw ? [{ key: "raw_median", label: __("Median (original)"), num: true }] : []),
 				{ key: "max", label: __("Highest"), num: true },
 				{ key: "deviation_pct", label: __("Deviation %"), num: true },
 			];
@@ -291,7 +314,7 @@ export default {
 			const q = this.q.trim().toLowerCase();
 			let rows = this.data.rows.filter((r) => (!this.onlyOver || r.exceeds) && (!q || `${r.technical_service} ${r.service_name}`.toLowerCase().includes(q)));
 			const { key, dir } = this.sort;
-			const val = (r) => (key === "deviation_pct" ? (r.deviation_pct === null ? null : Math.abs(r.deviation_pct)) : r[key]);
+			const val = (r) => (key === "raw_median" ? (r.raw ? r.raw.median : null) : key === "deviation_pct" ? (r.deviation_pct === null ? null : Math.abs(r.deviation_pct)) : r[key]);
 			rows = rows.slice().sort((a, b) => {
 				const x = val(a), y = val(b);
 				if (x === null || x === undefined) return 1;
@@ -481,6 +504,14 @@ export default {
 						return;
 					}
 					this.data = r.message;
+					if (!this.adjustedDecided) {
+						// YC-06: lần tải đầu, có chỉ số của tháng tính giá thì tự bật giá hiệu chỉnh
+						this.adjustedDecided = true;
+						if (this.data.cpi && this.data.cpi.available) {
+							this.useAdjusted = true;
+							return this.load(run);
+						}
+					}
 					this.loadScenario(run);
 					const keep = this.data.rows.find((x) => x.service_cost === this.selected);
 					if (keep) this.openDetail(keep.service_cost);
@@ -493,6 +524,17 @@ export default {
 					this.loading = false;
 					this.error = serverMessage(serverError) || __("Cannot open the price comparison.");
 				});
+		},
+		onAdjustedChange() {
+			this.adjustedDecided = true;
+			this.reload();
+		},
+		num(v) {
+			return v === null || v === undefined ? "" : Number(v).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+		},
+		indexText(p) {
+			const a = p.adjusted;
+			return a && a.index_effective !== undefined && a.index_target !== undefined ? `${this.num(a.index_effective)} → ${this.num(a.index_target)}` : "—";
 		},
 		reload() {
 			clearTimeout(this.timer);
