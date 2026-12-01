@@ -60,3 +60,8 @@ class TestNcFormat(unittest.TestCase):
 			if p.suffix == ".vue" and "frappe.format(" in p.read_text(encoding="utf-8")
 		]
 		self.assertEqual(vue, [])
+
+	def test_NORM98_format_currency_mac_dinh_currency(self):
+		"""format_currency(v) thiếu currency (nc_benchmark_price.js, bị test FEAT-027 khóa) vẫn ra "1.970 đ"."""
+		self.assertIn("window.format_currency = function", JS)
+		self.assertIn("currency_decimals(cur)", JS)

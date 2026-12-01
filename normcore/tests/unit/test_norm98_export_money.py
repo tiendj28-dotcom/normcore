@@ -24,3 +24,19 @@ class TestExportMoney(unittest.TestCase):
 						found.append(c.number_format)
 		self.assertTrue(found, "không thấy ô tiền 287745.46")
 		self.assertTrue(all(f == "#,##0" for f in found), found)
+
+
+class TestGhiChuLech(unittest.TestCase):
+	def test_NORM98_ghi_chu_lech_kieu_viet(self):
+		s = svc("A", direct_labor=D("1234.56"), full_cost=D("1"))
+		rows = a.annex_rows_ii(s)
+		notes = [r[4] for r in rows if str(r[4]).startswith("Lệch")]
+		self.assertTrue(notes)
+		self.assertNotRegex(notes[0], r"\d,\d{3}\.\d")
+		self.assertRegex(notes[0], r"\d\.\d{3},\d{2}|\d+,\d{2}")
+
+	def test_NORM98_ghi_chu_chenh_kieu_viet(self):
+		s = svc("A", full_cost=D("1"))
+		note = a.annex_rows_iii(s)[-1]
+		self.assertTrue(str(note).startswith("Chênh"), note)
+		self.assertNotRegex(note, r"\d,\d{3}\.\d")

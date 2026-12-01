@@ -39,3 +39,16 @@ normcore.fmt.date = (d) => (d ? frappe.datetime.str_to_user(d) : "");
 		return orig.call(this, value, Object.assign({}, df, { precision: d }), options, doc);
 	};
 })();
+
+// format_currency(v) gọi thiếu currency/decimals (ví dụ form Giá tham chiếu): mặc định theo tiền tệ site và số lẻ của Currency.
+(function () {
+	const orig = window.format_currency;
+	window.format_currency = function (v, currency, decimals) {
+		const cur = currency || (frappe.boot.sysdefaults || {}).currency;
+		if (decimals === undefined || decimals === null) {
+			const d = normcore.fmt.currency_decimals(cur);
+			if (d !== null && d !== undefined) decimals = d;
+		}
+		return orig.call(this, v, cur, decimals);
+	};
+})();

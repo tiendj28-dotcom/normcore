@@ -13,6 +13,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
 from normcore.costing import engine
+from normcore.exports import explanation
 from normcore.exports import meta as meta_mod
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -212,7 +213,7 @@ def annex_rows_ii(svc: dict) -> list[list]:
 		if key == "full_cost":
 			diff = _direct(svc) + _alloc(svc) - full
 			if abs(diff) > MISMATCH_TOLERANCE:
-				note = f"Lệch {diff:,.2f} so với tổng cấu phần"
+				note = f"Lệch {explanation.money(diff)} so với tổng cấu phần"
 		rows.append([stt, label, value, share, note])
 		if key == "direct_utility" and eqa:
 			rows.append(["", EQA_NOTE_LABEL, eqa, None, ""])  # diễn giải, đã nằm trong dòng Thuốc/Vật tư
@@ -226,7 +227,7 @@ def annex_rows_iii(svc: dict) -> list:
 	note = ""
 	diff = sum(el.values(), ZERO) - full
 	if abs(diff) > MISMATCH_TOLERANCE:
-		note = f"Chênh {diff:,.2f} với giá thành toàn bộ"
+		note = f"Chênh {explanation.money(diff)} với giá thành toàn bộ"
 	return [
 		svc.get("service_code"),
 		svc.get("service_name"),
