@@ -19,3 +19,6 @@ Assertion cũ của `test_ho_so_nen_chay_nen_va_loi` (đếm File theo tên đú
 
 ## Cách kiểm
 `scripts/with_bench.sh 'bench --site normcore.test migrate && bench --site normcore.test run-tests --app normcore --module normcore.api.test_export'` (gồm 6 test `test_NORM102_*`); `pytest normcore/tests/unit/test_query_fields_v16.py`.
+
+## Nghiệm thu
+Người nghiệm thu: QA (Multica). Site sạch: 2309 test OK; pytest 1324 passed, phủ 98%. Giới hạn: chưa kiểm bằng trình duyệt trên staging (chưa merge); điểm phụ `if n1 != recs[0].name:` trong `test_NORM102_chi_con_mot_tep_moi_lan_tinh` không chặn.
