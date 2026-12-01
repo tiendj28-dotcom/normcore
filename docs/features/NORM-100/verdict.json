@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["2285 test OK trên site sạch", "pytest 1325 passed, độ phủ 98%", "CI PR #108 xanh", "TC-NOTI-01 có test từng bước quy trình và phương án giá", "Không test bị sửa/skip, tài liệu chỉ đọc không đổi"], "commit": "95b778fc46fa7fba5db7bb037fc654aa2878075c"}

@@ -1,0 +1,5 @@
+{
+ "after_migrate": [
+  "normcore.core.email_setup.ensure_outgoing_account"
+ ]
+}

@@ -7,7 +7,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from normcore.api import access
 from normcore.api import procedure_workflow as wf
-from normcore.core import notify
+from normcore.core import email_setup, notify
 from normcore.tests.utils import make_base, make_procedure, make_user
 
 DT = "NC Clinical Procedure"
@@ -68,6 +68,23 @@ class TestNotify(NotifyBase):
 			n = notify.notify([self.u1], "Không email", DT, self.name)
 		self.assertEqual(n, 1)
 		self.assertEqual(len(_logs(self.u1, self.name, "Không email")), 1)
+
+	def test_TC_NOTI_01_khong_co_email_account_khong_hien_loi(self):
+		from frappe.email.doctype.email_account.email_account import EmailAccount
+
+		frappe.flags.pop("normcore_no_outgoing_logged", None)
+		before = len(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]}))
+		frappe.local.message_log = []
+		email_setup.clear_outgoing_cache()
+		# find_outgoing thật chạy tới frappe.throw("Please setup default outgoing Email Account…")
+		with patch.object(EmailAccount, "find_default_outgoing", return_value=None):
+			n = notify.notify([self.u1, self.u2], "Không tài khoản", DT, self.name)
+		self.assertEqual(n, 2)
+		self.assertEqual(len(_logs(self.u1, self.name, "Không tài khoản")), 1)
+		email_setup.clear_outgoing_cache()
+		self.assertEqual(frappe.local.message_log, [])
+		self.assertEqual(len(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]})) - before, 1)
+		self.assertFalse(frappe.get_all("Email Queue", {"reference_name": self.name}))
 
 
 class TestPendingSources(NotifyBase):

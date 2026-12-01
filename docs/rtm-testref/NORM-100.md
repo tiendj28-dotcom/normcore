@@ -1,0 +1,1 @@
+| FR-NOTI-002 (NORM-100) | `TestProcedureEmailSteps`, `TestPriceProposalEmailSteps` (api/test_notify_email_steps.py: TC-NOTI-01 từng bước); `TestNotify.test_TC_NOTI_01_khong_co_email_account_khong_hien_loi` (core/test_notify.py); `core/test_email_setup.py`, `tests/unit/test_email_setup.py` |

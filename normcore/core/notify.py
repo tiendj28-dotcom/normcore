@@ -59,10 +59,18 @@ def _email(log):
 
 	if not is_email_notifications_enabled(log.for_user):
 		return
+	# NORM-100: frappe.throw ghi message_log trước khi ném lỗi; cắt về độ dài cũ để người duyệt không thấy hộp
+	# "Vui lòng cấu hình Tài khoản Email đi mặc định" (thông báo trong ứng dụng vẫn có, ASM-002-14).
+	n_msgs = len(frappe.local.message_log or [])
 	try:
 		send_notification_email(log)
 	except Exception:
-		frappe.log_error(title="Không gửi được email thông báo")
+		del frappe.local.message_log[n_msgs:]
+		if not frappe.flags.get("normcore_no_outgoing_logged"):
+			frappe.flags.normcore_no_outgoing_logged = True
+			frappe.log_error(
+				title="NORM-100: không gửi được email thông báo (thông báo chỉ hiện trong ứng dụng)"
+			)
 
 
 def register_pending_sources():
