@@ -138,9 +138,7 @@ class TestAuditorXuatHoSo(FrappeTestCase):
 			self._one_event("NC Norm Set", ns, lambda ft=ft: export.export_file(ft, norm_set=ns))
 		# PDF quy trình: thay bộ dựng PDF để test không phụ thuộc wkhtmltopdf (như test_procedure_print)
 		with mock.patch.object(wf, "_pdf_bytes", return_value=b"%PDF-1.4 thu"):
-			self._one_event(
-				"NC Clinical Procedure", self.procedure, lambda: wf.download_pdf(self.procedure)
-			)
+			self._one_event("NC Clinical Procedure", self.procedure, lambda: wf.download_pdf(self.procedure))
 		self._one_event("NC Clinical Procedure", self.procedure, lambda: wf.download_docx(self.procedure))
 		# gói hồ sơ: chỉ kiểm quyền, không chạy job nền
 		frappe.set_user(self.AUD)
@@ -152,7 +150,13 @@ class TestAuditorXuatHoSo(FrappeTestCase):
 	def test_H07_auditor_xuat_danh_sach(self):
 		from frappe.desk.reportview import export_query
 
-		for dt in ("NC Costing Run", "NC Service Cost", "NC Clinical Procedure", "NC Price Proposal", "NC Norm Set"):
+		for dt in (
+			"NC Costing Run",
+			"NC Service Cost",
+			"NC Clinical Procedure",
+			"NC Price Proposal",
+			"NC Norm Set",
+		):
 			frappe.set_user(self.AUD)
 			frappe.response.pop("filecontent", None)
 			frappe.local.form_dict = frappe._dict(
@@ -197,7 +201,6 @@ class TestAuditorLenhGhi(FrappeTestCase):
 		from normcore.api import price_proposal
 		from normcore.api import procedure as procedure_api
 		from normcore.api import procedure_workflow as wf
-		from normcore.core import import_sets as _is  # noqa: F401
 		from normcore.core import importer as importer_core
 		from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
 		from normcore.tests.test_feat_039 import PRICE_SOURCE, WATCH, _snapshot
@@ -219,7 +222,7 @@ class TestAuditorLenhGhi(FrappeTestCase):
 			}
 		).insert(ignore_permissions=True)
 		set_key = next(iter(importer_core.REGISTRY))
-		watch = WATCH + ("NC Price Proposal",)
+		watch = (*WATCH, "NC Price Proposal")
 		events_before = frappe.db.count("NC Audit Event")
 		before = _snapshot(watch)
 		ns_status = frappe.db.get_value("NC Norm Set", self.norm_set, "status")

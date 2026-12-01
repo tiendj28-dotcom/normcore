@@ -831,13 +831,14 @@ class TestYC02UserPermission(ActionCase):
 class TestNORM105YC07(ActionCase):
 	"""NORM-105 YC-07: phiếu có hai dòng dưới giá thành (như PAG-2026-105), xác nhận qua apply_action."""
 
-	EDIT = {
-		"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng"),
-		"DV-TEST-B": (1000, "Giá cạnh tranh theo vùng"),
-	}
+	def _edit(self):
+		return {
+			"DV-TEST-A": (280000, "Giá cạnh tranh theo vùng"),
+			"DV-TEST-B": (1000, "Giá cạnh tranh theo vùng"),
+		}
 
 	def _below2(self):
-		return self._to_director(edit=self.EDIT)
+		return self._to_director(edit=self._edit())
 
 	def test_YC07_hai_dong_duoi_gia_thanh_xac_nhan_thieu(self):
 		name = self._below2()
@@ -861,7 +862,7 @@ class TestNORM105YC07(ActionCase):
 		)
 		self.assertEqual(self._state(name), pr.APPROVED)
 		for row in frappe.get_doc(DT, name).items:
-			expected = 1 if row.technical_service in self.EDIT else 0
+			expected = 1 if row.technical_service in self._edit() else 0
 			self.assertEqual(row.director_ack, expected, row.technical_service)
 
 	def test_YC07_hop_thoai_cung_api(self):
