@@ -4,7 +4,7 @@ Thiết kế: `technical-design.md` (TD), `ui-design.md` (UI). Thứ tự theo �
 
 **Đợt 1 — chặn**
 
-- [ ] T01 YC-02: test `test_TC_PRICE_04_truong_khoa_user_permission_nhieu_khoa`, `test_YC02_quyen_vai_tro_khac`, `test_YC02_cha_van_hep_theo_khoa` (TD 2.2, tiêu chí 5–7; người dùng thật có User Permission NC Department, phiếu 3 khoa); đặt `ignore_user_permissions = 1` cho 5 trường bảng con — done-when: `scripts/with_bench.sh 'bench --site normcore.test migrate && bench --site normcore.test run-tests --app normcore --module normcore.api.test_price_proposal'` xanh, test mới đỏ trước khi sửa JSON
+- [x] T01 YC-02: test `test_TC_PRICE_04_truong_khoa_user_permission_nhieu_khoa`, `test_YC02_quyen_vai_tro_khac`, `test_YC02_cha_van_hep_theo_khoa` (TD 2.2, tiêu chí 5–7; người dùng thật có User Permission NC Department, phiếu 3 khoa); đặt `ignore_user_permissions = 1` cho 5 trường bảng con — done-when: `scripts/with_bench.sh 'bench --site normcore.test migrate && bench --site normcore.test run-tests --app normcore --module normcore.api.test_price_proposal'` xanh, test mới đỏ trước khi sửa JSON
 - [ ] T02 YC-01 (a): API `service_norm_sources` + test `test_YC01_service_norm_sources_*` (TD 2.1a, tiêu chí 4) — done-when: `run-tests --module normcore.api.test_norm` xanh
 - [ ] T03 YC-01 (a): nút "Khởi tạo bộ định mức" trên form NC Technical Service (`technical_service_norm.js`, đăng ký qua `hook_registry/`, bản dịch `vi.d/NORM-94.csv`; UI mục 1) — done-when: `pytest normcore/tests/unit/test_form_buttons_i18n.py` xanh; `bench build --app normcore` không lỗi
 - [ ] T04 YC-01 (c): test `test_YC01_new_version_co_can_cap_nhat` (TD 2.1c, tiêu chí 2) — done-when: `run-tests --module normcore.api.test_norm_version` xanh

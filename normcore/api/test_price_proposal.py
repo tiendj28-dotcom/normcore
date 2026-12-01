@@ -651,3 +651,73 @@ class TestScenarioSource(ActionCase):
 	def test_nguon_lan_khoa_khong_doi_van_gui_duoc(self):
 		name = self._create(apply_from="2027-01-01")
 		self.assertEqual(self._act(self.fin, name, "Gửi duyệt"), {"workflow_state": pr.WAIT_DEPT})
+
+
+class TestYC02UserPermission(ActionCase):
+	"""NORM-94 YC-02: trưởng khoa có User Permission NC Department (áp mọi DocType, như tạo tay trên Desk)
+	vẫn mở và xác nhận được phương án nhiều khoa; bảng con không bị chặn bởi User Permission của Frappe."""
+
+	def _grant_all(self, user, department):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "NC Department",
+				"for_value": department,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+
+	def test_TC_PRICE_04_truong_khoa_user_permission_nhieu_khoa(self):
+		self._two_departments()
+		for user, dept in ((self.head, self.dept), (self.head2, "KHOA-TEST-2")):
+			self._grant_all(user, dept)
+		name = self._submitted()
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		for user in (self.head, self.head2):
+			frappe.set_user(user)
+			try:
+				self.assertTrue(frappe.has_permission(DT, "read", doc=name))
+				frappe.get_doc(DT, name)  # kiểm User Permission trên Link của bảng con xảy ra ở đây
+				data = api.get_proposal(name)
+				self.assertEqual(len(data["items"]), 2)
+			finally:
+				frappe.set_user("Administrator")
+		self._act(self.head, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DEPT)
+		with self.assertRaises(frappe.PermissionError):
+			self._act(self.head, name, "Xác nhận")
+		self._act(self.head2, name, "Xác nhận")
+		self.assertEqual(self._state(name), pr.WAIT_DIRECTOR)
+		self.assertTrue(any("chờ phê duyệt" in s for s in self._logs(self.dir, name)))
+
+	def test_YC02_quyen_vai_tro_khac(self):
+		self._two_departments()
+		self._grant_all(self.head, self.dept)
+		self._grant_all(self.head3, "KHOA-N84-Y")
+		name = self._submitted()
+		clin = make_user("clin2.n94@normcore.test", "NC Clinician")
+		frappe.set_user(clin)
+		with self.assertRaises(frappe.PermissionError):
+			api.get_proposal(name)
+		frappe.set_user(self.aud)
+		self.assertTrue(api.get_proposal(name)["items"])
+		frappe.set_user("Administrator")
+		for action in ("Xác nhận", "Từ chối"):
+			with self.assertRaises(frappe.PermissionError):
+				self._act(self.aud, name, action, reason="x")
+		frappe.set_user(self.fin)
+		self.assertTrue(api.get_proposal(name)["items"])
+		frappe.set_user(self.head3)  # khoa không có dòng nào
+		self.assertFalse(frappe.has_permission(DT, "read", doc=name))
+		frappe.set_user("Administrator")
+
+	def test_YC02_cha_van_hep_theo_khoa(self):
+		"""Không nới phạm vi khoa của DocType cha: trưởng khoa không đọc NC Norm Set của khoa khác."""
+		self._grant_all(self.head3, "KHOA-N84-Y")
+		for field in ("department",):
+			for dt in ("NC Norm Set", "NC Clinical Procedure", "NC Equipment"):
+				meta = frappe.get_meta(dt)
+				df = meta.get_field(field)
+				self.assertTrue(df is None or not df.ignore_user_permissions, dt)

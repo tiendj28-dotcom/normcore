@@ -10,6 +10,7 @@
   {
    "fieldname": "department",
    "label": "Khoa",
+   "ignore_user_permissions": 1,
    "fieldtype": "Link",
    "options": "NC Department",
    "reqd": 1,
