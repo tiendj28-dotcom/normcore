@@ -15,7 +15,12 @@ def _bang_2_4() -> dict:
 	rows = {}
 	for line in part.splitlines():
 		cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
-		if line.startswith("|") and len(cells) == 3 and not re.match(r"^:?-+", cells[0]) and cells[0] != "Nơi (v16)":
+		if (
+			line.startswith("|")
+			and len(cells) == 3
+			and not re.match(r"^:?-+", cells[0])
+			and cells[0] != "Nơi (v16)"
+		):
 			rows[cells[1]] = cells[2]
 	return rows
 

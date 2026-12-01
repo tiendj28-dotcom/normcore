@@ -213,7 +213,9 @@ class TestGuestPages(SiteLocaleBase):
 		reset_password(email)
 		frappe.set_user("Administrator")
 		err = frappe.get_all("Error Log", {"creation": (">", self._t0)}, ["method", "error"], limit=1)
-		parents = frappe.get_all("Email Queue Recipient", {"recipient": email}, pluck="parent", order_by="creation desc")
+		parents = frappe.get_all(
+			"Email Queue Recipient", {"recipient": email}, pluck="parent", order_by="creation desc"
+		)
 		self.assertTrue(parents, err)
 		msg = frappe.get_doc("Email Queue", parents[0]).message
 		# Frappe che nội dung thư đặt lại mật khẩu ("REDACTED") nên chỉ kiểm được tiêu đề trong tiêu đề MIME
