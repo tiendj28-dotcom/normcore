@@ -248,7 +248,7 @@ export default {
 			this.openStep = this.openStep === st.step_id ? "" : st.step_id;
 		},
 		cell(r, f, number) {
-			const fmt = (v) => (v === null || v === undefined || v === "" ? "" : number ? Number(v).toLocaleString("vi-VN") : v);
+			const fmt = (v) => (v === null || v === undefined || v === "" ? "" : number ? normcore.fmt.num(v) : v);
 			const o = r.old ? fmt(r.old[f]) : "";
 			const n = r.new ? fmt(r.new[f]) : "";
 			return r.status === "changed" && r.fields.includes(f) ? `${o} → ${n}` : n || o;

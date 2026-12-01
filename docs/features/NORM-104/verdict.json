@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Chỉ thêm test hồi quy và hồ sơ, không sửa mã sản phẩm", "test_H06 và module test_procedure_workflow: 12 tests OK", "CI PR #100 xanh cả 2 job"], "commit": "1ce3720"}

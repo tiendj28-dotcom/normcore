@@ -40,14 +40,14 @@ def notify(users, subject, ref_doctype, ref_name, from_user=None):
 	return created
 
 
-def close_for_doc(ref_doctype, ref_name) -> int:
+def close_for_doc(ref_doctype, ref_name, users=None) -> int:
 	"""NORM-94 YC-10: đánh dấu đã đọc mọi thông báo chưa đọc (loại Alert) của một bản ghi khi nó chuyển trạng thái,
-	để thông báo "chờ duyệt" của bước trước không còn treo. Không xóa. Trả số bản ghi đã đóng."""
-	names = frappe.get_all(
-		"Notification Log",
-		{"type": "Alert", "document_type": ref_doctype, "document_name": ref_name, "read": 0},
-		pluck="name",
-	)
+	để thông báo "chờ duyệt" của bước trước không còn treo. Không xóa. Trả số bản ghi đã đóng.
+	NORM-101: `users` (danh sách) chỉ đóng thông báo của những người đó; None = mọi người nhận."""
+	filters = {"type": "Alert", "document_type": ref_doctype, "document_name": ref_name, "read": 0}
+	if users is not None:
+		filters["for_user"] = ["in", list(users) or [""]]
+	names = frappe.get_all("Notification Log", filters, pluck="name")
 	for name in names:
 		frappe.db.set_value("Notification Log", name, "read", 1, update_modified=False)
 	return len(names)

@@ -119,6 +119,19 @@ class TestApplyAction(WorkflowBase):
 			self.act(self.sec, "Thông qua")
 		self.assertEqual(_state(self.name), "Chờ hội đồng thẩm định")
 
+	def test_H06_thu_ky_rieng_nhan_thong_bao_va_thao_tac(self):
+		self.to_council()
+		self.assertTrue(_notified(self.sec, self.name))
+		self.assertEqual(
+			frappe.get_all("Notification Log", {"for_user": "Administrator", "document_name": self.name}), []
+		)
+		for user in (self.member, "Administrator"):
+			with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
+				self.act(user, "Thông qua")
+			self.assertEqual(_state(self.name), "Chờ hội đồng thẩm định")
+		self.act(self.sec, "Thông qua")
+		self.assertEqual(_state(self.name), "Chờ ban hành")
+
 	def test_quyen_auditor_va_finance(self):
 		for user in (self.auditor, self.finance):
 			with self.assertRaises(frappe.PermissionError):
@@ -249,3 +262,32 @@ class TestYC10ThongBaoTuDong(WorkflowBase):
 		wf.supersede_due()
 		self.assertEqual(frappe.db.get_value(DT, self.name, "workflow_state"), "Đã thay thế")
 		self.assertFalse(self._unread(self.sec, "chờ hội đồng thẩm định"))
+
+
+class TestNORM101BanHanhDongThongBao(WorkflowBase):
+	"""NORM-101 (ISSUE-08): sau Ban hành, "chờ ban hành" của mọi NC Director đã đọc; quy trình khác không bị đóng."""
+
+	def _unread(self, user, name, text):
+		return frappe.get_all(
+			"Notification Log",
+			{"for_user": user, "document_name": name, "read": 0, "subject": ["like", f"%{text}%"]},
+		)
+
+	def test_TC_NOTI_01_ban_hanh_dong_cho_ban_hanh_cua_moi_giam_doc(self):
+		director2 = make_user("dir2.wf@normcore.test", "NC Director")
+		self.act(self.clin, "Gửi duyệt")
+		self.act(self.head, "Đồng ý")
+		self.act(self.sec, "Thông qua")
+		other = make_procedure(self.service, self.dept, version=2)
+		frappe.db.set_value(DT, other.name, "workflow_state", "Chờ ban hành")
+		from normcore.core import notify
+
+		notify.notify([self.director, director2], f"{other.name}: chờ ban hành", DT, other.name)
+		for d in (self.director, director2):
+			self.assertTrue(self._unread(d, self.name, "chờ ban hành"))
+		self.act(self.director, "Ban hành", decision_no="1/QĐ", effective_date="2026-01-01")
+		for d in (self.director, director2):
+			self.assertFalse(self._unread(d, self.name, "chờ ban hành"))
+			self.assertTrue(self._unread(d, other.name, "chờ ban hành"))  # quy trình khác còn hiệu lực
+		for log in frappe.get_all("Notification Log", {"document_name": self.name}, ["document_type"]):
+			self.assertEqual(log.document_type, DT)

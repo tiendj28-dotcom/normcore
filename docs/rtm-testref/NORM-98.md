@@ -1,0 +1,1 @@
+| NFR-LOC-001 (NORM-98) | `test_locale_vn.py` (core), `test_norm98_format_ui.py`, `test_norm98_export_money.py` (tests/unit): cấu hình `#.###,##`, tiền VND "đ", Phụ lục kiểu Việt, độ chính xác lưu 2 |

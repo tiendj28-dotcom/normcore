@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Test NORM-101 đạt (module patch trên site sạch; pytest 1331 passed; CI PR xanh cả hai job)", "Không sửa/xóa/skip test cũ, không chạm tài liệu chỉ đọc, phạm vi đúng", "Tiêu chí 7 và host_name là việc kiểm tay/vận hành sau migrate"], "commit": "c6e516f3a40f1c536bc4c1f2902ad42cf30f8f7d"}
