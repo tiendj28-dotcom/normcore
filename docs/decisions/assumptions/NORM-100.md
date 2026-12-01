@@ -1,0 +1,13 @@
+# Giả định của NORM-100 (Email Account gửi đi mặc định, email cho từng bước duyệt)
+
+Tệp theo quy ước ASM-NORM32-02. Quyết định của BA khi thiết kế (CLAUDE.md mục 2, mục 6; "câu hỏi của chính BA khi thiết kế: tự quyết").
+
+| Mã | TBD | FEAT/BR | Lựa chọn | Chỗ trong mã | Trạng thái |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| ASM-NORM100-01 | — | FR-NOTI-002, CLAUDE.md mục 3 điều 5 | Thông tin SMTP lấy từ các khóa chuẩn của Frappe trong `site_config.json` (`mail_server`, `mail_port`, `mail_login`, `mail_password`, `use_tls`, `use_ssl`, `auto_email_id`, `email_sender_name`, `disable_mail_smtp_authentication`). Không thêm DocType, không thêm trường NC Settings, không đọc biến môi trường riêng. Mật khẩu không bao giờ nằm trong repo, fixtures, log, hay kết quả API. | `normcore/core/email_setup.py::account_spec` | Quyết định BA (phương án đơn giản nhất, cấu hình được) |
+| ASM-NORM100-02 | — | H-03 | Tạo/cập nhật một Email Account tên `email_sender_name` (mặc định "NormCore"), `default_outgoing = 1`. Nếu site đã có Email Account gửi đi mặc định khác (người vận hành tự lập trên Desk) thì giữ nguyên, không đè. | `email_setup.ensure_outgoing_account` | Quyết định BA (đảo ngược được) |
+| ASM-NORM100-03 | — | H-03 | Mật khẩu chỉ ghi vào Email Account khi `mail_password` khác rỗng; xóa `mail_password` khỏi site_config sau lần đồng bộ đầu không làm mất mật khẩu đã lưu (mã hóa bằng `encryption_key` của site). | `email_setup.ensure_outgoing_account` | Quyết định BA |
+| ASM-NORM100-04 | — | H-03 | Hàm kiểm tình trạng `email_setup.status()` không whitelisted, chạy bằng `bench execute`; không thêm màn hình. | `email_setup.status` | Quyết định BA |
+| ASM-NORM100-05 | — | FR-NOTI-002 (Should), ASM-002-14 | Không có Email Account gửi đi: bỏ qua email yên lặng, một Error Log mỗi request/job, không hiện hộp "Vui lòng cấu hình Tài khoản Email đi mặc định" cho người duyệt; thông báo trong ứng dụng vẫn có. Lỗi gửi khác: thông điệp do lần gửi đó thêm vào `message_log` bị bỏ. | `core/notify._email` | Quyết định BA |
+| ASM-NORM100-06 | — | FR-NOTI-001 | Giữ nguyên người nhận, tiêu đề, chống trùng hiện có (ASM-007-01, YC-10). Bước "Ghi nhận phê duyệt cấp có thẩm quyền" của phương án giá không gửi thông báo (không có người nào chờ xử lý). | `api/procedure_workflow.py`, `api/price_proposal.py` (không đổi) | Quyết định BA |
+| ASM-NORM100-07 | — | TC-NOTI-01 | "Link HTTPS, có tên miền" phụ thuộc `host_name` của site (H-01, việc vận hành). Mã chỉ kiểm bằng `status()` (`host_name` bắt đầu `https://`, host không phải IP); test tích hợp đặt `host_name` giả `https://normcore.example.vn` và so liên kết trong Email Queue. | `email_setup.link_base_ok`, test NORM-100 | Quyết định BA |
