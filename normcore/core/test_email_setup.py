@@ -74,6 +74,16 @@ class TestEmailSetup(FrappeTestCase):
 		self.assertTrue(frappe.get_all("Error Log", {"method": ["like", "%NORM-100%"]}))
 		self.assertEqual(self._run({**CONF, "use_ssl": 1}), "error")
 
+	def test_NORM100_loi_luu_khong_rollback_giao_dich_cua_migrate(self):
+		frappe.db.set_value("NC Settings", None, "approval_reminder_days", 7)  # thay đổi chưa commit
+		with patch(
+			"frappe.email.doctype.email_account.email_account.EmailAccount.validate",
+			side_effect=Exception("smtp hỏng"),
+		):
+			self.assertEqual(self._run(CONF), "error")
+		self.assertEqual(int(frappe.db.get_single_value("NC Settings", "approval_reminder_days")), 7)
+		self.assertFalse(frappe.db.exists("Email Account", "NormCore"))
+
 	def test_NORM100_status_khong_lo_mat_khau(self):
 		self._run(CONF)
 		with patch.object(

@@ -94,6 +94,8 @@ def ensure_outgoing_account() -> str:
 	if spec is None:
 		return "skipped"
 	name = spec["email_account_name"]
+	sp = "normcore_email_setup"
+	frappe.db.savepoint(sp)  # chỉ hoàn tác phần Email Account, không đụng giao dịch của migrate
 	try:
 		other = frappe.db.exists(
 			"Email Account", {"enable_outgoing": 1, "default_outgoing": 1, "name": ("!=", name)}
@@ -125,7 +127,8 @@ def ensure_outgoing_account() -> str:
 		clear_outgoing_cache()
 		return result
 	except Exception:
-		frappe.db.rollback()
+		frappe.db.rollback(save_point=sp)
+		clear_outgoing_cache()
 		frappe.log_error(title="NORM-100: không lưu được Email Account gửi đi")
 		return "error"
 
