@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Site sạch: 2377 test OK rc=0; pytest 1361 passed; CI PR xanh", "10 tiêu chí TD mục 3 đều có test; không sửa/skip test, không chạm tài liệu chỉ đọc"], "commit": "93e69a489b4ca10d0d85d4ea28c1ff7612ac64d9"}
