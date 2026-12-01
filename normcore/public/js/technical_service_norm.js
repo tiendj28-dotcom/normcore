@@ -1,11 +1,11 @@
 // NORM-94 YC-01: nút "Khởi tạo bộ định mức" trên form NC Technical Service (SCR-DSK-006).
-// Danh sách nguồn lấy từ normcore.api.norm.service_norm_sources (máy chủ áp phạm vi khoa và quyền);
+// Danh sách nguồn lấy từ normcore.api.norm_sources.service_norm_sources (máy chủ áp phạm vi khoa và quyền);
 // khởi tạo dùng lại normcore.norm.create (norm_create.js). Ẩn hiện nút chỉ là tiện ích giao diện.
 frappe.ui.form.on("NC Technical Service", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 		frappe.call({
-			method: "normcore.api.norm.service_norm_sources",
+			method: "normcore.api.norm_sources.service_norm_sources",
 			args: { service: frm.doc.name },
 			callback(r) {
 				const sources = r.message || [];

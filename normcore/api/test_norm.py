@@ -8,6 +8,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from normcore.api import access
 from normcore.api import norm as api
+from normcore.api import norm_sources
 from normcore.tests.utils import (
 	ensure,
 	make_base,
@@ -552,7 +553,7 @@ class TestYC01NguonKhoiTao(NormBase):
 	def test_YC01_service_norm_sources_theo_pham_vi_khoa(self):
 		proc = self.procedure6()
 		frappe.set_user(self.clin)
-		rows = api.service_norm_sources(self.service)
+		rows = norm_sources.service_norm_sources(self.service)
 		self.assertEqual([r["procedure"] for r in rows], [proc.name])
 		self.assertEqual(rows[0]["department"], DEPT)
 		for key in ("department_name", "version_no", "effective_date"):
@@ -562,9 +563,9 @@ class TestYC01NguonKhoiTao(NormBase):
 		self.procedure6()
 		for user in (self.aud, self.clin2, self.council, self.fin):
 			frappe.set_user(user)
-			self.assertEqual(api.service_norm_sources(self.service), [], user)
+			self.assertEqual(norm_sources.service_norm_sources(self.service), [], user)
 
 	def test_YC01_service_norm_sources_bo_qua_ban_nhap(self):
 		make_procedure(self.service, DEPT, minutes=10)  # Nháp
 		frappe.set_user(self.clin)
-		self.assertEqual(api.service_norm_sources(self.service), [])
+		self.assertEqual(norm_sources.service_norm_sources(self.service), [])

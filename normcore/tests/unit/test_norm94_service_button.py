@@ -25,6 +25,6 @@ class TestServiceNormButton(unittest.TestCase):
 
 	def test_goi_dung_api_va_norm_create(self):
 		src = JS.read_text(encoding="utf-8")
-		self.assertIn("normcore.api.norm.service_norm_sources", src)
+		self.assertIn("normcore.api.norm_sources.service_norm_sources", src)
 		self.assertIn("normcore.norm.create", src)
 		self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", src))

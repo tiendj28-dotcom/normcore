@@ -8,7 +8,7 @@ Thiết kế: `technical-design.md` (TD), `ui-design.md` (UI). Thứ tự theo �
 - [x] T02 YC-01 (a): API `service_norm_sources` + test `test_YC01_service_norm_sources_*` (TD 2.1a, tiêu chí 4) — done-when: `run-tests --module normcore.api.test_norm` xanh
 - [x] T03 YC-01 (a): nút "Khởi tạo bộ định mức" trên form NC Technical Service (`technical_service_norm.js`, đăng ký qua `hook_registry/`, bản dịch `vi.d/NORM-94.csv`; UI mục 1) — done-when: `pytest normcore/tests/unit/test_form_buttons_i18n.py` xanh; `bench build --app normcore` không lỗi
 - [x] T04 YC-01 (c): test `test_YC01_new_version_co_can_cap_nhat` (TD 2.1c, tiêu chí 2) — done-when: `run-tests --module normcore.api.test_norm_version` xanh
-- [ ] T05 H-02: mở rộng `tests/unit/test_query_fields_v16.py` (order_by, group_by, khóa filters, report) và sửa mọi chỗ vi phạm bằng `frappe.qb`/`order_by+limit` (TD 2.1b, tiêu chí 3); ghi phiên bản Frappe của bench dev vào implementation-log — done-when: `pytest normcore/tests/unit/test_query_fields_v16.py` xanh và `run-tests --app normcore` xanh
+- [x] T05 H-02: mở rộng `tests/unit/test_query_fields_v16.py` (order_by, group_by, khóa filters, report) và sửa mọi chỗ vi phạm bằng `frappe.qb`/`order_by+limit` (TD 2.1b, tiêu chí 3); ghi phiên bản Frappe của bench dev vào implementation-log — done-when: `pytest normcore/tests/unit/test_query_fields_v16.py` xanh và `run-tests --app normcore` xanh
 
 **Đợt 2 — cao**
 
