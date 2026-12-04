@@ -17,3 +17,6 @@ Chỉ `PriceCompare.vue` sai. `ProcedureEditor.vue`, `ProcedureCompare.vue`, `No
 
 ## Lệch nhỏ so với thiết kế
 - TD mục 4.2 yêu cầu mọi `frappe.call` trong tệp có `.finally` đều bọc; vì vậy bọc thêm `openDetail`, `generate`, `decide` (cùng tệp, cùng cách sửa).
+
+## Kiểm trình duyệt (QA, Tester iu, 2026-12-04)
+Chạy trên site preview của bench riêng (mã nhánh PR, `9b56f6b`), không phải staging (staging chưa có bản sửa). Chi tiết và ảnh: `docs/features/NORM-107/acceptance.md`, `docs/features/NORM-107/evidence/`. Dữ liệu thử: site không có TG-2026-018/019, dùng TG-2026-002 (Đã tính) và kịch bản sinh từ nó. Tài khoản thử tự tạo: vai không quyền, NC Auditor, NC Finance.

@@ -1,3 +1,4 @@
 - T01: test hành vi + tĩnh. Lệnh: pytest test_norm107_price_compare_behavior.py test_norm107_deferred_finally.py trên mã cũ → 6 failed, 2 passed (đỏ như mong đợi, không crash harness).
 - T02: sửa PriceCompare.vue (commit f3269d9). pytest 2 tệp NORM-107 + 5 tệp UI cũ: 37 passed; with_bench.sh 'bench build --app normcore': Done.
+- T03: As-Built docs/as-built/NORM-107.md (commit f602e97); build_rtm VAN DE 0.
 - T04: golden ok; pytest unit+golden 1376 passed, cover 98%; check_conventions rc=0; build_rtm VAN DE 0; bench run-tests 2395 tests, 2 FAIL (test_NORM95_letterhead_* trong normcore.api.test_procedure_print, không liên quan tệp đã sửa).
