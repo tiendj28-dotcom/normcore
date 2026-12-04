@@ -1,6 +1,8 @@
 # Nghiệm thu NORM-113 — Phiên bản app và định dạng số PDF/DOCX quy trình
 
-Người kiểm: QA (Multica), độc lập với Dev. Commit kiểm: `d4eb271370d19bd3db2a140ba9cab1b9aac8cb69`. Verdict: **accepted**.
+Người kiểm: QA (Multica), độc lập với Dev. Commit kiểm: `b9f20e966d4f6faa27b15056c2ec9250f813efbe`. Verdict: **accepted**.
+
+Ghi chú: toàn bộ 2396 test trên site sạch chạy ở `d4eb271`; `b9f20e9` (ASM-NORM113-06, BA quyết) chỉ bỏ ghim số `0.1.0` trong 2 test và thêm test CHANGELOG giảm dần, không đổi mã sản phẩm. Trên `b9f20e9` đã chạy lại: unit 1322 passed, `test_norm113_print_numbers` Ran 5 OK. CI PR ở head mới: unit pass, site Frappe đang chạy (không chờ).
 
 ## Lệnh đã chạy
 - Site sạch `normcore-verify.test` (new-site, install-app, `run-tests --app normcore`, drop-site, một lần gọi qua `scripts/with_bench.sh`): **Ran 2396 tests, OK**, exit 0.
