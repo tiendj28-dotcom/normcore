@@ -285,7 +285,7 @@
 | NFR-USE-002 | Sau 60 phút hướng dẫn, người soạn tạo được một dự thảo quy trình 10 bước và… | Should | Active | BA đề xuất, chờ chủ dự án xác nhận | — | ADR-010 | _TBD_ | _TBD_ |
 | NFR-USE-003 | Phiếu bấm giờ thao tác được trên máy tính bảng màn hình từ 768 px bề ngang,… | Should | Active | BA đề xuất, chờ chủ dự án xác nhận | — | ADR-010 | _TBD_ | _TBD_ |
 | NFR-USE-004 | Các trang tùy biến đạt tương phản chữ tối thiểu 4,5:1 và thao tác được bằng… | Should | Active | BA đề xuất, chờ chủ dự án xác nhận | — | _TBD_ | _TBD_ | _TBD_ |
-| NFR-CMP-001 | Chạy trên Frappe Framework v15, không cần ERPNext; trình duyệt Chrome và Edge… | Must | Active | Ràng buộc C-01, C-02 | — | ADR-001 | _TBD_ | _TBD_ |
+| NFR-CMP-001 | Chạy trên Frappe Framework v16 (chủ dự án chấp nhận ngày 01/12/2026, thay… | Must | Active | Ràng buộc C-01, C-02 | — | ADR-001 | _TBD_ | _TBD_ |
 | NFR-CPL-001 | 100% dòng chi phí trong bảng giải trình có liên kết đến bước quy trình hoặc… | Must | Active | REF-01 (tính đúng, tính đủ, có giải trình) | — | ADR-002 | _TBD_ | _TBD_ |
 | NFR-CPL-002 | Cấu trúc cột của các tệp xuất theo Phụ lục II đến V khớp mẫu chính thức của… | Must | Active | REF-03 | — | ADR-015 | _TBD_ | _TBD_ |
 | NFR-CPL-003 | 100% dòng chi phí cận lâm sàng trong bảng giải trình hiển thị cấp phát sinh,… | Must | Active | REF-08; REF-09 | — | ADR-017 | FEAT-036 | _TBD_ |
