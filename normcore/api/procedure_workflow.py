@@ -523,6 +523,13 @@ def _signatures(doc):
 	return {k: {"user": _full_name(v.user), "date": v.event_time} for k, v in sigs.items()}
 
 
+def _number_seps():
+	"""(thập phân, nhóm) theo System Settings.number_format (NFR-LOC-001, NORM-113)."""
+	fmt = frappe.db.get_single_value("System Settings", "number_format") or "#,###.##"
+	dec, group, _precision = frappe.utils.get_number_format_info(fmt)
+	return printing.separators(dec, group)
+
+
 def get_print_context(doc):
 	"""Ngữ cảnh in cho Print Format Jinja và DOCX (cùng nội dung). `doc` là Document hoặc tên quy trình."""
 	if isinstance(doc, str):
@@ -552,7 +559,7 @@ def get_print_context(doc):
 	data["department_name"] = (
 		frappe.db.get_value("NC Department", doc.department, "department_name") or doc.department
 	)
-	return printing.print_context(data, _signatures(doc))
+	return printing.print_context(data, _signatures(doc), number_seps=_number_seps())
 
 
 def _check_print(procedure):

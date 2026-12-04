@@ -1,0 +1,11 @@
+# Giả định của NORM-113 (ISSUE-19: phiên bản app, định dạng số PDF/DOCX quy trình)
+
+Quyết định của BA khi thiết kế (CLAUDE.md mục 2, mục 6; "câu hỏi của chính BA khi thiết kế: tự quyết").
+
+| Mã | TBD | FEAT/BR | Lựa chọn | Chỗ trong mã | Trạng thái |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| ASM-NORM113-01 | — | mục 8.2 yêu cầu sửa lỗi, CLAUDE.md mục 9 | Quy ước SemVer, nguồn duy nhất `normcore/__init__.py::__version__`: mỗi đợt đưa lên `main` tăng MINOR (`0.x.0`), sửa nóng giữa hai đợt tăng PATCH, bản phát hành R1/R2/R3 là `1.0.0`/`2.0.0`/`3.0.0` (khớp tag ở CLAUDE.md mục 9). Đợt sửa lỗi sau nghiệm thu 1–5 (NORM-94..NORM-113) là `0.1.0`, như ví dụ trong mô tả NORM-113. | `normcore/__init__.py` | Quyết định BA |
+| ASM-NORM113-02 | — | NORM-113 | Agent không chạm `main` (CLAUDE.md mục 3), nên số phiên bản và mục `CHANGELOG.md` được tăng **trên develop** bởi PR cuối của đợt (hoặc PR phát hành) trước khi người merge vào `main`; người gắn tag `v<version>`. `CHANGELOG.md` ở gốc repo, kiểu Keep a Changelog, tiếng Việt; test buộc mục mới nhất trùng `__version__`. | `CHANGELOG.md`, `normcore/tests/unit/test_norm113_version.py` | Quyết định BA |
+| ASM-NORM113-03 | — | NFR-LOC-001, FR-PROC-010, FR-PROC-011 | Số trong PDF/DOCX quy trình (phút tham khảo, số lượng nguồn lực) in theo dấu thập phân và dấu nhóm của `System Settings.number_format`; tối đa 3 chữ số lẻ (ROUND_HALF_UP), bỏ số 0 thừa; số nguyên không in phần lẻ (`5`, không `5,0`). Chọn `5` trong hai phương án mô tả issue cho phép vì khớp NFR-LOC-001 (`1.234.567`, không phần lẻ thừa). Chỉ đổi hiển thị, không đổi giá trị lưu. | `normcore/procedure/printing.py::format_number`, `print_context` | Quyết định BA |
+| ASM-NORM113-04 | — | NFR-LOC-001 | Mẫu `number_format` không có phần thập phân (`#.###`, `#,###`; `get_number_format_info` trả dấu thập phân rỗng) thì dùng dấu thập phân ngược với dấu nhóm (`,` nếu nhóm là `.`, ngược lại `.`), để không mất phần lẻ như `1,5` phút. Thiếu cài đặt: `#,###.##` (mặc định Frappe). | `printing.separators`, `procedure_workflow._number_seps` | Quyết định BA |
+| ASM-NORM113-05 | — | NORM-113 | Không gộp các hàm định dạng số riêng tư sẵn có (`benchmark/reference.py::_vn_num`, `exports/price_comparison.py::_vn`, `benchmark/proposal.py::_vn_money`): ngoài phạm vi (CLAUDE.md mục 3 luật 8). Hàm mới chỉ dùng cho in quy trình. | — | Quyết định BA |
