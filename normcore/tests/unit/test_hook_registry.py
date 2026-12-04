@@ -83,3 +83,11 @@ class TestNorm99(_Base):
 		assert "normcore.patches.set_system_language_vi" in patches
 		src = (REPO / "normcore/hooks.py").read_text(encoding="utf-8")
 		assert '_reg["before_request"]' in src and '_reg["update_website_context"]' in src
+
+
+class TestNorm110(_Base):
+	def test_NORM110_patch_khai_bao(self):
+		patches = (REPO / "normcore/patches.txt").read_text(encoding="utf-8").splitlines()
+		assert "normcore.patches.set_demo_council_secretary" in patches
+		src = (REPO / "normcore/patches/set_demo_council_secretary.py").read_text(encoding="utf-8")
+		assert "ensure_demo_council_secretary" in src
