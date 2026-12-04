@@ -4,4 +4,5 @@ Mọi lệnh bench qua `scripts/with_bench.sh`.
 
 | Task | Lệnh | Kết quả |
 | :-- | :-- | :-- |
-| T01 | `pytest normcore/tests/unit/test_norm113_version.py` | Đỏ trước khi sửa (version 0.0.1, thiếu CHANGELOG); sau sửa 3 passed |
+| T01 | `pytest normcore/tests/unit/test_norm113_version.py` | 3 passed |
+| T02 | `pytest normcore/tests/unit/test_norm113_number_format.py normcore/tests/unit/test_procedure_printing.py` | Đỏ trước (thiếu `DEFAULT_SEPARATORS`); sau mã 23 passed |
