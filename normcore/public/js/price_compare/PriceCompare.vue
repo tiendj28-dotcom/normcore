@@ -395,8 +395,7 @@ export default {
 		},
 		callApi(method, args, failure) {
 			let serverError = null;
-			return frappe
-				.call({ method, args, freeze: false, silent: true, error(r) { serverError = r; } })
+			return Promise.resolve(frappe.call({ method, args, freeze: false, silent: true, error(r) { serverError = r; } }))
 				.then((r) => {
 					if (!r || !r.message) throw new Error(serverMessage(serverError) || failure);
 					return r.message;
@@ -506,8 +505,7 @@ export default {
 			this.loading = true;
 			this.error = "";
 			let serverError = null;
-			frappe
-				.call({ method: API + "get_comparison", args: { run, ...this.args() }, freeze: false, silent: true, error(r) { serverError = r; } })
+			return Promise.resolve(frappe.call({ method: API + "get_comparison", args: { run, ...this.args() }, freeze: false, silent: true, error(r) { serverError = r; } }))
 				.then((r) => {
 					this.loading = false;
 					if (!r || !r.message) {
@@ -565,8 +563,7 @@ export default {
 			this.detailLoading = true;
 			this.detailError = "";
 			let serverError = null;
-			frappe
-				.call({ method: API + "get_service_detail", args: { service_cost: name, ...this.args() }, freeze: false, silent: true, error(r) { serverError = r; } })
+			Promise.resolve(frappe.call({ method: API + "get_service_detail", args: { service_cost: name, ...this.args() }, freeze: false, silent: true, error(r) { serverError = r; } }))
 				.then((r) => {
 					this.detailLoading = false;
 					if (!r || !r.message) {
@@ -585,8 +582,7 @@ export default {
 			if (this.generating) return;
 			this.generating = true;
 			let serverError = null;
-			frappe
-				.call({ method: API + "generate_suggestions", args: { service_cost: this.selected, ...this.args() }, freeze: false, silent: true, error(r) { serverError = r; } })
+			Promise.resolve(frappe.call({ method: API + "generate_suggestions", args: { service_cost: this.selected, ...this.args() }, freeze: false, silent: true, error(r) { serverError = r; } }))
 				.then((r) => {
 					this.generating = false;
 					if (!r || !r.message) {
@@ -611,8 +607,7 @@ export default {
 		},
 		decide(s, decision, reason) {
 			let serverError = null;
-			frappe
-				.call({ method: API + "decide_suggestion", args: { name: s.name, decision, reason }, freeze: false, silent: true, error(r) { serverError = r; } })
+			Promise.resolve(frappe.call({ method: API + "decide_suggestion", args: { name: s.name, decision, reason }, freeze: false, silent: true, error(r) { serverError = r; } }))
 				.then((r) => {
 					if (!r || !r.message) {
 						frappe.msgprint(serverMessage(serverError) || __("Cannot save the decision."));
