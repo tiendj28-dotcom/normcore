@@ -12,7 +12,15 @@ ROLE = "NC Council Member"
 def _make_user(email, enabled=1, roles=(ROLE,)):
 	if frappe.db.exists("User", email):
 		return frappe.get_doc("User", email)
-	u = frappe.get_doc({"doctype": "User", "email": email, "first_name": "Thu ky", "enabled": enabled, "send_welcome_email": 0})
+	u = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": "Thu ky",
+			"enabled": enabled,
+			"send_welcome_email": 0,
+		}
+	)
 	u.insert(ignore_permissions=True)
 	if roles:
 		u.add_roles(*roles)

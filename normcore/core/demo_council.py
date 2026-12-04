@@ -12,7 +12,11 @@ def ensure_demo_council_secretary(user: str = DEMO_SECRETARY) -> dict:
 	old = frappe.db.get_single_value("NC Settings", "council_secretary")
 
 	def res(status):
-		return {"status": status, "old": old, "new": frappe.db.get_single_value("NC Settings", "council_secretary")}
+		return {
+			"status": status,
+			"old": old,
+			"new": frappe.db.get_single_value("NC Settings", "council_secretary"),
+		}
 
 	if not frappe.db.exists("User", user):
 		return res("no_user")
