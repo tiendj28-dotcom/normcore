@@ -1,0 +1,1 @@
+{"verdict": "accepted", "reasons": ["Site sạch: 2396 test OK, 8 test NORM-110 đạt", "Patch no_user không đổi cấu hình; CI xanh; diff trong phạm vi", "Kiểm trên staging (đăng nhập thuky.hd, thông qua QT-AB-XN-GLU-AB-XN-v2) làm sau merge+deploy"], "commit": "a7b67f0d587d975c309cd16a011a7e6256a525cf"}
