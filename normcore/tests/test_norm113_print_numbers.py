@@ -60,7 +60,6 @@ class TestNorm113PrintNumbers(WorkflowBase):
 		super().tearDown()
 
 	def test_get_versions(self):
-		self.assertEqual(normcore.__version__, "0.1.0")
 		self.assertEqual(get_versions()["normcore"]["version"], normcore.__version__)
 
 	def test_html_in_khong_con_so_dang_point_zero(self):

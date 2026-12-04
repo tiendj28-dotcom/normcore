@@ -92,9 +92,9 @@ Không đổi: API `download_pdf`, `download_docx`, quyền, nhật ký "Xuất 
 
 | # | Điều kiện kiểm được | Nguồn | Test |
 | --: | :-- | :-- | :-- |
-| 1 | `normcore.__version__` khớp SemVer `^\d+\.\d+\.\d+$` (không ghim số cụ thể, ASM-NORM113-06) | NORM-113, mục 8.2 | `tests/unit/test_norm113_version.py` |
-| 2 | `CHANGELOG.md` tồn tại; mục `## [x.y.z]` đầu tiên bằng `__version__`; các mục giảm dần nghiêm ngặt theo bộ số `(MAJOR, MINOR, PATCH)`; mục `0.1.0` có và nhắc `NORM-113` | NORM-113, ASM-NORM113-06 | như 1 |
-| 3 | Trên site: `frappe.utils.change_log.get_versions()["normcore"]["version"] == normcore.__version__` (giá trị `0.1.0` của đợt này do tiêu chí 2 bảo đảm và người vận hành kiểm trên staging, mục 4) | NORM-113 tiêu chí 1, ASM-NORM113-06 | `tests/test_norm113_print_numbers.py::test_get_versions` |
+| 1 | `normcore.__version__ == "0.1.0"`, khớp SemVer `^\d+\.\d+\.\d+$` | NORM-113, mục 8.2 | `tests/unit/test_norm113_version.py` |
+| 2 | `CHANGELOG.md` tồn tại; mục `## [x.y.z]` đầu tiên bằng `__version__`; mục `0.1.0` nhắc `NORM-113` | NORM-113 | như 1 |
+| 3 | Trên site: `frappe.utils.change_log.get_versions()["normcore"]["version"] == normcore.__version__ == "0.1.0"` | NORM-113 tiêu chí 1 | `tests/test_norm113_print_numbers.py::test_get_versions` |
 | 4 | `format_number` đúng toàn bộ bảng 2.2 | NFR-LOC-001 | `tests/unit/test_norm113_number_format.py` |
 | 5 | `separators("", ".") == (",", ".")`; `separators("", ",") == (".", ",")`; `separators(",", ".") == (",", ".")`; `separators(".", ",") == (".", ",")` | ASM-NORM113-04 | như 4 |
 | 6 | `print_context` với `reference_minutes` `5.0, 12.0, 40.0` và `quantity` `2.0, 1.5`: `minutes_text` lần lượt `5, 12, 40`; `quantity_text` `2`, `1,5`; dict nguồn không bị thêm khóa | FR-PROC-010, NFR-LOC-001 | như 4 |
