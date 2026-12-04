@@ -6,7 +6,7 @@
 
 ## 1. Introduction and Goals
 
-Normcore là ứng dụng Frappe v15 giúp bệnh viện công đi từ quy trình kỹ thuật được phê duyệt đến giá dịch vụ có định mức và hồ sơ giải trình. Yêu cầu đầy đủ ở `docs/srs.md`; tài liệu này chỉ trả lời câu hỏi "xây thế nào".
+Normcore là ứng dụng Frappe v16 giúp bệnh viện công đi từ quy trình kỹ thuật được phê duyệt đến giá dịch vụ có định mức và hồ sơ giải trình. Yêu cầu đầy đủ ở `docs/srs.md`; tài liệu này chỉ trả lời câu hỏi "xây thế nào".
 
 **Mục tiêu chất lượng, theo thứ tự ưu tiên**
 
@@ -20,7 +20,7 @@ Hiệu năng [NFR-PERF-001, NFR-PERF-002] và sức chứa [NFR-SCAL-001] ở m�
 
 | Ràng buộc | Hệ quả thiết kế |
 | :-- | :-- |
-| C-01 Frappe Framework v15 | Python 3.10 trở lên, MariaDB, Redis, giao diện Desk; xác nhận lại phiên bản phụ thuộc theo tài liệu Frappe khi dựng môi trường |
+| C-01 Frappe Framework v16 (đổi từ v15, quyết định 01/12/2026) | Python 3.10 trở lên, MariaDB, Redis, giao diện Desk; xác nhận lại phiên bản phụ thuộc theo tài liệu Frappe khi dựng môi trường |
 | C-02 Không cần ERPNext | Normcore tự có DocType cho mặt hàng, thiết bị, phòng, trung tâm chi phí |
 | C-03 Bệnh viện công trước | Bảng ánh xạ tài khoản theo chế độ hành chính, sự nghiệp là dữ liệu mặc định; chế độ khác thêm bằng dữ liệu, không sửa mã |
 | C-04 AI để mở | Một lớp trung gian với các bộ chuyển đổi theo giao thức |
@@ -44,7 +44,7 @@ flowchart LR
     mail["Máy chủ email"]
     auth["Cơ quan thẩm định giá"]
 
-    subgraph nc["Normcore trên Frappe v15"]
+    subgraph nc["Normcore trên Frappe v16"]
         app["Ứng dụng Normcore"]
     end
 
@@ -293,7 +293,7 @@ Môi trường: **staging (UAT)** rồi **production**, mỗi bệnh viện mộ
 **Requirements addressed:** NFR-CMP-001, NFR-MNT-003, ràng buộc C-01, C-02
 
 **Context**
-Chủ dự án chốt Frappe v15 và chốt không phụ thuộc ERPNext. Nhóm phát triển nhỏ, quen Frappe. Tải ở mức một bệnh viện.
+Chủ dự án chốt Frappe v15 và chốt không phụ thuộc ERPNext. **[Sửa 04/12/2026, NORM-108]** Ngày 01/12/2026 chủ dự án chấp nhận Frappe v16 như site đang chạy, không cài lại v15 (DEF-NORM94-01, CF-005); lý do: site nghiệm thu/staging đã chạy Frappe/ERPNext 16.61.0. Quyết định ADR (một app độc lập, không ERPNext) không đổi; CI chạy v16. Nhóm phát triển nhỏ, quen Frappe. Tải ở mức một bệnh viện.
 
 **Decision**
 Xây một app `normcore` gồm 6 Module Def: NC Core, NC Library, NC Procedure, NC AI, NC Costing, NC Benchmark. Mọi DocType mang tiền tố `NC `.
@@ -480,7 +480,7 @@ Cần ít nhất một worker cho hàng đợi `long`. Tác vụ phải viết s
 Phần lớn màn hình là danh mục và form. Ba chỗ không vừa form chuẩn: trình soạn quy trình với bảng trích dẫn bên cạnh, lưới định mức theo bước với chi phí tạm tính, và bàn làm việc so sánh giá.
 
 **Decision**
-Dùng form, list view, report của Desk cho mọi DocType. Xây ba Desk Page bằng Vue 3 (đi kèm Frappe v15): `procedure-editor`, `norm-grid`, `price-compare`. Ba trang đọc và ghi qua API whitelisted, không ghi thẳng cơ sở dữ liệu.
+Dùng form, list view, report của Desk cho mọi DocType. Xây ba Desk Page bằng Vue 3 (đi kèm Frappe v16): `procedure-editor`, `norm-grid`, `price-compare`. Ba trang đọc và ghi qua API whitelisted, không ghi thẳng cơ sở dữ liệu.
 
 **Options considered**
 - **Desk cộng ba trang (chọn)** — ít mã giao diện nhất mà vẫn đạt mục tiêu dùng được.
