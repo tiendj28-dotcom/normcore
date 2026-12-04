@@ -1,0 +1,1 @@
+- T01: test hành vi + tĩnh. Lệnh: pytest test_norm107_price_compare_behavior.py test_norm107_deferred_finally.py trên mã cũ → 6 failed, 2 passed (đỏ như mong đợi, không crash harness).
