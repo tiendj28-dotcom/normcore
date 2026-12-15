@@ -222,7 +222,11 @@
 	padding: var(--padding-sm) var(--padding-md);
 	margin-bottom: var(--margin-md);
 }
+.nc-chainbar__head {
+	flex-wrap: wrap;
+}
 .nc-chainbar__here {
+	white-space: nowrap;
 	font-size: var(--text-xs);
 	font-weight: var(--weight-medium, 500);
 	color: var(--text-muted);
@@ -254,6 +258,54 @@
 #page-import-excel .layout-main-section,
 #page-sensitivity .layout-main-section {
 	padding: var(--padding-lg);
+}
+/* Dãy con số tóm tắt (bảng giải trình giá thành): nhãn trên, số dưới, không vỡ dòng */
+.nc-figures {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: var(--margin-sm);
+	margin: var(--margin-md) 0;
+}
+.nc-figure {
+	padding: var(--padding-sm) var(--padding-md);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	background: var(--card-bg);
+}
+.nc-figure__label {
+	font-size: var(--text-sm);
+	color: var(--text-muted);
+}
+.nc-figure__value {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.nc-figure--main {
+	border-color: var(--text-color);
+}
+.nc-figure--main .nc-figure__value {
+	font-weight: var(--weight-semibold, 600);
+	font-size: var(--text-lg);
+}
+/* Bảng kết quả của lần tính giá: cột dịch vụ đủ rộng, cột tiền không xuống dòng */
+.nc-run__table td,
+.nc-run__table th {
+	vertical-align: top;
+}
+.nc-run__table .text-right {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.nc-run__svc {
+	min-width: 220px;
+}
+.nc-run__result {
+	min-width: 140px;
+}
+/* Nhãn trạng thái trong bảng không xuống dòng (trước đây chữ tràn ra ngoài nhãn và đè lên ô bên cạnh) */
+.form-dashboard-section .table .indicator-pill,
+.nc-run__table .indicator-pill {
+	white-space: nowrap;
 }
 /* Nút phụ lui vào menu ⋯ (normcore.ui.actions) */
 .nc-to-menu {

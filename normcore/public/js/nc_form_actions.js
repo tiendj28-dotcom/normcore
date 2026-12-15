@@ -15,3 +15,76 @@ frappe.ui.form.on("NC Clinical Procedure", {
 		normcore.ui.chain(frm, frm.doc.technical_service, "procedure");
 	},
 });
+
+// ---------- Luồng 2: từ quy trình đến giá thành ----------
+frappe.ui.form.on("NC Norm Set", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		// SCR-DSK-013 (form): mọi việc sửa dòng làm ở lưới; bản ghi đã khóa không còn nút Lưu
+		if (["Đã khóa", "Đã thay thế"].includes(frm.doc.status)) frm.disable_save();
+		normcore.ui.actions(frm.page, { primary: [__("Open norm grid")], keep: [__("Lock")] });
+		normcore.ui.chain(frm, frm.doc.technical_service, "norm_set");
+	},
+});
+
+frappe.ui.form.on("NC Costing Run", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		// SCR-DSK-022: một nút chính theo trạng thái; các báo cáo và thao tác phụ nằm trong menu ⋯
+		const status = frm.doc.status;
+		const policy = {
+			"Nháp": { primary: [__("Run costing")] },
+			"Tính lỗi": { primary: [__("Run costing")] },
+			"Đã tính": { primary: [__("Open in price comparison")], keep: [__("Lock")] }, // đối soát là nút của khối "Việc tiếp theo"
+			"Đã khóa": { primary: [__("Open in price comparison")] },
+		}[status] || { primary: [] };
+		normcore.ui.actions(frm.page, policy);
+		if (frm.doc.based_on_run) return; // kịch bản điều chỉnh: xử lý ở bàn so sánh giá
+		const run = frm.doc.name;
+		if (status === "Nháp" || status === "Tính lỗi") {
+			normcore.ui.next(frm, { what: __("Check the inputs, then run costing") });
+		} else if (status === "Đã tính") {
+			normcore.ui.next(frm, {
+				what: __("Review the reconciliation, explain the lines over the threshold, then lock the run"),
+				label: __("Open reconciliation table"),
+				run: () => {
+					frappe.route_options = { costing_run: run };
+					frappe.set_route("query-report", "NC Reconciliation");
+				},
+			});
+		} else if (status === "Đã khóa") {
+			const hash = frm.doc.snapshot_hash;
+			normcore.ui.next(frm, {
+				what: __("Compare the cost with the prices of other hospitals"),
+				label: __("Open price comparison"),
+				hint: hash ? __("Input snapshot code: {0}", [hash.slice(0, 12)]) : "",
+				run: () => frappe.set_route("price-compare", { run }),
+			});
+		}
+	},
+});
+
+frappe.ui.form.on("NC Service Cost", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		// SCR-DSK-023: màn hình chỉ để đọc; công cụ phụ (độ nhạy, xuất PDF) nằm trong menu ⋯
+		normcore.ui.actions(frm.page, { primary: [] });
+		normcore.ui.chain(frm, frm.doc.technical_service, "cost");
+	},
+});
+
+frappe.ui.form.on("NC Accounting Import", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		// SCR-DSK-020: nút chính là "Chốt" của form; lần nhập đã chốt không còn nút Lưu
+		if (frm.doc.status === "Đã chốt") frm.disable_save();
+		normcore.ui.actions(frm.page, { primary: [] });
+	},
+});
+
+frappe.ui.form.on("NC Time Study", {
+	refresh(frm) {
+		// SCR-DSK-015: việc chính là ghi và lưu phiếu; lối sang báo cáo nằm trong menu ⋯
+		normcore.ui.actions(frm.page, { primary: [] });
+	},
+});

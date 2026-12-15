@@ -5,7 +5,9 @@ Applied: {0},Áp dụng: {0}
 Back to service,Về dịch vụ
 Calculate cost,Tính giá thành
 Calculate the cost of this service,Tính giá thành cho dịch vụ này
+"Check the inputs, then run costing","Kiểm tra đầu vào, rồi bấm Chạy tính giá"
 Columns,Cột
+Compare the cost with the prices of other hospitals,So sánh giá thành với giá của các đơn vị khác
 "Complete the content, then submit for approval","Hoàn thiện nội dung, rồi bấm Gửi duyệt"
 Continue the norm set in progress,Tiếp tục bộ định mức đang lập
 Continue the procedure in progress,Tiếp tục quy trình đang soạn
@@ -14,14 +16,18 @@ Create the norm set from the published procedure,Lập bộ định mức từ q
 Describe what the procedure should cover; AI uses it to prepare the draft.,Mô tả yêu cầu đối với quy trình; AI dựa vào đây để soạn dự thảo.
 Draft the procedure for this service,Soạn quy trình kỹ thuật cho dịch vụ này
 Essential columns,Thiết yếu
+External quality assessment tests,Số test ngoại kiểm
 Finance does this step.,Phòng Tài chính thực hiện bước này.
 "Hello, {0}","Xin chào, {0}"
 Hide lists and settings,Ẩn danh mục và thiết lập
 "How often the cost occurs: per result, tube, batch, day or period","Chi phí phát sinh theo từng kết quả, ống mẫu, mẻ, ngày chạy máy hay cả kỳ"
 In effect since {0},Đang áp dụng từ {0}
+Input snapshot code: {0},Mã ảnh chụp đầu vào: {0}
+Internal quality control tests,Số test nội kiểm
 It is your turn: {0},Đến lượt bạn: {0}
 Last Edited By You,Bạn sửa lần cuối
 Lists and settings ({0}),Danh mục và thiết lập ({0})
+Locked. It cannot be recalculated or edited; duplicate it to create a new costing run.,"Đã khóa: không tính lại, không sửa được. Muốn tính lại hãy nhân bản lần tính."
 "Master data, imports and configuration","Danh mục dùng chung, nhập số liệu và cấu hình"
 More actions,Thao tác khác
 Multiply by the number of tests actually run per reported result,"Nhân với số xét nghiệm thực chạy cho mỗi kết quả trả (gồm nội kiểm, chuẩn máy, chạy lại)"
@@ -49,6 +55,7 @@ Procedure → Norms → Cost → Approved price. Each service is counted at the 
 "Read the procedure, add comments if needed, then use the button below.","Đọc quy trình, ghi ý kiến nếu cần, rồi bấm nút ở thanh bên dưới."
 "Review each line, then confirm professionally","Rà từng dòng, rồi bấm Xác nhận chuyên môn"
 Review now,Xem và xử lý
+"Review the reconciliation, explain the lines over the threshold, then lock the run","Xem bảng đối soát, giải trình các dòng vượt ngưỡng, rồi khóa lần tính"
 "Service chain: procedure, norms, cost, approved price","Chuỗi của dịch vụ: quy trình, định mức, giá thành, giá duyệt"
 Set automatically when a cited legal text is no longer in force.,Hệ thống tự đánh dấu khi văn bản được trích dẫn hết hiệu lực.
 Since today,Mới hôm nay
@@ -67,6 +74,7 @@ Volume share,Tỷ trọng
 Waiting for Finance to lock this norm set,Chờ phòng Tài chính khóa bộ định mức
 "Waiting {0} days, since {1}","Chờ {0} ngày, từ {1}"
 Waiting: {0},Đang chờ: {0}
+Wastage rate (%),Tỷ lệ hao hụt (%)
 Where this service is in the chain,Dịch vụ đang ở bước nào
 Where your services are in the chain,Dịch vụ đang ở bước nào
 You are here,Bạn đang ở đây
@@ -74,4 +82,5 @@ You have no pending tasks.,Bạn không có việc nào đang chờ.
 You have {0} tasks waiting.,Bạn có {0} việc đang chờ xử lý.
 Your step,Việc của bạn
 and {0} more,và {0} mục nữa
+k = tests actually run ÷ reported results (after wastage). It tells how many tests the lab runs for each result it reports.,k = số xét nghiệm thực chạy ÷ số kết quả trả (đã trừ hao hụt). Hệ số này cho biết phòng xét nghiệm phải chạy bao nhiêu xét nghiệm cho mỗi kết quả trả.
 {0} people,{0} người
