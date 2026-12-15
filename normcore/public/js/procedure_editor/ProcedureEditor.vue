@@ -592,7 +592,7 @@ export default {
 					})
 					.then(() => {
 						this.showPicker = false;
-						if (this.doc) this.$emit("loaded", { doc: this.doc, review: this.review, primary: this.primaryActions });
+						if (this.doc && this.$emit) this.$emit("loaded", { doc: this.doc, review: this.review, primary: this.primaryActions });
 					})
 				.catch(() => {})
 				.finally(() => (this.loading = false));

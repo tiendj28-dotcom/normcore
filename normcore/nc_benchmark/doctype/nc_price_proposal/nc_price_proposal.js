@@ -170,7 +170,7 @@ function pp_add_buttons(frm, data) {
 	if (has("Gửi duyệt")) frm.add_custom_button(__("Submit for review"), guard(() => pp_call(frm, { action: "Gửi duyệt" }).catch(() => {}))).addClass("btn-primary");
 	if (has("Xác nhận")) frm.add_custom_button(__("Confirm"), () => pp_confirm_dialog(frm, data)).addClass("btn-primary");
 	if (has("Phê duyệt")) frm.add_custom_button(__("Approve"), () => pp_approve_dialog(frm, data)).addClass("btn-primary");
-	if (has("Từ chối")) frm.add_custom_button(__("Reject"), () => pp_reject(frm)).addClass("btn-danger");
+	if (has("Từ chối"))	frm.add_custom_button(__("Reject proposal"), () => pp_reject(frm)).addClass("btn-danger");
 	if (has("Ghi kết quả phê duyệt")) frm.add_custom_button(__("Record authority decision"), () => pp_record_dialog(frm, data)).addClass("btn-primary");
 	frm.add_custom_button(__("Export price comparison"), () => open_url_post("/api/method/" + PP_API + "export_price_comparison", { proposal: frm.doc.name }), __("Export"));
 	frm.add_custom_button(__("Open price comparison"), () => frappe.set_route("price-compare", { run: frm.doc.costing_run }), __("View"));

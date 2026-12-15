@@ -35,11 +35,17 @@
 			</header>
 
 			<section class="nc-pc__filters" :aria-label="__('Filters')">
-				<label v-for="f in filterDefs" :key="f.key">{{ f.label }}
-					<select v-model="filters[f.key]" multiple class="form-control input-sm" :aria-label="f.label" @change="reload">
-						<option v-for="o in data.filter_options[f.key]" :key="o" :value="o">{{ o }}</option>
-					</select>
-				</label>
+				<details class="nc-pc__more">
+					<summary class="btn btn-default btn-sm">{{ __("Filter reference facilities") }}<span v-if="activeFilters"> ({{ activeFilters }})</span></summary>
+					<div class="nc-pc__more-body">
+						<label v-for="f in filterDefs" :key="f.key">{{ f.label }}
+							<select v-model="filters[f.key]" multiple class="form-control input-sm" :aria-label="f.label" @change="reload">
+								<option v-for="o in data.filter_options[f.key]" :key="o" :value="o">{{ o }}</option>
+							</select>
+						</label>
+						<div class="text-muted nc-pc__small">{{ __("Hold Ctrl to pick several values. Nothing selected means all.") }}</div>
+					</div>
+				</details>
 				<label class="nc-pc__check" :title="cpiAvailable ? '' : __('No price index for the costing month; original prices are used')"><input v-model="useAdjusted" type="checkbox" :disabled="!cpiAvailable" @change="onAdjustedChange" /> {{ __("Use CPI-adjusted prices") }}</label>
 				<label class="nc-pc__check"><input v-model="onlyOver" type="checkbox" /> {{ __("Only over tolerance") }}</label>
 				<input v-model="q" type="search" class="form-control input-sm nc-pc__search" :placeholder="__('Search service')" :aria-label="__('Search service')" />
@@ -52,6 +58,10 @@
 			</div>
 			<div v-else class="text-muted nc-pc__small" role="status">{{ data.cpi.label || __("Adjusted to CPI of {0} ({1})", [cpiMonth, cpiIndex]) }}</div>
 
+			<div v-if="noReference" class="nc-pc__empty" role="status">
+				<div>{{ __("There are no reference prices to compare with yet. Enter the prices of other hospitals to see where your cost stands.") }}</div>
+				<a v-if="canReadBenchmark" class="btn btn-default btn-sm" href="/app/nc-benchmark-price">{{ __("Open reference prices") }}</a>
+			</div>
 			<div v-if="!data.rows.length" class="alert alert-info" role="status">{{ __("This costing run has no service results") }}</div>
 
 			<div v-else class="nc-pc__cols">
@@ -69,8 +79,7 @@
 						</thead>
 						<tbody>
 							<tr v-for="r in rows" :key="r.service_cost" tabindex="0" :class="{ 'nc-pc__sel': r.service_cost === selected }" @click="select(r)" @keydown.enter="select(r)" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
-								<td>{{ r.technical_service }}</td>
-								<td>{{ r.service_name }}</td>
+								<td class="nc-pc__svc"><div>{{ r.service_name || r.technical_service }}</div><div class="text-muted nc-pc__small">{{ r.technical_service }}</div></td>
 								<td>{{ r.department }}</td>
 								<td class="text-right">{{ money(r.calculated_price) }}</td>
 								<td class="text-right">{{ r.count }}</td>
@@ -253,6 +262,7 @@ function serverMessage(r) {
 export default {
 	name: "PriceCompare",
 	props: { initialRun: { type: String, default: "" } },
+	emits: ["loaded"],
 	data() {
 		return {
 			run: this.initialRun,
@@ -309,9 +319,17 @@ export default {
 		cpiIndex() {
 			return this.data && this.data.cpi ? this.num(this.data.cpi.index_target) : "";
 		},
+		activeFilters() {
+			return Object.values(this.filters).reduce((n, v) => n + (v ? v.length : 0), 0);
+		},
+		noReference() {
+			return !!this.data && this.data.rows.length > 0 && this.data.rows.every((r) => !r.count);
+		},
+		canReadBenchmark() {
+			return !!frappe.model.can_read("NC Benchmark Price");
+		},
 		columns() {
 			return [
-				{ key: "technical_service", label: __("Code") },
 				{ key: "service_name", label: __("Service name") },
 				{ key: "department", label: __("Department") },
 				{ key: "calculated_price", label: __("Calculated price"), num: true },
@@ -514,6 +532,7 @@ export default {
 						return;
 					}
 					this.data = r.message;
+					if (this.$emit) this.$emit("loaded", this.data.run);
 					if (!this.adjustedDecided) {
 						// YC-06: lần tải đầu, có chỉ số của tháng tính giá thì tự bật giá hiệu chỉnh
 						this.adjustedDecided = true;
@@ -634,6 +653,44 @@ export default {
 <style scoped>
 .nc-pc__root {
 	color: var(--text-color);
+}
+.nc-pc__more {
+	position: relative;
+}
+.nc-pc__more > summary {
+	list-style: none;
+	cursor: pointer;
+}
+.nc-pc__more > summary::-webkit-details-marker {
+	display: none;
+}
+.nc-pc__more-body {
+	position: absolute;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--padding-md);
+	min-width: 420px;
+	margin-top: var(--margin-xs);
+	padding: var(--padding-md);
+	background: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-md, none);
+}
+.nc-pc__empty {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--margin-sm) var(--margin-md);
+	padding: var(--padding-md);
+	margin-bottom: var(--margin-md);
+	border: 1px dashed var(--border-color);
+	border-radius: var(--border-radius-md);
+}
+.nc-pc__svc {
+	min-width: 200px;
 }
 .nc-pc__head,
 .nc-pc__filters {

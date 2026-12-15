@@ -2,10 +2,12 @@ A locked norm set is required before costing.,Cần có bộ định mức đã 
 All columns,Đầy đủ
 Applied: {0},Áp dụng: {0}
 "Approved, in effect from {0}","Đã duyệt, áp dụng từ {0}"
+Back to costing run,Về lần tính giá
 Back to service,Về dịch vụ
 Calculate cost,Tính giá thành
 Calculate the cost of this service,Tính giá thành cho dịch vụ này
 "Check the inputs, then run costing","Kiểm tra đầu vào, rồi bấm Chạy tính giá"
+"Check the proposed prices, then submit for review","Kiểm tra giá đề xuất, rồi bấm Gửi duyệt"
 Columns,Cột
 Compare the cost with the prices of other hospitals,So sánh giá thành với giá của các đơn vị khác
 "Complete the content, then submit for approval","Hoàn thiện nội dung, rồi bấm Gửi duyệt"
@@ -17,9 +19,11 @@ Describe what the procedure should cover; AI uses it to prepare the draft.,Mô t
 Draft the procedure for this service,Soạn quy trình kỹ thuật cho dịch vụ này
 Essential columns,Thiết yếu
 External quality assessment tests,Số test ngoại kiểm
+Filter reference facilities,Lọc đơn vị tham chiếu
 Finance does this step.,Phòng Tài chính thực hiện bước này.
 "Hello, {0}","Xin chào, {0}"
 Hide lists and settings,Ẩn danh mục và thiết lập
+Hold Ctrl to pick several values. Nothing selected means all.,Giữ Ctrl để chọn nhiều giá trị. Không chọn gì nghĩa là lấy tất cả.
 "How often the cost occurs: per result, tube, batch, day or period","Chi phí phát sinh theo từng kết quả, ống mẫu, mẻ, ngày chạy máy hay cả kỳ"
 In effect since {0},Đang áp dụng từ {0}
 Input snapshot code: {0},Mã ảnh chụp đầu vào: {0}
@@ -48,11 +52,14 @@ Open costing runs,Mở lần tính giá
 Open norm grid,Mở lưới định mức
 Open price proposals,Mở phương án giá
 Open procedure,Mở quy trình
+Open reference prices,Mở giá tham chiếu
 Prepare a price proposal for approval,Lập phương án giá để trình duyệt
 Prepare price proposal,Lập phương án giá
 Price approved,Đã có giá duyệt
 Procedure → Norms → Cost → Approved price. Each service is counted at the next step it needs.,Quy trình → Định mức → Giá thành → Giá duyệt. Mỗi dịch vụ được đếm ở bước tiếp theo cần làm.
 "Read the procedure, add comments if needed, then use the button below.","Đọc quy trình, ghi ý kiến nếu cần, rồi bấm nút ở thanh bên dưới."
+Record the decision of the competent authority when it is issued,Ghi kết quả phê duyệt khi cấp có thẩm quyền ban hành văn bản
+Reject proposal,Từ chối
 "Review each line, then confirm professionally","Rà từng dòng, rồi bấm Xác nhận chuyên môn"
 Review now,Xem và xử lý
 "Review the reconciliation, explain the lines over the threshold, then lock the run","Xem bảng đối soát, giải trình các dòng vượt ngưỡng, rồi khóa lần tính"
@@ -63,7 +70,9 @@ Source procedure,Quy trình nguồn
 Start: {0} ({1} services),Bắt đầu: {0} ({1} dịch vụ)
 Tasks that need your review or approval will appear here.,Việc cần bạn duyệt hoặc xử lý sẽ hiện ở đây.
 The approved-price count is provisional.,Số dịch vụ đã có giá duyệt đang là số tạm.
+The costing run must be locked before a price proposal can be created.,Cần khóa lần tính giá trước khi lập phương án giá.
 The performing department does this step.,Khoa thực hiện làm bước này.
+There are no reference prices to compare with yet. Enter the prices of other hospitals to see where your cost stands.,Chưa có giá tham chiếu để so sánh. Hãy nhập giá của các đơn vị khác để biết giá thành của bệnh viện đang ở mức nào.
 This service already has a locked norm set,Dịch vụ đã có bộ định mức đã khóa
 This service has an approved price,Dịch vụ đã có giá được duyệt
 This service has been costed,Dịch vụ đã được tính giá thành
@@ -72,9 +81,12 @@ View approved prices,Xem giá đã duyệt
 View cost breakdown,Xem bảng giải trình giá thành
 Volume share,Tỷ trọng
 Waiting for Finance to lock this norm set,Chờ phòng Tài chính khóa bộ định mức
+Waiting for the departments to confirm their prices,Đang chờ các khoa xác nhận giá của khoa mình
+Waiting for the director to approve,Đang chờ Giám đốc phê duyệt
 "Waiting {0} days, since {1}","Chờ {0} ngày, từ {1}"
 Waiting: {0},Đang chờ: {0}
 Wastage rate (%),Tỷ lệ hao hụt (%)
+"When the comparison is done, prepare a price proposal for approval","Khi đã so sánh xong, lập phương án giá để trình duyệt"
 Where this service is in the chain,Dịch vụ đang ở bước nào
 Where your services are in the chain,Dịch vụ đang ở bước nào
 You are here,Bạn đang ở đây

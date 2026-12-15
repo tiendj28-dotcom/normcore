@@ -40,7 +40,12 @@ frappe.provide("normcore.ui");
 			$li.toggleClass("hidden-xl", keep.includes(text));
 		});
 		if (page.menu_btn_group) page.menu_btn_group.removeClass("hide");
-	}
+		// Nút "Thao tác" của Workflow: khi form đã có nút chính riêng thì hiện ở dạng nút thường
+		if (o.workflow === "secondary" && page.actions_btn_group) {
+			page.actions_btn_group.find("button.btn-primary").removeClass("btn-primary").addClass("btn-default");
+			page.actions_btn_group.find('button[data-variant="solid"]').attr("data-variant", "subtle"); // nút kiểu mới của Desk v16
+		}
+		}
 
 	normcore.ui.actions = function (page, opts) {
 		if (!page || !page.inner_toolbar) return;
@@ -54,6 +59,9 @@ frappe.provide("normcore.ui");
 			page.__nc_observer = new MutationObserver(run);
 			page.__nc_observer.observe(page.inner_toolbar.get(0), { childList: true });
 			if (page.menu && page.menu.get(0)) page.__nc_observer.observe(page.menu.get(0), { childList: true });
+			if (page.actions_btn_group && page.actions_btn_group.get(0)) {
+				page.__nc_observer.observe(page.actions_btn_group.get(0), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+			}
 		}
 		tidy(page);
 	};

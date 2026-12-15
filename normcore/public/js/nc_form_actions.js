@@ -88,3 +88,23 @@ frappe.ui.form.on("NC Time Study", {
 		normcore.ui.actions(frm.page, { primary: [] });
 	},
 });
+
+// ---------- Luồng 3: từ giá thành đến giá được duyệt ----------
+frappe.ui.form.on("NC Price Proposal", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		// SCR-DSK-027: một nút chính theo bước duyệt; "Từ chối" đứng cạnh; xuất và xem lui vào menu ⋯
+		normcore.ui.actions(frm.page, {
+			primary: [__("Record authority decision"), __("Approve"), __("Confirm"), __("Submit for review")],
+			keep: [__("Reject proposal")],
+			workflow: "secondary",
+		});
+		const what = {
+			"Nháp": __("Check the proposed prices, then submit for review"),
+			"Chờ khoa xác nhận": __("Waiting for the departments to confirm their prices"),
+			"Chờ phê duyệt": __("Waiting for the director to approve"),
+			"Đã duyệt nội bộ, chờ trình": __("Record the decision of the competent authority when it is issued"),
+		}[frm.doc.workflow_state];
+		if (what) normcore.ui.next(frm, { what });
+	},
+});
