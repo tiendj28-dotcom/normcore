@@ -341,3 +341,20 @@
 		justify-content: center;
 	}
 }
+
+/* Gợi ý dưới trường (help-box của Desk) trên form Normcore: màu mặc định của Desk chỉ đạt 4,17:1, dùng
+   --text-muted để đạt tương phản tối thiểu 4,5:1 (NFR-USE-004). Chỉ áp cho trang của DocType "NC ...". */
+[id^="page-NC "] .frappe-control .help-box {
+	color: var(--text-muted) !important; /* Desk đặt màu của .text-extra-muted bằng !important */
+}
+
+/* Viền focus nhìn thấy cho các phần tử tự dựng ở bản 1.2 (khối "Việc tiếp theo", khối thu gọn bộ lọc,
+   menu "Thao tác khác" của trang tùy biến) khi đi bằng bàn phím */
+.nc-next__btn:focus-visible,
+.nc-pc__more > summary:focus-visible,
+.nc-pe__menu > summary:focus-visible,
+.nc-ng__menu > summary:focus-visible,
+.nc-ts-card a:focus-visible {
+	outline: 2px solid var(--text-color);
+	outline-offset: 2px;
+}

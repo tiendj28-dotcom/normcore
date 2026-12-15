@@ -90,7 +90,9 @@ frappe.provide("normcore.ui");
 
 	// Thanh chuỗi 4 bước của dịch vụ ở đầu form, kèm khối "Việc tiếp theo" nếu có.
 	// next_for(steps) trả {what, label, run, hint} hoặc null.
-	normcore.ui.chain = function (frm, service, here, next_for) {
+	// opts.norm_rows: bộ định mức đã khóa của chính bản ghi đang mở (ví dụ một hệ thống xét nghiệm), thay cho bộ
+	// mà dịch vụ chọn theo khoa, để lối "Mở" không dẫn sang bộ định mức của hệ thống khác
+	normcore.ui.chain = function (frm, service, here, next_for, opts) {
 		if (!service || !normcore.chain || frm.is_new()) return;
 		const name = frm.doc.name;
 		frappe.call({
@@ -98,7 +100,15 @@ frappe.provide("normcore.ui");
 			args: { service },
 			callback(r) {
 				if (!r.message || frm.doc.name !== name) return;
-				const steps = normcore.chain.steps(r.message.items);
+				const items = r.message.items || [];
+				if (opts && opts.norm_rows) {
+					const norm = items.find((i) => i.key === "norm_set");
+					if (norm && norm.state !== "no_permission") {
+						norm.rows = opts.norm_rows;
+						norm.state = opts.norm_rows.length ? "ok" : "empty";
+					}
+				}
+				const steps = normcore.chain.steps(items);
 				const next = next_for ? next_for(steps) : null;
 				const $sec = section(
 					frm,

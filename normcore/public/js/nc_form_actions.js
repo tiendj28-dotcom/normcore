@@ -35,7 +35,11 @@ frappe.ui.form.on("NC Costing Run", {
 		const policy = {
 			"Nháp": { primary: [__("Run costing")] },
 			"Tính lỗi": { primary: [__("Run costing")] },
-			"Đã tính": { primary: [__("Open in price comparison")], keep: [__("Lock")] }, // đối soát là nút của khối "Việc tiếp theo"
+			// Đã tính: bảng đối soát là nút của khối "Việc tiếp theo"; đối soát vật chất (luồng 4) vẫn một lần bấm
+			"Đã tính": {
+				primary: [__("Open in price comparison")],
+				keep: [__("Lock"), __("Material and volume reconciliation")],
+			},
 			"Đã khóa": { primary: [__("Open in price comparison")] },
 		}[status] || { primary: [] };
 		normcore.ui.actions(frm.page, policy);
@@ -121,7 +125,33 @@ frappe.ui.form.on("NC Test System", {
 		});
 		if (frm.is_new()) return;
 		normcore.ui.actions(frm.page, { primary: [] });
-		normcore.ui.chain(frm, frm.doc.technical_service, null);
+		// Thanh chuỗi của dịch vụ, nhưng bước Định mức chỉ lấy bộ đã khóa của chính hệ thống này
+		const name = frm.doc.name;
+		const show = (rows) => {
+			if (frm.doc.name !== name) return;
+			normcore.ui.chain(frm, frm.doc.technical_service, null, null, rows ? { norm_rows: rows } : null);
+		};
+		if (!frappe.model.can_read("NC Norm Set")) return show(null);
+		frappe.db
+			.get_list("NC Norm Set", {
+				filters: { test_system: name, status: "Đã khóa" },
+				fields: ["name", "locked_on"],
+				order_by: "version_no desc",
+				limit: 1,
+			})
+			.then((list) =>
+				show(
+					(list || []).map((d) => ({
+						doctype: "NC Norm Set",
+						name: d.name,
+						state: "ok",
+						status: "Đã khóa",
+						indicator: "green",
+						date: d.locked_on ? String(d.locked_on).slice(0, 10) : null,
+					}))
+				)
+			)
+			.catch(() => show(null));
 	},
 });
 
