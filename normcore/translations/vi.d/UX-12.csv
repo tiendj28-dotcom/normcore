@@ -1,0 +1,65 @@
+A locked norm set is required before costing.,Cần có bộ định mức đã khóa thì mới tính giá được.
+All columns,Đầy đủ
+Applied: {0},Áp dụng: {0}
+"Approved, in effect from {0}","Đã duyệt, áp dụng từ {0}"
+Back to service,Về dịch vụ
+Calculate cost,Tính giá thành
+Calculate the cost of this service,Tính giá thành cho dịch vụ này
+Columns,Cột
+Continue the norm set in progress,Tiếp tục bộ định mức đang lập
+Continue the procedure in progress,Tiếp tục quy trình đang soạn
+Cost,Giá thành
+Create the norm set from the published procedure,Lập bộ định mức từ quy trình đã ban hành
+Draft the procedure for this service,Soạn quy trình kỹ thuật cho dịch vụ này
+Essential columns,Thiết yếu
+Finance does this step.,Phòng Tài chính thực hiện bước này.
+"Hello, {0}","Xin chào, {0}"
+Hide lists and settings,Ẩn danh mục và thiết lập
+"How often the cost occurs: per result, tube, batch, day or period","Chi phí phát sinh theo từng kết quả, ống mẫu, mẻ, ngày chạy máy hay cả kỳ"
+In effect since {0},Đang áp dụng từ {0}
+Lists and settings ({0}),Danh mục và thiết lập ({0})
+"Master data, imports and configuration","Danh mục dùng chung, nhập số liệu và cấu hình"
+More actions,Thao tác khác
+Multiply by the number of tests actually run per reported result,"Nhân với số xét nghiệm thực chạy cho mỗi kết quả trả (gồm nội kiểm, chuẩn máy, chạy lại)"
+Need a procedure,Cần soạn quy trình
+Need costing,Cần tính giá thành
+Need norms,Cần lập định mức
+Need price approval,Cần duyệt giá
+Next step,Việc tiếp theo
+No locked norm set yet,Chưa có bộ định mức đã khóa
+No published procedure yet,Chưa có quy trình ban hành
+Norms,Định mức
+Not costed yet,Chưa tính giá thành
+Open,Mở
+Open costing runs,Mở lần tính giá
+Open norm grid,Mở lưới định mức
+Open price proposals,Mở phương án giá
+Open procedure,Mở quy trình
+Prepare a price proposal for approval,Lập phương án giá để trình duyệt
+Prepare price proposal,Lập phương án giá
+Price approved,Đã có giá duyệt
+Procedure → Norms → Cost → Approved price. Each service is counted at the next step it needs.,Quy trình → Định mức → Giá thành → Giá duyệt. Mỗi dịch vụ được đếm ở bước tiếp theo cần làm.
+"Review each line, then confirm professionally","Rà từng dòng, rồi bấm Xác nhận chuyên môn"
+Review now,Xem và xử lý
+"Service chain: procedure, norms, cost, approved price","Chuỗi của dịch vụ: quy trình, định mức, giá thành, giá duyệt"
+Since today,Mới hôm nay
+Source procedure,Quy trình nguồn
+Start: {0} ({1} services),Bắt đầu: {0} ({1} dịch vụ)
+Tasks that need your review or approval will appear here.,Việc cần bạn duyệt hoặc xử lý sẽ hiện ở đây.
+The approved-price count is provisional.,Số dịch vụ đã có giá duyệt đang là số tạm.
+The performing department does this step.,Khoa thực hiện làm bước này.
+This service has an approved price,Dịch vụ đã có giá được duyệt
+This service has been costed,Dịch vụ đã được tính giá thành
+To do,Việc cần làm
+View approved prices,Xem giá đã duyệt
+View cost breakdown,Xem bảng giải trình giá thành
+Waiting for Finance to lock this norm set,Chờ phòng Tài chính khóa bộ định mức
+"Waiting {0} days, since {1}","Chờ {0} ngày, từ {1}"
+Where this service is in the chain,Dịch vụ đang ở bước nào
+Where your services are in the chain,Dịch vụ đang ở bước nào
+You are here,Bạn đang ở đây
+You have no pending tasks.,Bạn không có việc nào đang chờ.
+You have {0} tasks waiting.,Bạn có {0} việc đang chờ xử lý.
+Your step,Việc của bạn
+and {0} more,và {0} mục nữa
+{0} people,{0} người

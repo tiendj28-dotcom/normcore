@@ -1,48 +1,68 @@
 // SCR-DSK-006: form chuẩn + thẻ tình trạng chuỗi (FR-SVC-004). Dữ liệu và quyền do máy chủ quyết định.
 const CHAIN_API = "normcore.api.service.get_chain_status";
 
-function chain_html(items) {
-	const esc = frappe.utils.escape_html;
-	const cards = items
-		.map((item) => {
-			const pill = (label, indicator) =>
-				`<span class="indicator-pill ${esc(indicator || "gray")}"><span>${esc(label)}</span></span>`;
-			const head = `<div class="nc-chain-title"><b>${esc(item.label)}</b></div>`;
-			const badges = (item.badges || []).map((b) => pill(b.label, b.indicator)).join(" ");
-			const rows_html = (item.rows || [])
-				.map((row) => {
-					const dept = `<div class="text-muted">${esc(row.department_name || row.department)}</div>`;
-					if (row.state === "no_permission") return `<div class="nc-chain-row">${dept}${pill(__("No permission to view"), "gray")}</div>`;
-					if (row.state !== "ok") return `<div class="nc-chain-row">${dept}${pill(row.status, "gray")}</div>`;
-					const date = row.date ? frappe.datetime.str_to_user(row.date) : "";
-					const extra = (row.badges || []).map((b) => pill(b.label, b.indicator)).join(" ");
-					return (
-						`<div class="nc-chain-row">${dept}` +
-						`<a href="${esc(row.route)}">${esc(row.name)}</a> ` +
-						`${pill(row.status, row.indicator)} ${extra} <span class="text-muted">${esc(date)}</span></div>`
-					);
-				})
-				.join("");
-			let body = "";
-			if (item.key === "price") {
-				body = `<a href="#nc-chain-price" class="nc-chain-price-link">${esc(item.message)}</a>`;
-			} else if (item.state === "ok") {
-				body = rows_html;
-			} else {
-				// empty hoặc no_permission: nhãn của mục (ASM-047: "Chưa có trong phạm vi khoa của bạn"), rồi các dòng khoa nếu có
-				body = pill(item.message || __("None yet"), "gray") + rows_html;
-			}
-			const attrs = item.key === "price" ? ' id="nc-chain-price" tabindex="-1"' : "";
-			return `<div class="nc-chain-card"${attrs}>${head}${badges}${body}</div>`;
-		})
-		.join("");
-	const style =
-		"<style>.nc-chain{display:flex;flex-wrap:nowrap;border:1px solid var(--border-color);border-radius:var(--border-radius-md)}" +
-		".nc-chain-card{flex:1 1 0;min-width:0;padding:var(--padding-md);border-right:1px solid var(--border-color)}" +
-		".nc-chain-card:last-child{border-right:0}.nc-chain-card:focus{outline:2px solid var(--primary)}" +
-		".nc-chain-row{margin-top:var(--margin-sm)}" +
-		"@media (max-width:768px){.nc-chain{flex-direction:column}.nc-chain-card{border-right:0;border-bottom:1px solid var(--border-color)}}</style>";
-	return `${style}<div class="nc-chain">${cards}</div>`;
+// Bản 1.2 (AMD-UX12-01): thanh chuỗi 4 bước + khối "Việc tiếp theo" với đúng một nút chính theo tình trạng.
+// Hiển thị do normcore.chain (public/js/nc_chain_bar.js) đảm nhận; mọi chuỗi đi qua frappe.utils.escape_html ở đó.
+function price_summary(frm) {
+	// Giá đã duyệt lấy từ bảng approved_prices của chính bản ghi (không gọi thêm API)
+	const rows = (frm.doc.approved_prices || []).filter((r) => r.effective_date);
+	if (!rows.length) return null;
+	const today = frappe.datetime.get_today();
+	const active = rows.filter((r) => r.effective_date <= today).sort((a, b) => (a.effective_date < b.effective_date ? 1 : -1));
+	if (active.length) return __("In effect since {0}", [frappe.datetime.str_to_user(active[0].effective_date)]);
+	const first = rows.map((r) => r.effective_date).sort()[0];
+	return __("Approved, in effect from {0}", [frappe.datetime.str_to_user(first)]);
+}
+
+// Nhãn của khối trên form (chỉ đổi chữ hiển thị, không đổi DocType)
+function set_section_label(frm, fieldname, label) {
+	const sec = frm.fields_dict[fieldname];
+	const node = sec && sec.head && sec.head.contents().get(0);
+	if (node && node.nodeType === 3) node.nodeValue = label;
+}
+
+function scroll_to_prices(frm) {
+	frm.scroll_to_field("approved_prices");
+	const el = frm.fields_dict.approved_prices.$wrapper.find("#nc-chain-price").get(0);
+	if (el) el.focus();
+}
+
+// Việc tiếp theo của dịch vụ: bước đầu tiên chưa xong trong chuỗi. Trả {what, label, run, hint}.
+function next_step(frm, steps, ctx) {
+	const key = normcore.chain.next_key(steps);
+	const norm_sources = ctx.norm_sources;
+	if (key === "procedure") {
+		if (ctx.open_procedure) return { what: __("Continue the procedure in progress"), label: __("Open procedure"), run: () => frappe.set_route("procedure-editor", ctx.open_procedure) };
+		if (frappe.model.can_create("NC Clinical Procedure")) return { what: __("Draft the procedure for this service"), label: __("Draft procedure"), run: () => draft_procedure(frm) };
+		return { what: __("Draft the procedure for this service"), hint: __("The performing department does this step.") };
+	}
+	if (key === "norm_set") {
+		if (ctx.open_norm_set) return { what: __("Continue the norm set in progress"), label: __("Open norm grid"), run: () => frappe.set_route("norm-grid", ctx.open_norm_set) };
+		if (norm_sources.length) return { what: __("Create the norm set from the published procedure"), label: __("Create norm set"), run: () => nc_norm_pick_source(norm_sources) };
+		return { what: __("Create the norm set from the published procedure"), hint: __("The performing department does this step.") };
+	}
+	if (key === "cost") {
+		if (frappe.model.can_read("NC Costing Run")) return { what: __("Calculate the cost of this service"), label: __("Open costing runs"), run: () => frappe.set_route("List", "NC Costing Run") };
+		return { what: __("Calculate the cost of this service"), hint: __("Finance does this step.") };
+	}
+	if (key === "price") {
+		if (frappe.model.can_read("NC Price Proposal")) return { what: __("Prepare a price proposal for approval"), label: __("Open price proposals"), run: () => frappe.set_route("List", "NC Price Proposal") };
+		return { what: __("Prepare a price proposal for approval"), hint: __("Finance does this step.") };
+	}
+	return { what: __("This service has an approved price"), label: __("View approved prices"), run: () => scroll_to_prices(frm) };
+}
+
+function render_chain(frm, wrapper, items, ctx) {
+	const text = price_summary(frm);
+	const steps = normcore.chain.steps(items, { price_done: !!text });
+	const next = next_step(frm, steps, ctx);
+	wrapper.html(normcore.chain.next_html(next.what, next.label, next.hint) + normcore.chain.bar_html(steps, { price_text: text }));
+	if (next.run) wrapper.find(".nc-next__btn").on("click", next.run);
+	wrapper.find(".nc-chain-price-link").on("click", (e) => {
+		e.preventDefault();
+		e.stopPropagation(); // Frappe gắn handler trên body cho mọi thẻ a href="#..." và gọi set_route
+		scroll_to_prices(frm);
+	});
 }
 
 function load_chain(frm) {
@@ -52,30 +72,43 @@ function load_chain(frm) {
 		return;
 	}
 	frm.set_df_property("chain_section", "hidden", 0);
+	set_section_label(frm, "chain_section", __("Where this service is in the chain"));
 	const service = frm.doc.name;
-	wrapper.html(`<div class="text-muted">${__("Loading chain status…")}</div>`);
+	wrapper.html(`<div class="text-muted" role="status">${__("Loading chain status…")}</div>`);
+	const fail = () => {
+		if (frm.doc.name !== service) return;
+		wrapper.html(
+			`<div class="text-muted" role="alert">${__("Could not load chain status.")} ` +
+				`<button class="btn btn-xs btn-default nc-chain-retry">${__("Retry")}</button></div>`
+		);
+		wrapper.find(".nc-chain-retry").on("click", () => load_chain(frm));
+	};
 	frappe.call({
 		method: CHAIN_API,
 		args: { service },
 		callback(r) {
 			if (frm.doc.name !== service || !r.message || r.message.service !== frm.doc.name) return;
-			wrapper.html(chain_html(r.message.items));
-			wrapper.find(".nc-chain-price-link").on("click", (e) => {
-				e.preventDefault();
-				e.stopPropagation(); // Frappe gắn handler trên body cho mọi thẻ a href="#..." và gọi set_route
-				const el = wrapper.find("#nc-chain-price").get(0);
-				el.scrollIntoView({ block: "nearest" });
-				el.focus();
+			// Việc đang làm dở (bản đang soạn) và nguồn để khởi tạo bộ định mức. Máy chủ áp quyền và phạm vi khoa;
+			// truy vấn nào lỗi hoặc không có quyền thì coi như không có.
+			const quiet = (p) => Promise.resolve(p).catch(() => null);
+			const open_list = (doctype, filters) =>
+				frappe.model.can_read(doctype)
+					? quiet(frappe.db.get_list(doctype, { filters, fields: ["name"], order_by: "modified desc", limit: 1 }))
+					: Promise.resolve(null);
+			Promise.all([
+				quiet(frappe.xcall("normcore.api.norm_sources.service_norm_sources", { service })),
+				open_list("NC Norm Set", { technical_service: service, status: ["in", ["Nháp", "Đã xác nhận chuyên môn"]] }),
+				open_list("NC Clinical Procedure", { technical_service: service, workflow_state: ["not in", ["Đã ban hành", "Đã thay thế", "Đã thu hồi"]] }),
+			]).then(([sources, norm_sets, procedures]) => {
+				if (frm.doc.name !== service) return;
+				render_chain(frm, wrapper, r.message.items, {
+					norm_sources: sources || [],
+					open_norm_set: norm_sets && norm_sets.length ? norm_sets[0].name : null,
+					open_procedure: procedures && procedures.length ? procedures[0].name : null,
+				});
 			});
 		},
-		error() {
-			if (frm.doc.name !== service) return;
-			wrapper.html(
-				`<div class="text-muted">${__("Could not load chain status.")} ` +
-					`<button class="btn btn-xs btn-default nc-chain-retry">${__("Retry")}</button></div>`
-			);
-			wrapper.find(".nc-chain-retry").on("click", () => load_chain(frm));
-		},
+		error: fail,
 	});
 }
 
@@ -145,36 +178,38 @@ function load_systems(frm) {
 // FEAT-024: SCR-DSK-006 nút "Soạn quy trình" (UC-004). AI tắt → tạo bản nháp trống (1a), không có chữ AI.
 function add_draft_button(frm) {
 	if (frm.is_new() || !frappe.model.can_create("NC Clinical Procedure")) return;
-	frm.add_custom_button(__("Draft procedure"), () => {
-		if (normcore.ai.enabled()) {
-			normcore.procedure.open_ai_draft_dialog({
-				technical_service: frm.doc.name,
-				service_name: frm.doc.service_name,
-			});
-			return;
-		}
-		frappe.prompt(
-			[{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1 }],
-			(values) =>
-				frappe.call({
-					method: "normcore.api.procedure.create_procedure",
-					args: { technical_service: frm.doc.name, department: values.department },
-					callback(r) {
-						frappe.set_route("procedure-editor", { name: r.message.name });
-					},
-					error() {
-						const existing = frappe.last_response && frappe.last_response.existing_procedure;
-						if (existing) {
-							frm.add_custom_button(__("Open existing procedure"), () =>
-								frappe.set_route("procedure-editor", { name: existing })
-							);
-						}
-					},
-				}),
-			__("Draft procedure"),
-			__("Create")
-		);
-	});
+	frm.page.add_menu_item(__("Draft procedure"), () => draft_procedure(frm));
+}
+
+function draft_procedure(frm) {
+	if (normcore.ai.enabled()) {
+		normcore.procedure.open_ai_draft_dialog({
+			technical_service: frm.doc.name,
+			service_name: frm.doc.service_name,
+		});
+		return;
+	}
+	frappe.prompt(
+		[{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1 }],
+		(values) =>
+			frappe.call({
+				method: "normcore.api.procedure.create_procedure",
+				args: { technical_service: frm.doc.name, department: values.department },
+				callback(r) {
+					frappe.set_route("procedure-editor", { name: r.message.name });
+				},
+				error() {
+					const existing = frappe.last_response && frappe.last_response.existing_procedure;
+					if (existing) {
+						frm.page.add_menu_item(__("Open existing procedure"), () =>
+							frappe.set_route("procedure-editor", { name: existing })
+						);
+					}
+				},
+			}),
+		__("Draft procedure"),
+		__("Create")
+	);
 }
 
 // FEAT-030: section "Giá đã duyệt" chỉ đọc, ngày áp dụng giảm dần, không thêm/xóa dòng
@@ -185,7 +220,21 @@ function show_approved_prices(frm) {
 	grid.cannot_delete_rows = true;
 	frm.set_df_property("prices_section", "collapsible", 1);
 	grid.refresh();
+	if (!frm.fields_dict.approved_prices.$wrapper.find("#nc-chain-price").length) frm.fields_dict.approved_prices.$wrapper.prepend('<div id="nc-chain-price" tabindex="-1"></div>');
 	if (!(frm.doc.approved_prices || []).length) frm.fields_dict.approved_prices.$wrapper.append(`<div class="text-muted nc-no-price">${__("No approved price yet")}</div>`);
+}
+
+// Bản 1.2 (nguyên tắc 4: ẩn bớt chứ không bỏ): khối ít dùng thu gọn, mặc định đóng khi chưa có dữ liệu.
+function collapse_rare_sections(frm) {
+	[
+		["codes_section", (frm.doc.external_codes || []).length],
+		["panel_section", frm.doc.is_panel],
+	].forEach(([section, has_data]) => {
+		if (!frm.fields_dict[section]) return;
+		frm.set_df_property(section, "collapsible", 1);
+		const sec = frm.fields_dict[section];
+		if (sec.collapse) sec.collapse(!has_data);
+	});
 }
 
 // NORM-89: vai trò không có quyền tạo không được thấy form trống qua URL /new (máy chủ vẫn chặn khi lưu).
@@ -200,6 +249,7 @@ frappe.ui.form.on("NC Technical Service", {
 	refresh(frm) {
 		if (block_new_without_create(frm)) return;
 		show_approved_prices(frm);
+		collapse_rare_sections(frm);
 		load_chain(frm);
 		load_systems(frm);
 		add_draft_button(frm);

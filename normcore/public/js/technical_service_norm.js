@@ -10,11 +10,8 @@ frappe.ui.form.on("NC Technical Service", {
 			callback(r) {
 				const sources = r.message || [];
 				if (!sources.length) return;
-				frm.add_custom_button(
-					__("Create norm set"),
-					() => nc_norm_pick_source(sources),
-					__("Norm sets")
-				);
+				// Bản 1.2: hành động phụ nằm trong menu; nút chính ở khối "Việc tiếp theo" của form khi đúng bước
+				frm.page.add_menu_item(__("Create norm set"), () => nc_norm_pick_source(sources));
 			},
 		});
 	},

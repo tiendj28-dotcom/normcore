@@ -56,8 +56,8 @@ fixtures = [
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/normcore/css/normcore.css"
 # app_include_js = "/assets/normcore/js/normcore.js"
+app_include_css = ["/assets/normcore/css/normcore.css"]  # Bản 1.2 (AMD-UX12-01): phông Be Vietnam Pro, thanh chuỗi 4 bước
 app_include_js = [
 	"/assets/normcore/js/normcore_ai.js",  # FEAT-023: normcore.ai.enabled()
 	"/assets/normcore/js/nc_chain_dots.js",  # FEAT-002: thẻ tình trạng chuỗi (SCR-DSK-005)
