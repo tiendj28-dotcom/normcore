@@ -4,17 +4,14 @@
 		<div v-show="!compare">
 		<div class="nc-pe__bar">
 			<label class="sr-only" for="nc-pe-select">{{ __("Select a procedure") }}</label>
-			<select id="nc-pe-select" v-model="selected" class="form-control nc-pe__select" @change="load(selected)">
+			<select v-show="!doc || showPicker" id="nc-pe-select" v-model="selected" class="form-control nc-pe__select" @change="load(selected)">
 				<option value="">{{ __("Select a procedure") }}</option>
 				<option v-for="p in procedures" :key="p.name" :value="p.name">
 					{{ p.name }} ({{ p.workflow_state }})
 				</option>
 			</select>
-			<button v-if="canCreate" class="btn btn-default btn-sm" type="button" @click="openForm('create')">
+			<button v-if="canCreate && !doc" class="btn btn-default btn-sm" type="button" @click="openForm('create')">
 				{{ __("Create procedure") }}
-			</button>
-			<button v-if="doc && canCreate" class="btn btn-default btn-sm" type="button" @click="openForm('copy')">
-				{{ __("Copy from this procedure") }}
 			</button>
 			<button v-if="doc && doc.can_edit" class="btn btn-default btn-sm nc-pe__check" type="button" :disabled="checking" :aria-busy="checking ? 'true' : 'false'" @click="runConsistency">
 				{{ checking ? __("Checking…") : __("Check consistency") }}
@@ -40,9 +37,10 @@
 
 		<template v-if="doc">
 			<div class="nc-pe__title">
-				<strong>{{ doc.name }}</strong>
 				<span class="indicator-pill" :class="stateColor(doc.workflow_state)">{{ __(doc.workflow_state) }}</span>
 				<span v-if="doc.needs_review" class="indicator-pill orange">{{ __("Needs review") }}</span>
+				<span>{{ __("Version") }} {{ doc.version_no }}</span>
+				<span class="text-muted nc-pe__code">{{ doc.name }}</span>
 			</div>
 			<div v-if="pendingAi" class="nc-pe__notice nc-pe__ai-notice" role="note">
 				{{ __("{0} AI suggestion(s) not yet handled. Accept or remove them before submitting.", [pendingAi]) }}
@@ -57,11 +55,19 @@
 			<div v-if="review" class="nc-pe__reviewbar" role="toolbar" :aria-label="__('Review actions')">
 				<button v-for="a in primaryActions" :key="a" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="openAction(a)">{{ __(a) }}</button>
 				<button v-if="review.actions.includes(reject)" type="button" class="btn btn-default btn-sm" :disabled="busy" @click="openAction(reject)">{{ __(reject) }}</button>
-				<button v-if="canRevise" type="button" class="btn btn-default btn-sm" :disabled="busy" @click="revise">{{ __("Revise") }}</button>
-				<button v-if="doc.version_no > 1 || doc.previous_version" type="button" class="btn btn-default btn-sm" @click="openCompare">{{ __("Compare versions") }}</button>
-				<button v-if="review.actions.includes(withdrawAction)" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="withdraw">{{ __("Withdraw") }}</button>
-				<button type="button" class="btn btn-default btn-sm" @click="download('download_pdf')">{{ __("Print PDF") }}</button>
-				<button type="button" class="btn btn-default btn-sm" @click="download('download_docx')">{{ __("Download DOCX") }}</button>
+				<details ref="menu" class="nc-pe__menu">
+					<summary class="btn btn-default btn-sm">{{ __("More actions") }}</summary>
+					<div class="nc-pe__menu-list" @click="closeMenu">
+						<button v-if="canRevise" type="button" class="nc-pe__menu-item" :disabled="busy" @click="revise">{{ __("Revise") }}</button>
+						<button v-if="doc.version_no > 1 || doc.previous_version" type="button" class="nc-pe__menu-item" @click="openCompare">{{ __("Compare versions") }}</button>
+						<button type="button" class="nc-pe__menu-item" @click="download('download_pdf')">{{ __("Print PDF") }}</button>
+						<button type="button" class="nc-pe__menu-item" @click="download('download_docx')">{{ __("Download DOCX") }}</button>
+						<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="openForm('copy')">{{ __("Copy from this procedure") }}</button>
+						<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="openForm('create')">{{ __("Create procedure") }}</button>
+						<button type="button" class="nc-pe__menu-item" @click="showPicker = !showPicker">{{ __("Open another procedure") }}</button>
+						<button v-if="review.actions.includes(withdrawAction)" type="button" class="nc-pe__menu-item nc-pe__menu-item--danger" :disabled="busy" @click="withdraw">{{ __("Withdraw") }}</button>
+					</div>
+				</details>
 				<span v-if="review.open_comments" class="nc-pe__open" :aria-label="review.open_comments + ' ' + __('open comments')">{{ __("Open comments") }}: {{ review.open_comments }}</span>
 			</div>
 			<div v-if="reviewError" class="nc-pe__error" role="alert">{{ reviewError }}</div>
@@ -94,13 +100,15 @@
 
 						<template v-if="s.key !== 'steps'">
 							<textarea
+								v-if="doc.can_edit"
 								v-model="drafts[s.key]"
 								class="form-control"
 								rows="3"
-								:readonly="!doc.can_edit"
 								:aria-label="__(s.label)"
 								@focus="select('section', s.label)"
 							></textarea>
+							<div v-else-if="plainText(drafts[s.key])" class="nc-pe__read">{{ plainText(drafts[s.key]) }}</div>
+							<div v-else class="text-muted">{{ __("No content yet") }}</div>
 							<button v-if="doc.can_edit" type="button" class="btn btn-default btn-xs nc-pe__save" :disabled="busy" @click="saveSection(s.key)">
 								{{ __("Save section") }}
 							</button>
@@ -343,6 +351,7 @@ const RULE_GROUPS = [
 export default {
 	name: "ProcedureEditor",
 	props: { initialName: { type: String, default: "" } },
+	emits: ["loaded"],
 	data() {
 		return {
 			procedures: [],
@@ -376,7 +385,8 @@ export default {
 			consistency: null,
 			consistencyStale: false,
 			checking: false,
-		};
+			showPicker: false,
+			};
 	},
 	computed: {
 		ruleGroups() {
@@ -447,6 +457,22 @@ export default {
 		if (this.selected) this.load(this.selected);
 	},
 	methods: {
+		// Bản 1.2: nội dung phần có thể được lưu kèm thẻ HTML; ở chế độ chỉ đọc hiện chữ thường, giữ xuống dòng
+		plainText(v) {
+			return String(v || "")
+				.replace(/<\s*br\s*\/?>/gi, "\n")
+				.replace(/<\/(p|div|li|h[1-6])\s*>/gi, "\n")
+				.replace(/<[^>]*>/g, "")
+				.replace(/&nbsp;/g, " ")
+				.replace(/&amp;/g, "&")
+				.replace(/&lt;/g, "<")
+				.replace(/&gt;/g, ">")
+				.replace(/\n{3,}/g, "\n\n")
+				.trim();
+		},
+		closeMenu() {
+			if (this.$refs.menu) this.$refs.menu.open = false;
+		},
 		loadLegalDocuments() {
 			return this.call("list_legal_documents").then((r) => (this.legalDocuments = r || [])).catch(() => (this.legalDocuments = []));
 		},
@@ -563,7 +589,11 @@ export default {
 					this.drafts = Object.fromEntries(doc.sections.filter((s) => s.key !== "steps").map((s) => [s.key, s.value || ""]));
 					this.citations = this.selection.key ? this.citations : [];
 					return Promise.all([this.loadReview(), this.selection.key ? this.loadCitations() : null]);
-				})
+					})
+					.then(() => {
+						this.showPicker = false;
+						if (this.doc) this.$emit("loaded", { doc: this.doc, review: this.review, primary: this.primaryActions });
+					})
 				.catch(() => {})
 				.finally(() => (this.loading = false));
 		},
@@ -1021,6 +1051,65 @@ export default {
 }
 .nc-pe__rel {
 	font-weight: 600;
+	margin-left: var(--margin-sm);
+}
+.nc-pe__code {
+	font-size: var(--text-sm);
+}
+.nc-pe__read {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	padding: var(--padding-sm) 0;
+}
+.nc-pe__form--comment {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+}
+.nc-pe__form--comment .btn {
+	align-self: flex-start;
+}
+.nc-pe__menu {
+	position: relative;
+	display: inline-block;
+}
+.nc-pe__menu > summary {
+	list-style: none;
+	cursor: pointer;
+}
+.nc-pe__menu > summary::-webkit-details-marker {
+	display: none;
+}
+.nc-pe__menu-list {
+	position: absolute;
+	left: 0;
+	z-index: 5;
+	min-width: 240px;
+	margin-top: var(--margin-xs);
+	padding: var(--padding-xs);
+	background: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-md, none);
+	display: flex;
+	flex-direction: column;
+}
+.nc-pe__menu-item {
+	display: block;
+	width: 100%;
+	padding: var(--padding-sm);
+	border: 0;
+	border-radius: var(--border-radius-sm, var(--border-radius));
+	background: none;
+	color: var(--text-color);
+	text-align: left;
+}
+.nc-pe__menu-item:hover,
+.nc-pe__menu-item:focus-visible {
+	background: var(--subtle-fg, var(--bg-light-gray));
+}
+.nc-pe__menu-item--danger {
+	color: var(--red-600, var(--text-color));
 }
 .nc-pe__card--ai,
 .nc-pe__row--ai {

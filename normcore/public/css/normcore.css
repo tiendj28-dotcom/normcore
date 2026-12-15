@@ -248,6 +248,21 @@
 .nc-next__what {
 	font-weight: var(--weight-semibold, 600);
 }
+/* Trang tùy biến: lề cho nội dung (trước đây chữ sát mép trang) */
+#page-review-queue .layout-main-section,
+#page-price-compare .layout-main-section,
+#page-import-excel .layout-main-section,
+#page-sensitivity .layout-main-section {
+	padding: var(--padding-lg);
+}
+/* Nút phụ lui vào menu ⋯ (normcore.ui.actions) */
+.nc-to-menu {
+	display: none !important;
+}
+.nc-form-frame .nc-chainbar,
+.nc-form-frame .nc-next {
+	margin-bottom: var(--margin-sm);
+}
 .nc-hint {
 	font-size: var(--text-sm);
 	color: var(--text-muted);

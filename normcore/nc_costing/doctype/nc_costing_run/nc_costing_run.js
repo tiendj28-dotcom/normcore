@@ -53,7 +53,7 @@ function render_systems(rows) {
 	return (
 		`<details open class="mt-3"><summary><b>${__("Results by test system")}</b></summary>` +
 		`<div class="table-responsive"><table class="table table-bordered"><thead><tr>` +
-		`<th>${__("Test system")}</th><th>${__("Norm set")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Share")}</th>` +
+		`<th>${__("Test system")}</th><th>${__("Norm set")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Volume share")}</th>` +
 		`<th class="text-right">${__("k factor")}</th><th class="text-right">${__("Direct cost per result")}</th><th>${__("Warning")}</th></tr></thead><tbody>${body}</tbody></table></div></details>`
 	);
 }

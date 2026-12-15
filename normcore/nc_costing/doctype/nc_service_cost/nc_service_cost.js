@@ -65,7 +65,7 @@ function render_systems(p) {
 		`<tr><td colspan="6" class="text-right">${bold ? "<b>" : ""}${label}${bold ? "</b>" : ""}</td><td class="text-right">${bold ? "<b>" : ""}${money(value)}${bold ? "</b>" : ""}</td><td></td></tr>`;
 	return (
 		`<div class="mt-3"><b>${__("Direct cost by test system")}</b></div><div class="table-responsive"><table class="table table-bordered"><thead><tr>` +
-		`<th>${__("Test system")}</th><th>${__("Equipment")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Share")}</th>` +
+		`<th>${__("Test system")}</th><th>${__("Equipment")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Volume share")}</th>` +
 		`<th>${__("Share source")}</th><th class="text-right">${__("k factor")}</th><th class="text-right">${__("Cost per result")}</th><th>${__("Warning")}</th></tr></thead><tbody>${rows}` +
 		foot(__("Weighted average"), p.weighted_direct) +
 		foot(__("External quality assessment per result"), p.eqa_cost) +

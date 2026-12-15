@@ -180,7 +180,7 @@
 								<span v-for="(r, i) in positive" :key="r.field" class="nc-pc__seg" :style="{ width: r.share_pct + '%', background: palette(i) }" :title="r.label + ' ' + pct(r.share_pct, false)"></span>
 							</div>
 							<table class="table table-bordered nc-pc__table">
-								<thead><tr><th scope="col">{{ __("Group") }}</th><th scope="col">{{ __("Component") }}</th><th scope="col" class="text-right">{{ __("Value") }}</th><th scope="col" class="text-right">{{ __("Share") }}</th></tr></thead>
+								<thead><tr><th scope="col">{{ __("Group") }}</th><th scope="col">{{ __("Component") }}</th><th scope="col" class="text-right">{{ __("Value") }}</th><th scope="col" class="text-right">{{ __("Volume share") }}</th></tr></thead>
 								<tbody>
 									<tr v-for="r in detail.breakdown.rows" :key="r.field">
 										<td>{{ r.group }}</td><td>{{ r.label }}</td><td class="text-right">{{ money(r.value) }}</td><td class="text-right">{{ pct(r.share_pct, false) }}</td>
