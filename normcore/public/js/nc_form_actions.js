@@ -108,3 +108,29 @@ frappe.ui.form.on("NC Price Proposal", {
 		if (what) normcore.ui.next(frm, { what });
 	},
 });
+
+// ---------- Luồng 4: từ hệ thống xét nghiệm đến giá một kết quả ----------
+frappe.ui.form.on("NC Test System", {
+	refresh(frm) {
+		// SCR-DSK-032: gợi ý dưới các trường tỷ lệ; ngừng dùng, kế hoạch chất lượng nằm trong menu ⋯
+		normcore.ui.hints(frm, {
+			volume_share_pct: __("Share of this service's results that run on this system. The systems of one service in one department add up to 100%."),
+			est_rerun_rate: __("Used only when there is no actual rerun count. Keep the default if unsure."),
+			est_wastage_rate: __("Used only when there is no actual wastage figure. Keep the default if unsure."),
+			machine_minutes_per_case: __("Minutes the analyzer is busy for one case. Leave 0 if the equipment cost is split by number of results."),
+		});
+		if (frm.is_new()) return;
+		normcore.ui.actions(frm.page, { primary: [] });
+		normcore.ui.chain(frm, frm.doc.technical_service, null);
+	},
+});
+
+frappe.ui.form.on("NC QC Plan", {
+	refresh(frm) {
+		// SCR-DSK-033
+		normcore.ui.hints(frm, {
+			run_days_per_year: __("Days per year the system runs. Used when the volume data has no actual run days."),
+		});
+		if (!frm.is_new()) normcore.ui.actions(frm.page, { primary: [] });
+	},
+});
