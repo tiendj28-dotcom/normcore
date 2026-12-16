@@ -521,7 +521,7 @@ Updated {0} lines.,Đã cập nhật {0} dòng.
 "Updated {0} records, sent {1} notifications","Đã cập nhật {0} hồ sơ, gửi {1} thông báo"
 "Upload an Excel file by the template (Account code, Account name, Cost center code, Amount) then click Save.","Tải tệp Excel theo mẫu (Mã tài khoản, Tên tài khoản, Mã trung tâm chi phí, Số tiền) rồi bấm Lưu."
 Upload file,Tải tệp lên
-Used when volumes have no actual internal QC or calibration test counts (FR-QC-006),"Dùng khi sản lượng không có số test nội kiểm, chuẩn máy thực tế (FR-QC-006)"
+Used when volumes have no actual internal QC or calibration test counts (FR-QC-006),"Dùng khi sản lượng không có số test nội kiểm, chuẩn máy thực tế"
 User,Người dùng
 User assigned to department.,Đã gán người dùng vào khoa.
 Utilities,"Điện, nước, nhiên liệu"

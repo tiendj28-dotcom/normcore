@@ -19,8 +19,11 @@ function render_status(frm) {
 			const colors = { ok: "green", estimated: "orange", warning: "orange" };
 			const cards = r.message.items
 				.map((i) => {
+					// Bản 1.2: nhãn chỉ 1 đến 2 từ; câu giải thích nằm dưới ở dạng chữ thường
+					const short = { ok: __("In place"), estimated: __("Estimated"), warning: __("Needs attention") }[i.state] || __("Not yet");
 					const pill =
-						`<span class="indicator-pill ${colors[i.state] || "gray"}"><span>${esc(i.message)}</span></span>`;
+						`<span class="indicator-pill ${colors[i.state] || "gray"}"><span>${esc(short)}</span></span>` +
+						(i.message && i.message !== short ? `<div class="nc-ts-note">${esc(i.message)}</div>` : "");
 					// FEAT-035: mục sản lượng dẫn tới danh sách NC Test System Volume của hệ thống này
 					// FEAT-032: mục kế hoạch chất lượng dẫn tới kế hoạch của hệ thống
 					let body = pill;
@@ -38,6 +41,7 @@ function render_status(frm) {
 				".nc-ts-card:last-child{border-right:0}" +
 				// NORM-38: tiêu đề và nội dung không chồng nhau khi chữ dài ở 1366×768
 				".nc-ts-card>b{display:block;margin-bottom:var(--margin-sm)}" +
+				".nc-ts-note{margin-top:var(--margin-xs);font-size:var(--text-sm);color:var(--text-muted)}.nc-ts-card a{color:inherit;text-decoration:none}" +
 				".nc-ts-card .indicator-pill{display:inline-block;max-width:100%;height:auto;white-space:normal;line-height:1.4;overflow-wrap:anywhere}" +
 				"@media (max-width:768px){.nc-ts{flex-direction:column}.nc-ts-card{border-right:0;border-bottom:1px solid var(--border-color)}}</style>";
 			wrapper.html(`${style}<div class="nc-ts">${cards}</div>`);

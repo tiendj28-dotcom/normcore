@@ -41,11 +41,11 @@ function render_systems(rows) {
 	cls.forEach((x) => {
 		body += `<tr class="active"><td colspan="7"><b>${esc(x.service)} — ${esc(x.service_name || "")} · ${esc(x.department_name || x.department)}</b> ${__("Weighted average + external quality assessment = direct cost of the service")}: ${money(x.eqa_cost)}</td></tr>`;
 		x.test_systems.forEach((t) => {
-			const est = t.k_estimated ? ` <span class="indicator-pill orange">${__("Estimated from plan")}</span>` : "";
+			const est = t.k_estimated ? `<div><span class="indicator-pill orange">${__("Estimated from plan")}</span></div>` : "";
 			const low = t.low_volume_warning ? `<span class="indicator-pill yellow">${__("Low volume")}</span>` : "";
 			body +=
 				`<tr data-name="${esc(x.name)}" tabindex="0" style="cursor:pointer"><td>${esc(t.test_system)}</td>` +
-				`<td><a href="/app/nc-norm-set/${encodeURIComponent(t.norm_set || "")}">${esc(t.norm_set || "")}</a></td>` +
+				`<td>${t.norm_set ? `<a href="/app/norm-grid/${encodeURIComponent(t.norm_set)}" title="${esc(t.norm_set)}">${__("Open norm grid")}</a>` : ""}</td>` +
 				`<td class="text-right">${num(t.patient_results)}</td><td class="text-right">${num(t.share_pct, 2)}%</td>` +
 				`<td class="text-right">${num(t.k_factor, 6)}${est}</td><td class="text-right">${money(t.direct_cost)}</td><td>${low}</td></tr>`;
 		});
@@ -53,7 +53,7 @@ function render_systems(rows) {
 	return (
 		`<details open class="mt-3"><summary><b>${__("Results by test system")}</b></summary>` +
 		`<div class="table-responsive"><table class="table table-bordered"><thead><tr>` +
-		`<th>${__("Test system")}</th><th>${__("Norm set")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Share")}</th>` +
+		`<th>${__("Test system")}</th><th>${__("Norm set")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Volume share")}</th>` +
 		`<th class="text-right">${__("k factor")}</th><th class="text-right">${__("Direct cost per result")}</th><th>${__("Warning")}</th></tr></thead><tbody>${body}</tbody></table></div></details>`
 	);
 }
@@ -151,8 +151,9 @@ function render_status_banner(frm) {
 		frm.dashboard.set_headline_alert(__("To change the inputs, duplicate the costing run."), "blue");
 	} else if (frm.doc.status === "Đã khóa") {
 		const h = frm.doc.snapshot_hash;
+		// Bản 1.2: mã ảnh chụp đầu vào không nằm trong câu thông báo; khối "Việc tiếp theo" hiện mã ở dòng phụ
 		const msg = h
-			? __("Locked · snapshot {0}. It cannot be recalculated or edited; duplicate it to create a new costing run.", [h.slice(0, 12)])
+			? __("Locked. It cannot be recalculated or edited; duplicate it to create a new costing run.")
 			: __("Locked (no input snapshot). It cannot be recalculated or edited; duplicate it to create a new costing run.");
 		frm.dashboard.set_headline_alert(msg, "green");
 	}
@@ -369,10 +370,11 @@ function render_results(frm) {
 					const tag = x.is_paraclinical ? ` <span class="indicator-pill blue">${__("Paraclinical")}</span>` : "";
 					return (
 						`<tr data-name="${esc(x.name)}" tabindex="0" style="cursor:pointer">` +
-						`<td>${esc(x.service)}</td><td>${esc(x.service_name)}${tag}</td><td>${esc(x.department_name || x.department)}</td>` +
-						`<td><span class="indicator-pill ${RESULT_COLOR[x.calc_status] || "gray"}">${esc(x.calc_status)}</span>` +
-						`${x.has_volume_warning ? ` <span class="indicator-pill yellow">${__("Volume 0")}</span>` : ""}</td>` +
-						`<td title="${esc(msg)}">${esc(msg.length > 80 ? msg.slice(0, 80) + "…" : msg)}</td>` +
+						`<td class="nc-run__svc"><div>${esc(x.service_name || x.service)}</div><div class="text-muted small">${esc(x.service)}${tag}</div></td>` +
+						`<td>${esc(x.department_name || x.department)}</td>` +
+						`<td class="nc-run__result"><span class="indicator-pill ${RESULT_COLOR[x.calc_status] || "gray"}">${esc(x.calc_status)}</span>` +
+						`${x.has_volume_warning ? ` <span class="indicator-pill yellow">${__("Volume 0")}</span>` : ""}` +
+						`${msg ? `<div class="text-muted small" title="${esc(msg)}">${esc(msg.length > 80 ? msg.slice(0, 80) + "…" : msg)}</div>` : ""}</td>` +
 						`<td class="text-right">${money(x.full_cost)}</td><td class="text-right">${money(x.calculated_price)}</td>` +
 						`<td class="text-right"><b>${money(x.rounded_price)}</b></td></tr>`
 					);
@@ -382,8 +384,8 @@ function render_results(frm) {
 				render_run_warnings(section, data) +
 				render_physical_banner(section, data) +
 				`<div>${__("{0} services", [rows.length])} · ${counts}${blocked_pill}</div>${warn}` +
-					`<div class="table-responsive"><table class="table table-bordered"><thead><tr>` +
-					`<th>${__("Service code")}</th><th>${__("Service")}</th><th>${__("Department")}</th><th>${__("Result")}</th><th>${__("Message")}</th>` +
+					`<div class="table-responsive"><table class="table table-bordered nc-run__table"><thead><tr>` +
+					`<th>${__("Service")}</th><th>${__("Department")}</th><th>${__("Result")}</th>` +
 					`<th class="text-right">${__("Full cost")}</th><th class="text-right">${__("Calculated price")}</th><th class="text-right">${__("Rounded price")}</th>` +
 					`</tr></thead><tbody>${body}</tbody></table></div>` +
 					render_systems(rows)
