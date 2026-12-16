@@ -38,6 +38,9 @@ normcore.ImportExcel = class ImportExcel {
 		this.btn_write = this.page.add_inner_button(__("Confirm import"), () => this.run("ghi"));
 		this.page.main.html(
 			`<div class="nc-import-set" style="margin: var(--margin-md) 0"></div>
+			<div class="nc-import-steps text-muted" style="margin: var(--margin-md) 0">${frappe.utils.escape_html(
+				__("Steps: download the template, fill it in, upload the file, check it, then confirm the import. Nothing is saved until you confirm.")
+			)}</div>
 			<div class="nc-import-file text-muted" style="margin: var(--margin-md) 0"></div>
 			<div class="nc-import-result"></div>`
 		);
@@ -100,6 +103,11 @@ normcore.ImportExcel = class ImportExcel {
 		const has_file = !!this.file_url;
 		this.btn_check.prop("disabled", !has_file);
 		this.btn_write.prop("disabled", !(has_file && this.checked));
+		// Bản 1.2: nút chính là bước kế tiếp (tải tệp lên, kiểm tra, xác nhận ghi)
+		const next = !has_file ? this.btn_upload : this.checked ? this.btn_write : this.btn_check;
+		[this.btn_upload, this.btn_check, this.btn_write].forEach((b) => {
+			if (b && b.toggleClass) b.toggleClass("btn-primary", b === next).toggleClass("btn-default", b !== next);
+		});
 	}
 
 	download() {

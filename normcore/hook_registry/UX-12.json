@@ -1,0 +1,7 @@
+{
+ "app_include_js": [
+  "/assets/normcore/js/nc_chain_bar.js",
+  "/assets/normcore/js/nc_ui.js",
+  "/assets/normcore/js/nc_form_actions.js"
+ ]
+}

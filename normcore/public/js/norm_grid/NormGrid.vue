@@ -13,28 +13,32 @@
 		<template v-if="data">
 			<header class="nc-ng__head">
 				<div class="nc-ng__title">
-					<strong>{{ data.doc.technical_service_name || data.doc.technical_service }}</strong>
-					<span class="text-muted">{{ data.doc.department }}</span>
-					<span v-if="data.doc.test_system" class="indicator-pill blue"><a :href="'/app/nc-test-system/' + encodeURIComponent(data.doc.test_system)">{{ __("System") }} {{ data.doc.test_system_label }}</a></span>
-					<span v-else-if="isCls" class="indicator-pill orange">{{ __("No test system linked") }}</span>
-					<a v-if="data.doc.copied_from" href="#" @click.prevent="open(data.doc.copied_from)">{{ __("Copied from") }} {{ data.doc.copied_from }}</a>
-					<a v-if="data.doc.norm_template" :href="'/app/nc-norm-template/' + encodeURIComponent(data.doc.norm_template)">{{ __("Template") }}: {{ data.doc.norm_template }}</a>
-					<span>{{ __("Version") }} {{ data.doc.version_no }}</span>
-					<a :href="'/app/nc-clinical-procedure/' + encodeURIComponent(data.doc.procedure)">{{ data.doc.procedure }}</a>
-					<a v-if="data.doc.previous_version" href="#" @click.prevent="open(data.doc.previous_version)">{{ __("Previous version") }}: {{ data.doc.previous_version }}</a>
 					<span ref="state" tabindex="-1" class="indicator-pill" :class="stateColor(data.doc.status)">{{ __(data.doc.status) }}</span>
 					<span v-if="data.doc.needs_update" class="indicator-pill yellow">{{ __("Needs update") }}</span>
+					<span>{{ __("Version") }} {{ data.doc.version_no }}</span>
+					<span class="text-muted">{{ data.doc.department }}</span>
+					<a v-if="data.doc.test_system" :href="'/app/nc-test-system/' + encodeURIComponent(data.doc.test_system)">{{ __("System") }} {{ data.doc.test_system_label }}</a>
+					<span v-else-if="isCls" class="indicator-pill orange">{{ __("No test system linked") }}</span>
+					<a :href="'/app/nc-clinical-procedure/' + encodeURIComponent(data.doc.procedure)" :title="data.doc.procedure">{{ __("Source procedure") }}</a>
 					<a v-if="data.doc.newer_procedure" :href="'/app/nc-clinical-procedure/' + encodeURIComponent(data.doc.newer_procedure)">{{ __("New procedure: {0}", [data.doc.newer_procedure]) }}</a>
 					<span v-if="data.doc.needs_update && data.doc.step_change_note" class="text-muted">{{ data.doc.step_change_note }}</span>
 				</div>
 				<div class="nc-ng__actions" role="toolbar" :aria-label="__('Norm set actions')">
 					<button v-if="can('confirm_set')" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="startAction('confirm_set')">{{ __("Confirm professionally") }}</button>
 					<button v-if="can('lock_set')" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="startAction('lock_set')">{{ __("Lock") }}</button>
-					<button v-if="can('new_version')" type="button" class="btn btn-sm" :class="data.doc.status === 'Nháp' ? 'btn-default' : 'btn-primary'" :disabled="busy" @click="startAction('new_version')">{{ data.doc.newer_procedure ? __("Create version from new procedure") : __("Create new version") }}</button>
-					<button v-if="can('return_set')" type="button" class="btn btn-default btn-sm" :disabled="busy" @click="startAction('return_set')">{{ __("Return to draft") }}</button>
 					<button v-if="can('save_line')" type="button" class="btn btn-default btn-sm" :disabled="busy" @click="openAdd">{{ __("Add line") }}</button>
-					<button v-if="can('copy_norm_set')" type="button" class="btn btn-default btn-sm" :disabled="busy" @click="openCopy">{{ __("Copy to another system") }}</button>
-					<button type="button" class="btn btn-default btn-sm" :disabled="busy" @click="exportExcel">{{ __("Export Excel") }}</button>
+					<details ref="menu" class="nc-ng__menu">
+						<summary class="btn btn-default btn-sm">{{ __("More actions") }}</summary>
+						<div class="nc-ng__menu-list" @click="closeMenus">
+							<button v-if="can('new_version')" type="button" class="nc-ng__menu-item" :disabled="busy" @click="startAction('new_version')">{{ data.doc.newer_procedure ? __("Create version from new procedure") : __("Create new version") }}</button>
+							<button v-if="can('return_set')" type="button" class="nc-ng__menu-item" :disabled="busy" @click="startAction('return_set')">{{ __("Return to draft") }}</button>
+							<button v-if="can('copy_norm_set')" type="button" class="nc-ng__menu-item" :disabled="busy" @click="openCopy">{{ __("Copy to another system") }}</button>
+							<button type="button" class="nc-ng__menu-item" :disabled="busy" @click="exportExcel">{{ __("Export Excel") }}</button>
+							<a v-if="data.doc.previous_version" class="nc-ng__menu-item" href="#" @click.prevent="open(data.doc.previous_version)">{{ __("Previous version") }}: {{ data.doc.previous_version }}</a>
+							<a v-if="data.doc.copied_from" class="nc-ng__menu-item" href="#" @click.prevent="open(data.doc.copied_from)">{{ __("Copied from") }} {{ data.doc.copied_from }}</a>
+							<a v-if="data.doc.norm_template" class="nc-ng__menu-item" :href="'/app/nc-norm-template/' + encodeURIComponent(data.doc.norm_template)">{{ __("Template") }}: {{ data.doc.norm_template }}</a>
+						</div>
+					</details>
 				</div>
 			</header>
 
@@ -177,7 +181,17 @@
 				<label><input v-model="onlyAttention" type="checkbox" /> {{ __("Only lines needing attention") }}</label>
 				<label><input v-model="showExcluded" type="checkbox" /> {{ __("Show excluded lines") }}</label>
 				<button type="button" class="btn btn-default btn-xs" @click="toggleAll">{{ __("Collapse or expand all steps") }}</button>
-			</div>
+				<details class="nc-ng__menu nc-ng__colmenu">
+					<summary class="btn btn-default btn-xs">{{ __("Columns") }} ({{ shownOptional }}/{{ optionalCols.length }})</summary>
+					<div class="nc-ng__menu-list">
+						<div class="nc-ng__presets">
+							<button type="button" class="btn btn-default btn-xs" @click="setCols('essential')">{{ __("Essential columns") }}</button>
+							<button type="button" class="btn btn-default btn-xs" @click="setCols('all')">{{ __("All columns") }}</button>
+						</div>
+						<label v-for="c in optionalCols" :key="c.key" class="nc-ng__menu-item"><input type="checkbox" :checked="col[c.key]" @change="toggleCol(c.key, $event.target.checked)" /> {{ c.label }}<span v-if="c.hint" class="text-muted nc-ng__small nc-ng__hint">{{ c.hint }}</span></label>
+					</div>
+				</details>
+				</div>
 
 			<datalist v-for="c in data.options.component" :id="'nc-ng-dl-' + c" :key="c">
 				<option v-for="o in resourceOptions[c] || []" :key="o.value" :value="o.label"></option>
@@ -188,69 +202,71 @@
 				<table v-if="totalLines" class="nc-ng__table" role="grid" :aria-label="__('Norm grid')">
 					<thead>
 						<tr>
-							<th scope="col">{{ __("Line") }}</th>
-							<th scope="col">{{ __("Component") }}</th>
-							<th v-if="isCls" scope="col">{{ __("Cost level") }}</th>
-							<th v-if="isCls" scope="col">{{ __("Apply k") }}</th>
-							<th scope="col">{{ __("Resource") }}</th>
-							<th scope="col" class="num">{{ __("Headcount") }}</th>
+							<th scope="col" class="nc-ng__first">{{ __("Resource") }}</th>
+							<th v-if="col.line" scope="col">{{ __("Line") }}</th>
+							<th v-if="col.component" scope="col">{{ __("Component") }}</th>
+							<template v-if="col.level"><th v-if="isCls" scope="col">{{ __("Cost level") }}</th></template>
+							<template v-if="col.k"><th v-if="isCls" scope="col">{{ __("Apply k") }}</th></template>
+							<th v-if="col.headcount" scope="col" class="num">{{ __("Headcount") }}</th>
 							<th scope="col" class="num">{{ __("Hospital norm") }}</th>
-							<th scope="col" class="num">{{ __("Authority norm") }}</th>
-							<th scope="col" class="num">{{ __("Applied qty") }}</th>
+							<th v-if="col.authority" scope="col" class="num">{{ __("Authority norm") }}</th>
+							<th v-if="col.applied" scope="col" class="num">{{ __("Applied qty") }}</th>
 							<th scope="col">{{ __("Unit") }}</th>
-							<th scope="col" class="num">{{ __("Wastage %") }}</th>
-							<th scope="col">{{ __("Basis") }}</th>
-							<th scope="col">{{ __("Excluded") }}</th>
+							<th v-if="col.wastage" scope="col" class="num">{{ __("Wastage %") }}</th>
+							<th v-if="col.basis" scope="col">{{ __("Basis") }}</th>
+							<th v-if="col.excluded" scope="col">{{ __("Excluded") }}</th>
 							<th scope="col" class="num">{{ __("Provisional amount") }}</th>
 							<th scope="col">{{ __("Confirmation") }}</th>
-							<th scope="col"></th>
+							<th scope="col"><span class="sr-only">{{ __("Line details") }}</span></th>
 						</tr>
 					</thead>
 					<tbody v-for="g in groups" :key="g.key">
 						<tr class="nc-ng__group">
-							<td :colspan="11 + colExtra">
+							<td :colspan="leadCols">
 								<button type="button" class="nc-ng__link" :aria-expanded="!collapsed[g.key]" @click="collapsed[g.key] = !collapsed[g.key]">
 									<strong>{{ g.step_id || "" }}</strong> {{ g.title }} <span v-if="g.removed" class="indicator-pill red">{{ __("Removed step") }}</span> <span v-if="g.phase" class="text-muted">· {{ __(g.phase) }}</span>
 									<span class="text-muted">({{ g.lines.length }})</span>
 								</button>
 							</td>
-							<td class="num"><span v-if="g.total !== null">{{ money(g.total) }}</span></td>
+							<td class="num"><span v-if="g.total !== null">{{ vnd(g.total) }}</span></td>
 							<td colspan="2"></td>
 						</tr>
 						<template v-if="!collapsed[g.key]">
 							<template v-for="l in g.lines" :key="l.line_id">
 								<tr :id="'nc-ng-' + l.line_id" class="nc-ng__row" :class="{ 'nc-ng__row--off': l.excluded, 'nc-ng__row--ai': l.ai_suggested, 'nc-ng__row--hold': l.placeholder }">
-									<th scope="row">
-										<button type="button" class="nc-ng__link" :aria-label="__('Line details') + ' ' + l.line_id" @click="detail = detail === l.line_id ? '' : l.line_id">{{ l.line_id }}</button>
-										<span v-if="l.procedure_resource_row" class="text-muted nc-ng__small" :title="__('Source resource row') + ' ' + l.procedure_resource_row">·{{ l.procedure_resource_row }}</span>
+									<th scope="row" class="nc-ng__first">
+										<input v-if="canEdit" :key="l.line_id + (l.resource || '') + l.component" :value="l.resource_label" class="form-control nc-ng__cell nc-ng__res-input" :list="'nc-ng-dl-' + l.component" :aria-label="__('Resource')" @focus="loadOptions(l.component, '')" @input="loadOptions(l.component, $event.target.value)" @change="commitResource(l, $event.target.value)" />
+										<template v-else><span class="nc-ng__res">{{ resName(l) }}</span> <span v-if="resCode(l)" class="text-muted nc-ng__small">{{ resCode(l) }}</span></template>
+										<span v-if="l.placeholder" class="indicator-pill orange">{{ __("Required item, no quantity yet") }}: {{ l.template_item }}</span>
+										<span v-else-if="l.template_item" class="text-muted nc-ng__small">{{ __("Template") }}: {{ l.template_item }}</span>
+										<span v-if="l.unlinked" class="indicator-pill orange">{{ __("Not linked") }}</span>
+										<span v-if="l.ai_suggested" class="indicator-pill purple">{{ __("Suggested") }}</span>
 										<span v-if="l.step_removed" class="indicator-pill red">{{ __("Removed step: {0}", [l.step_id]) }}</span>
 										<span v-if="l.duplicate_of.length" class="indicator-pill orange" :title="__('Duplicate of {0}', [l.duplicate_of.join(', ')])">{{ __("Duplicate") }}</span>
 										<span v-if="l.qc_conflict" class="indicator-pill red" role="img" :aria-label="__('Item is already in the quality plan')" :title="__('Item is already in the quality plan of the system; mark it excluded or change the resource')">{{ __("In quality plan") }}</span>
+										<span v-if="!col.excluded && l.is_excluded" class="indicator-pill gray" :title="l.exclude_reason || ''">{{ __("Excluded") }}</span>
+										<span v-if="!col.headcount && l.component === 'LABOR' && l.headcount > 1" class="text-muted nc-ng__small">{{ __("{0} people", [l.headcount]) }}</span>
 									</th>
-									<td>
+									<td v-if="col.line">
+										<button type="button" class="nc-ng__link" :aria-label="__('Line details') + ' ' + l.line_id" @click="detail = detail === l.line_id ? '' : l.line_id">{{ l.line_id }}</button>
+										<span v-if="l.procedure_resource_row" class="text-muted nc-ng__small" :title="__('Source resource row') + ' ' + l.procedure_resource_row">·{{ l.procedure_resource_row }}</span>
+									</td>
+									<td v-if="col.component">
 										<select v-if="canEdit" :value="l.component" class="form-control nc-ng__cell" :aria-label="__('Component')" @change="commit(l, 'component', $event.target.value)">
 											<option v-for="c in data.options.component" :key="c" :value="c">{{ compLabel(c) }}</option>
 										</select>
 										<span v-else>{{ compLabel(l.component) }}</span>
 									</td>
-									<td v-if="isCls">
+									<td v-if="isCls && col.level">
 										<select v-if="canEdit" :value="l.cost_level" class="form-control nc-ng__cell" :aria-label="__('Cost level')" @change="commitLevel(l, $event.target.value)">
 											<option v-for="o in data.options.cost_level" :key="o.value" :value="o.value">{{ o.label }}</option>
 										</select>
 										<span v-else>{{ levelLabel(l.cost_level) }}</span>
 									</td>
-									<td v-if="isCls">
+									<td v-if="isCls && col.k">
 										<input type="checkbox" :checked="!!l.apply_k" :aria-label="__('Apply k')" :aria-disabled="!canEdit || !kAllowed(l) ? 'true' : 'false'" :title="kAllowed(l) ? '' : __('Only lines per result of drug, chemical or supply type')" @change="toggleK(l, $event)" />
 									</td>
-									<td>
-										<input v-if="canEdit" :key="l.line_id + (l.resource || '') + l.component" :value="l.resource_label" class="form-control nc-ng__cell" :list="'nc-ng-dl-' + l.component" :aria-label="__('Resource')" @focus="loadOptions(l.component, '')" @input="loadOptions(l.component, $event.target.value)" @change="commitResource(l, $event.target.value)" />
-										<span v-else>{{ l.resource_label }}</span>
-										<span v-if="l.placeholder" class="indicator-pill orange">{{ __("Required item, no quantity yet") }}: {{ l.template_item }}</span>
-										<span v-else-if="l.template_item" class="text-muted nc-ng__small">{{ __("Template") }}: {{ l.template_item }}</span>
-										<span v-if="l.unlinked" class="indicator-pill orange">{{ __("Not linked") }}</span>
-										<span v-if="l.ai_suggested" class="indicator-pill purple">{{ __("Suggested") }}</span>
-									</td>
-									<td class="num">
+									<td v-if="col.headcount" class="num">
 										<input v-if="canEdit && l.component === 'LABOR'" :value="l.headcount" type="number" min="1" class="form-control nc-ng__cell num" :aria-label="__('Headcount')" @change="commit(l, 'headcount', Number($event.target.value))" />
 										<span v-else-if="l.component === 'LABOR'">{{ l.headcount }}</span>
 									</td>
@@ -258,37 +274,38 @@
 										<input v-if="canEdit" :value="l.hospital_qty" type="number" step="any" class="form-control nc-ng__cell num" :aria-label="__('Hospital norm')" @change="commit(l, 'hospital_qty', Number($event.target.value))" />
 										<span v-else>{{ num(l.hospital_qty) }}</span>
 										<span v-if="levelSuffix(l)" class="text-muted nc-ng__small">{{ levelSuffix(l) }}</span>
+										<div v-if="!col.applied && l.authority_qty && l.applied_qty !== l.hospital_qty" class="text-muted nc-ng__small">{{ __("Applied: {0}", [num(l.applied_qty)]) }}</div>
 									</td>
-									<td class="num">
+									<td v-if="col.authority" class="num">
 										<input v-if="canEdit" :value="l.authority_qty || ''" type="number" step="any" class="form-control nc-ng__cell num" :aria-label="__('Authority norm')" @change="commit(l, 'authority_qty', Number($event.target.value))" />
 										<span v-else>{{ l.authority_qty ? num(l.authority_qty) : "" }}</span>
 									</td>
-									<td class="num" :class="{ 'nc-ng__strong': l.authority_qty && l.applied_qty !== l.hospital_qty }">{{ num(l.applied_qty) }}</td>
+									<td v-if="col.applied" class="num" :class="{ 'nc-ng__strong': l.authority_qty && l.applied_qty !== l.hospital_qty }">{{ num(l.applied_qty) }}</td>
 									<td>
 										<input v-if="canEdit" :value="l.uom" class="form-control nc-ng__cell" :aria-label="__('Unit')" @change="commit(l, 'uom', $event.target.value)" />
 										<span v-else>{{ l.uom }}</span>
 									</td>
-									<td class="num">
+									<td v-if="col.wastage" class="num">
 										<template v-if="isMaterial(l)">
 											<input v-if="canEdit" :value="l.wastage_rate || ''" :disabled="!!l.apply_k" :title="l.apply_k ? __('Wastage is already in the k factor') : ''" type="number" step="any" min="0" class="form-control nc-ng__cell num" :aria-label="__('Wastage %')" @change="commit(l, 'wastage_rate', Number($event.target.value))" />
 											<span v-else>{{ l.wastage_rate }}</span>
 											<span v-if="l.wastage_rate > data.wastage_cap" class="indicator-pill yellow">{{ __("Over cap") }}</span>
 										</template>
 									</td>
-									<td>
+									<td v-if="col.basis">
 										<select v-if="canEdit" :value="l.basis" class="form-control nc-ng__cell" :aria-label="__('Basis')" @change="commit(l, 'basis', $event.target.value)">
 											<option v-for="b in data.options.basis" :key="b" :value="b">{{ __(b) }}</option>
 										</select>
 										<span v-else>{{ __(l.basis) }}</span>
 									</td>
-									<td>
+									<td v-if="col.excluded">
 										<input v-if="canEdit" type="checkbox" :checked="!!l.is_excluded" :aria-label="__('Excluded')" @change="toggleExcluded(l, $event.target.checked)" />
 										<span v-else-if="l.is_excluded">{{ __("Yes") }}</span>
 										<span v-if="l.is_excluded" class="text-muted">{{ l.exclude_reason }}</span>
 									</td>
 									<td class="num">
 										<span v-if="l.cost.missing" class="text-muted">{{ l.cost.missing }}</span>
-										<span v-else>{{ money(l.cost.amount, 2) }}</span>
+										<span v-else>{{ vnd(l.cost.amount, 2) }}</span>
 									</td>
 									<td>
 										<span v-if="l.confirmed_by" :title="l.confirmed_by + ' ' + (l.confirmed_on || '')">✓ {{ l.confirmed_by.split("@")[0] }}</span>
@@ -296,12 +313,13 @@
 										<button v-else-if="can('confirm_line')" type="button" class="btn btn-default btn-xs" :disabled="busy" @click="confirmLine(l)">{{ __("Confirm") }}</button>
 									</td>
 									<td>
-										<button type="button" class="btn btn-default btn-xs" :aria-label="__('Line details') + ' ' + l.line_id" @click="detail = detail === l.line_id ? '' : l.line_id">&hellip;</button>
+										<button type="button" class="btn btn-default btn-xs nc-ng__more" :aria-expanded="detail === l.line_id" :aria-label="__('Line details') + ' ' + l.line_id" @click="detail = detail === l.line_id ? '' : l.line_id">&hellip;</button>
 									</td>
 								</tr>
-								<tr v-if="rowError[l.line_id]" class="nc-ng__rowerr"><td :colspan="14 + colExtra" role="alert" class="nc-ng__error">{{ rowError[l.line_id] }}</td></tr>
+								<tr v-if="rowError[l.line_id]" class="nc-ng__rowerr"><td :colspan="leadCols + 3" role="alert" class="nc-ng__error">{{ rowError[l.line_id] }}</td></tr>
 								<tr v-if="detail === l.line_id" class="nc-ng__detail">
-									<td :colspan="14 + colExtra">
+									<td :colspan="leadCols + 3">
+										<div class="text-muted nc-ng__small">{{ __("Line") }} {{ l.line_id }}<span v-if="l.procedure_resource_row"> · {{ __("Source resource row") }} {{ l.procedure_resource_row }}</span></div>
 										<label>{{ __("Authority document") }}<input :value="l.authority_ref || ''" :disabled="!canEdit" class="form-control" @change="commit(l, 'authority_ref', $event.target.value)" /></label>
 										<label>{{ __("Wastage reason") }}<textarea :value="l.wastage_reason || ''" :disabled="!canEdit" class="form-control" rows="2" @change="commit(l, 'wastage_reason', $event.target.value)"></textarea></label>
 										<label>{{ __("Basis reference") }}<input :value="l.basis_ref || ''" :disabled="!canEdit" class="form-control" @change="commit(l, 'basis_ref', $event.target.value)" /></label>
@@ -371,7 +389,12 @@
 
 			<section class="nc-ng__summary" :aria-label="__('Provisional direct cost')">
 				<h4 class="nc-ng__h">{{ __("Provisional direct cost") }}<span v-if="data.summary.parameter_set"> ({{ data.summary.parameter_set }})</span></h4>
-				<span v-if="data.summary.incomplete" class="indicator-pill yellow">{{ __("Incomplete: some lines have no price or are not linked") }}</span>
+				<div v-if="data.summary.incomplete" class="nc-ng__warn" role="note">
+					{{ __("Incomplete: some lines have no price or are not linked") }}
+					<template v-for="l in missingLines" :key="l.line_id">
+						<button type="button" class="nc-ng__link nc-ng__chip" @click="focusLine(l.line_id)">{{ resName(l) }}</button>
+					</template>
+				</div>
 				<table class="nc-ng__table nc-ng__sumtable">
 					<thead>
 						<tr>
@@ -384,14 +407,14 @@
 						<tr v-for="(comps, key) in data.summary.by_step_component" :key="key">
 							<th v-if="key === 'service'" scope="row">{{ __("Whole service") }}</th>
 							<th v-else-if="!data.steps.some((s) => s.step_id === key)" scope="row" class="text-muted">{{ __("{0} (removed)", [key]) }}</th>
-							<th v-else scope="row">{{ key }}</th>
-							<td v-for="c in data.options.component" :key="c" class="num">{{ comps[c] && Number(comps[c]) ? money(comps[c]) : "–" }}</td>
-							<td class="num">{{ money(rowTotal(comps)) }}</td>
+							<th v-else scope="row">{{ stepTitle(key) }}</th>
+							<td v-for="c in data.options.component" :key="c" class="num">{{ comps[c] && Number(comps[c]) ? vnd(comps[c]) : "–" }}</td>
+							<td class="num">{{ vnd(rowTotal(comps)) }}</td>
 						</tr>
 						<tr class="nc-ng__strong">
 							<th scope="row">{{ __("Total") }}</th>
-							<td v-for="c in data.options.component" :key="c" class="num">{{ data.summary.by_component[c] && Number(data.summary.by_component[c]) ? money(data.summary.by_component[c]) : "–" }}</td>
-							<td class="num">{{ money(data.summary.total) }}</td>
+							<td v-for="c in data.options.component" :key="c" class="num">{{ data.summary.by_component[c] && Number(data.summary.by_component[c]) ? vnd(data.summary.by_component[c]) : "–" }}</td>
+							<td class="num">{{ vnd(data.summary.total) }}</td>
 						</tr>
 					</tbody>
 				</table>
@@ -407,6 +430,41 @@ const API = "normcore.api.norm.";
 const STATE_COLOR = { "Nháp": "gray", "Đã xác nhận chuyên môn": "blue", "Đã khóa": "green", "Đã thay thế": "darkgrey" };
 const COMP_LABEL = { LABOR: "Nhân lực", DRUG: "Thuốc và hóa chất", SUPPLY: "Vật tư", EQUIPMENT: "Thiết bị", INFRA: "Hạ tầng", UTILITY: "Tiện ích" };
 const MATERIAL = ["DRUG", "SUPPLY"];
+const NO_PRICE = "Chưa có đơn giá"; // trùng normcore.api.norm.NO_PRICE
+// Cột tùy chọn của lưới (nguyên tắc 8, bản 1.2): mặc định chỉ hiện cột thiết yếu. `cls`: chỉ có ở dịch vụ cận lâm sàng.
+const OPTIONAL_COLS = [
+	{ key: "component", label: () => __("Component"), on: true },
+	{ key: "wastage", label: () => __("Wastage %"), on: true },
+	{ key: "level", label: () => __("Cost level"), hint: () => __("How often the cost occurs: per result, tube, batch, day or period"), on: false, cls: true },
+	{ key: "k", label: () => __("Apply k"), hint: () => __("Multiply by the number of tests actually run per reported result"), on: false, cls: true },
+	{ key: "headcount", label: () => __("Headcount"), on: false },
+	{ key: "authority", label: () => __("Authority norm"), on: false },
+	{ key: "applied", label: () => __("Applied qty"), on: false },
+	{ key: "basis", label: () => __("Basis"), on: false },
+	{ key: "excluded", label: () => __("Excluded"), on: false },
+	{ key: "line", label: () => __("Line"), on: false },
+];
+const COLS_KEY = "nc_norm_grid_cols";
+
+function defaultCols() {
+	const out = {};
+	OPTIONAL_COLS.forEach((c) => (out[c.key] = c.on));
+	return out;
+}
+
+// Lựa chọn cột chỉ là tiện ích hiển thị theo từng trình duyệt; lỗi đọc/ghi thì dùng mặc định.
+function loadCols() {
+	const cols = defaultCols();
+	try {
+		const saved = JSON.parse(window.localStorage.getItem(COLS_KEY) || "{}");
+		Object.keys(cols).forEach((k) => {
+			if (typeof saved[k] === "boolean") cols[k] = saved[k];
+		});
+	} catch (e) {
+		// bỏ qua
+	}
+	return cols;
+}
 
 function messageLines(r) {
 	if (!r || !r._server_messages) return [];
@@ -424,6 +482,7 @@ function messageLines(r) {
 export default {
 	name: "NormGrid",
 	props: { initialName: { type: String, default: "" } },
+	emits: ["loaded"],
 	data() {
 		return {
 			name: this.initialName,
@@ -446,7 +505,8 @@ onlyAttention: false,
 			resourceOptions: {},
 			pending: null,
 			reason: "",
-		};
+			col: loadCols(),
+			};
 	},
 	computed: {
 		actions() {
@@ -476,8 +536,24 @@ onlyAttention: false,
 				return this.data.groups.some((g) => g.lines.some((l) => l.cost_level === "TUBE" && !l.excluded));
 			},
 			closed() {
-			return this.data && ["Đã khóa", "Đã thay thế"].includes(this.data.doc.status);
-		},
+				return this.data && ["Đã khóa", "Đã thay thế"].includes(this.data.doc.status);
+			},
+			optionalCols() {
+				return OPTIONAL_COLS.filter((c) => !c.cls || this.isCls).map((c) => ({ key: c.key, label: c.label(), hint: c.hint ? c.hint() : "" }));
+			},
+			shownOptional() {
+				return this.optionalCols.filter((c) => this.col[c.key]).length;
+			},
+			// Số cột đứng trước cột "Thành tiền tạm tính" (để tính colspan của hàng nhóm, hàng lỗi, hàng chi tiết)
+			leadCols() {
+				const on = (k) => (this.col[k] ? 1 : 0);
+				const cls = this.isCls ? on("level") + on("k") : 0;
+				return 3 + on("line") + on("component") + cls + on("headcount") + on("authority") + on("applied") + on("wastage") + on("basis") + on("excluded");
+			},
+			missingLines() {
+				if (!this.data) return [];
+				return this.data.groups.flatMap((g) => g.lines).filter((l) => !l.excluded && (l.unlinked || (l.cost && l.cost.missing === NO_PRICE)));
+			},
 		removedCount() {
 			return this.data ? this.data.groups.filter((g) => g.removed).reduce((n, g) => n + g.lines.length, 0) : 0;
 		},
@@ -532,6 +608,41 @@ onlyAttention: false,
 		can(a) {
 			return this.actions.includes(a);
 		},
+		// "AB-ONG — Ống lấy máu" → tên trước, mã mờ phía sau (nguyên tắc 5: chữ dễ hiểu)
+		resName(l) {
+			const parts = String(l.resource_label || l.resource || "").split(" — ");
+			return parts.length > 1 ? parts.slice(1).join(" — ") : parts[0];
+		},
+		resCode(l) {
+			const parts = String(l.resource_label || "").split(" — ");
+			return parts.length > 1 && parts[0] !== parts.slice(1).join(" — ") ? parts[0] : "";
+		},
+		stepTitle(key) {
+			const s = this.data.steps.find((x) => x.step_id === key);
+			return s && s.step_title ? s.step_title : key;
+		},
+		vnd(v, digits) {
+			return this.money(v, digits) + " đ";
+		},
+		saveCols() {
+			try {
+				window.localStorage.setItem(COLS_KEY, JSON.stringify(this.col));
+			} catch (e) {
+				// bỏ qua
+			}
+		},
+		toggleCol(key, on) {
+			this.col[key] = !!on;
+			this.saveCols();
+		},
+		setCols(preset) {
+			const base = defaultCols();
+			Object.keys(base).forEach((k) => (this.col[k] = preset === "all" ? true : base[k]));
+			this.saveCols();
+		},
+		closeMenus() {
+			if (this.$refs.menu) this.$refs.menu.open = false;
+		},
 		num(v) {
 			return v === null || v === undefined || v === "" ? "" : format_number(Number(v), null, 2);
 		},
@@ -578,6 +689,7 @@ onlyAttention: false,
 			this.data = d;
 			this.name = d.doc.name;
 			this.rowError = {};
+			this.$emit("loaded", d.doc);
 		},
 		run(fn) {
 			this.busy = true;
@@ -870,7 +982,7 @@ onlyAttention: false,
 				const el = document.getElementById("nc-ng-" + id);
 				if (el) {
 					el.scrollIntoView({ block: "center" });
-					const b = el.querySelector("button");
+					const b = el.querySelector(".nc-ng__more") || el.querySelector("button");
 					if (b) b.focus();
 				}
 			});
@@ -894,9 +1006,6 @@ onlyAttention: false,
 	padding: var(--padding-lg);
 }
 .nc-ng__head {
-	position: sticky;
-	top: 0;
-	z-index: 2;
 	background: var(--card-bg);
 	display: flex;
 	justify-content: space-between;
@@ -940,8 +1049,96 @@ onlyAttention: false,
 	max-width: 200px;
 }
 .nc-ng__scroll {
-	overflow-x: auto;
+	overflow: auto;
 	max-width: 100%;
+	max-height: 70vh;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+}
+.nc-ng__table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--card-bg);
+	color: var(--text-muted);
+	font-weight: var(--weight-medium, 500);
+}
+.nc-ng__table thead th.nc-ng__first {
+	left: 0;
+	z-index: 3;
+}
+.nc-ng__table .nc-ng__first {
+	min-width: 240px;
+	max-width: 420px;
+	white-space: normal;
+}
+.nc-ng__table tbody .nc-ng__first {
+	font-weight: normal;
+}
+.nc-ng__res {
+	font-weight: var(--weight-medium, 500);
+}
+.nc-ng__res-input {
+	min-width: 220px;
+	width: 100%;
+}
+.nc-ng__menu {
+	position: relative;
+	display: inline-block;
+}
+.nc-ng__menu > summary {
+	list-style: none;
+	cursor: pointer;
+}
+.nc-ng__menu > summary::-webkit-details-marker {
+	display: none;
+}
+.nc-ng__menu-list {
+	position: absolute;
+	right: 0;
+	z-index: 5;
+	min-width: 240px;
+	margin-top: var(--margin-xs);
+	padding: var(--padding-xs);
+	background: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-md, none);
+	display: flex;
+	flex-direction: column;
+}
+.nc-ng__menu-item {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: var(--padding-sm);
+	border: 0;
+	border-radius: var(--border-radius-sm, var(--border-radius));
+	background: none;
+	color: var(--text-color);
+	text-align: left;
+	text-decoration: none;
+	font-weight: normal;
+}
+.nc-ng__menu-item:hover,
+.nc-ng__menu-item:focus-visible {
+	background: var(--subtle-fg, var(--bg-light-gray));
+}
+.nc-ng__presets {
+	display: flex;
+	gap: var(--padding-xs);
+	padding: var(--padding-xs) var(--padding-sm) var(--padding-sm);
+	border-bottom: 1px solid var(--border-color);
+	margin-bottom: var(--margin-xs);
+}
+.nc-ng__hint {
+	display: block;
+	white-space: normal;
+}
+.nc-ng__chip {
+	margin-left: var(--margin-sm);
+	text-decoration: underline;
+	text-underline-offset: 2px;
 }
 .nc-ng__table {
 	width: 100%;

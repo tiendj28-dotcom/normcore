@@ -2,6 +2,7 @@
 
 import html as _html_lib
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 CLOSED = ("Đã ban hành", "Đã thay thế", "Đã thu hồi")
 WATERMARK = "DỰ THẢO"
@@ -60,13 +61,49 @@ def format_date(value):
 	return value.strftime("%d/%m/%Y")
 
 
-def print_context(doc, signatures, today=None):
+DEFAULT_SEPARATORS = (",", ".")  # (dấu thập phân, dấu nhóm nghìn) theo NFR-LOC-001
+MAX_DECIMALS = 3
+
+
+def separators(decimal_str, group_str):
+	"""(thập phân, nhóm). decimal_str rỗng (mẫu '#.###', '#,###') → ',' nếu nhóm là '.', ngược lại '.'."""
+	if decimal_str:
+		return (decimal_str, group_str)
+	return (",", group_str) if group_str == "." else (".", group_str)
+
+
+def format_number(value, seps=DEFAULT_SEPARATORS, max_decimals=MAX_DECIMALS):
+	"""Số in theo cài đặt hệ thống: số nguyên không có phần lẻ ('5', không '5.0'); tối đa max_decimals."""
+	if value is None or value == "":
+		return ""
+	try:
+		d = Decimal(str(value))
+	except InvalidOperation:
+		return str(value)
+	if not d.is_finite():
+		return str(value)
+	d = d.quantize(Decimal(1).scaleb(-max_decimals), rounding=ROUND_HALF_UP)
+	neg = d < 0
+	text = format(abs(d), "f")
+	whole, _, frac = text.partition(".")
+	frac = frac.rstrip("0")
+	dec_sep, group_sep = seps
+	whole = f"{int(whole):,}".replace(",", group_sep)
+	out = whole + (dec_sep + frac if frac else "")
+	return "-" + out if neg and out.strip("0.,") else out
+
+
+def print_context(doc, signatures, today=None, number_seps=DEFAULT_SEPARATORS):
 	"""Dựng ngữ cảnh in từ dict quy trình. `signatures`: {drafter|head|council|director: {user, date}}."""
 	state = doc.get("workflow_state") or "Nháp"
 	is_draft = state not in CLOSED
 	sigs = signatures or {}
 	steps = doc.get("steps") or []
-	resources = doc.get("resources") or []
+	res_rows = [
+		{**r, "quantity_text": format_number(r.get("quantity"), number_seps)}
+		for r in (doc.get("resources") or [])
+	]
+	resources = res_rows
 	phases = []
 	for ph in PHASES:
 		rows = []
@@ -79,7 +116,8 @@ def print_context(doc, signatures, today=None):
 					"title": s.get("step_title") or "",
 					"description": s.get("description") or "",
 					"minutes": s.get("reference_minutes"),
-					"resources": [r for r in resources if r.get("step_id") == s.get("step_id")],
+					"minutes_text": format_number(s.get("reference_minutes"), number_seps),
+					"resources": [r for r in res_rows if r.get("step_id") == s.get("step_id")],
 				}
 			)
 		if rows:

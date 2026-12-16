@@ -53,7 +53,7 @@ function render_systems(p) {
 	const rows = p.systems
 		.map((s) => {
 			const warn = s.low_volume_warning ? `<span class="indicator-pill yellow">${__("Low volume")}</span>` : "";
-			const est = s.k_estimated ? ` <span class="indicator-pill orange">${__("Estimated from plan")}</span>` : "";
+			const est = s.k_estimated ? `<div><span class="indicator-pill orange">${__("Estimated from plan")}</span></div>` : "";
 			return (
 				`<tr><td>${esc(s.test_system)}</td><td>${esc(s.equipment || "")}</td><td class="text-right">${num(s.patient_results)}</td>` +
 				`<td class="text-right">${num(s.share_pct, 2)}%</td><td>${esc(s.share_source)}</td><td class="text-right">${num(s.k_factor, 6)}${est}</td>` +
@@ -65,7 +65,7 @@ function render_systems(p) {
 		`<tr><td colspan="6" class="text-right">${bold ? "<b>" : ""}${label}${bold ? "</b>" : ""}</td><td class="text-right">${bold ? "<b>" : ""}${money(value)}${bold ? "</b>" : ""}</td><td></td></tr>`;
 	return (
 		`<div class="mt-3"><b>${__("Direct cost by test system")}</b></div><div class="table-responsive"><table class="table table-bordered"><thead><tr>` +
-		`<th>${__("Test system")}</th><th>${__("Equipment")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Share")}</th>` +
+		`<th>${__("Test system")}</th><th>${__("Equipment")}</th><th class="text-right">${__("Patient results")}</th><th class="text-right">${__("Volume share")}</th>` +
 		`<th>${__("Share source")}</th><th class="text-right">${__("k factor")}</th><th class="text-right">${__("Cost per result")}</th><th>${__("Warning")}</th></tr></thead><tbody>${rows}` +
 		foot(__("Weighted average"), p.weighted_direct) +
 		foot(__("External quality assessment per result"), p.eqa_cost) +
@@ -81,16 +81,16 @@ function render_k_cards(p) {
 			const item = (label, v) => `<tr><td>${label}</td><td class="text-right">${num(v)}</td></tr>`;
 			return (
 				`<details${i === 0 ? " open" : ""} class="mt-2"><summary><b>${__("How k is calculated")}: ${esc(s.test_system)}</b>${est}</summary>` +
-				`<div class="text-muted">k = (Qbn + Qnk + Qchuẩn + Qlại + Qngk) ÷ ((1 − h) × Qbn)</div>` +
+				`<div class="text-muted">${__("k = tests actually run ÷ reported results (after wastage). It tells how many tests the lab runs for each result it reports.")}</div>` +
 				`<table class="table table-bordered" style="max-width:480px"><tbody>` +
-				item("Qbn", s.patient_results) +
-				item("Qnk", s.q_iqc) +
-				item("Qchuẩn", s.q_calibration) +
-				item("Qlại", s.q_rerun) +
-				item("Qngk", s.q_eqa) +
+				item(__("Patient results"), s.patient_results) +
+				item(__("Internal quality control tests"), s.q_iqc) +
+				item(__("Calibration tests"), s.q_calibration) +
+				item(__("Rerun tests"), s.q_rerun) +
+				item(__("External quality assessment tests"), s.q_eqa) +
 				item(__("Total tests"), s.total_tests) +
-				`<tr><td>h (%)</td><td class="text-right">${num(s.wastage_rate, 2)}</td></tr>` +
-				`<tr><td><b>k</b></td><td class="text-right"><b>${num(s.k_factor, 6)}</b></td></tr></tbody></table></details>`
+				`<tr><td>${__("Wastage rate (%)")}</td><td class="text-right">${num(s.wastage_rate, 2)}</td></tr>` +
+				`<tr><td><b>${__("k factor")}</b></td><td class="text-right"><b>${num(s.k_factor, 6)}</b></td></tr></tbody></table></details>`
 			);
 		})
 		.join("");
@@ -129,7 +129,7 @@ function render_header(h) {
 			? `<div class="alert alert-warning" role="status">${esc(h.calc_message)}</div>`
 			: "";
 	return (
-		`<div><b>${esc(h.service)} — ${esc(h.service_name || "")}</b> · ${esc(h.department)} · ` +
+		`<div><b>${esc(h.service_name || h.service)}</b> <span class="text-muted">${esc(h.service)}</span> · ${esc(h.department)} · ` +
 		`<a href="/app/nc-costing-run/${encodeURIComponent(h.costing_run)}">${esc(h.costing_run)}</a> · ${esc(h.price_category || "")} ` +
 		`<span class="indicator-pill ${RESULT_COLOR[h.calc_status] || "gray"}">${esc(h.calc_status)}</span>${h.is_paraclinical ? ` <span class="indicator-pill blue">${__("Paraclinical")}</span>` : ""}</div>${msg}`
 	);
@@ -140,9 +140,9 @@ function render_notes(notes) {
 }
 
 function render_prices(h) {
-	const cell = (label, value, bold) => `<div class="col-sm"><div class="text-muted">${label}</div><div class="text-right">${bold ? "<b>" : ""}${money(value)}${bold ? "</b>" : ""}</div></div>`;
+	const cell = (label, value, bold) => `<div class="nc-figure${bold ? " nc-figure--main" : ""}"><div class="nc-figure__label">${label}</div><div class="nc-figure__value">${money(value)}</div></div>`;
 	return (
-		`<div class="row mt-3">` +
+		`<div class="nc-figures">` +
 		cell(__("Direct cost"), h.direct_total) +
 		cell(__("Allocation"), h.alloc_total) +
 		cell(__("Full cost"), h.full_cost) +

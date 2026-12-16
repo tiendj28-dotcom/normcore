@@ -1,9 +1,10 @@
 # UX Foundations: Normcore
 
-> Status: Draft · Version: 1.1 · Last updated: 2026-11-13
+> Status: Draft · Version: 1.2 · Last updated: 2026-12-15
 > Sources: docs/srs.md · docs/architecture.md · docs/use-cases.md
 > Design system: **docs/design.md** (quy ước giao diện; giá trị thiết kế lấy từ hệ thiết kế có sẵn của Frappe Desk, không định nghĩa bộ token riêng)
 > Bản 1.1 gộp phần màn hình của `docs/sua-doi-1.1/architecture-ux.md`: thêm SCR-DSK-032 đến SCR-DSK-041 (phân hệ E, cận lâm sàng), sửa 10 màn hình, thêm luồng 4. Phần thêm mang nhãn **[1.1]**.
+> Bản 1.2 (AMD-UX12-01): hướng giao diện đổi từ "mật độ thông tin cao" sang "tối giản, một việc chính mỗi màn hình". Thêm mục A6 (8 nguyên tắc), sửa A1 và A3, thêm bảng "Thay đổi ở bản 1.2 theo màn hình", thêm 5 thành phần, thêm UXQ-07 đến UXQ-11. Mã SCR-DSK-xxx và 5 nguyên tắc mục A5 giữ nguyên. Phần thêm, sửa mang nhãn **[1.2]**. Bảng rà soát và số đo: `docs/ux-1.2/ra-soat-giao-dien.md`.
 
 ## 1. Overview
 
@@ -17,7 +18,7 @@ Nguồn thiết kế: dùng hệ thiết kế có sẵn của Frappe Desk làm k
 
 ### A1. Brand and visual direction
 
-Giao diện làm việc, mật độ thông tin cao, trung tính, theo phong cách Desk. Không thêm màu thương hiệu riêng ở v1. Chi tiết: design.md mục 1.
+**[1.2]** Giao diện làm việc tối giản, trung tính, theo phong cách Desk: mỗi màn hình một việc chính, thoáng, ít nút. Yêu cầu này thay cho "mật độ thông tin cao" của bản 1.0 và 1.1 (AMD-UX12-01). Người dùng là bác sĩ, trưởng khoa, kỹ thuật viên xét nghiệm, kế toán, lãnh đạo bệnh viện công: bận và không rành phần mềm. Thước đo: người mới mở màn hình là biết mình đang ở đâu trong chuỗi và việc tiếp theo là gì. Không thêm màu thương hiệu riêng; chỉ một màu nhấn (màu nút chính của Desk). Chi tiết: design.md mục 1.
 
 ### A2. Voice and tone
 
@@ -25,7 +26,7 @@ Tiếng Việt, ngắn, dùng thuật ngữ của ngành: "quy trình kỹ thu�
 
 ### A3. Design language summary
 
-Bảng màu, kiểu chữ, khoảng cách, thành phần và trạng thái lấy nguyên từ Frappe Desk v15. Ba trang tùy biến dùng biến CSS của Desk để tự theo giao diện sáng, tối. Không có bảng giá trị ở đây; xem design.md mục 2 và 3.
+Bảng màu, khoảng cách, thành phần và trạng thái lấy nguyên từ Frappe Desk (viết cho v15, **[1.2]** đã đối chiếu biến CSS và kiểu nút với v16). Các trang tùy biến và thành phần tự dựng dùng biến CSS của Desk để tự theo giao diện sáng, tối. **[1.2]** Phông chữ: Be Vietnam Pro cho toàn bộ, cột số dùng `tabular-nums`. Không có bảng giá trị ở đây; xem design.md mục 2 và 3.
 
 ### A4. Accessibility standard
 
@@ -38,6 +39,19 @@ Theo NFR-USE-004: các trang tùy biến đạt tương phản chữ tối thi�
 - **Luôn thấy nguồn gốc.** Mọi con số tiền có liên kết đến dòng tạo ra nó; mọi đoạn quy trình có liên kết đến trích dẫn. **[1.1]** Mọi chi phí cận lâm sàng hiện mẫu số đã dùng để chia và nguồn của mẫu số (số thực tế hay ước tính từ kế hoạch) [NFR-CPL-003].
 - **Đề xuất của AI luôn khác biệt bằng mắt.** Nhãn "Đề xuất" và nền nhạt cho đến khi được chấp nhận [FR-AI-008].
 - **Cảnh báo không chặn, lỗi thì chặn.** Cảnh báo màu vàng cho phép đi tiếp; lỗi màu đỏ liệt kê đầy đủ việc phải sửa.
+
+### A6. Nguyên tắc tối giản [1.2]
+
+Tám nguyên tắc dưới đây áp cho mọi màn hình; khi mâu thuẫn với A5 thì A5 thắng.
+
+1. **Mỗi màn hình một việc chính, một nút chính.** Nút chính đổi theo trạng thái bản ghi. Hành động phụ (xuất, in, xem báo cáo, nhân bản, sửa đổi) nằm trong menu ⋯ của trang. Riêng hành động từ chối đứng cạnh nút chính ở dạng nút thường.
+2. **Chuỗi là xương sống.** Quy trình → Định mức → Giá thành → Giá duyệt luôn hiện ở đầu các màn hình thuộc chuỗi: bước nào xong, đang ở bước nào, và một nút đi tiếp (khối "Việc tiếp theo").
+3. **Mỗi vai trò chỉ thấy việc của mình.** Trang chủ là "Việc cần làm": danh sách việc đang chờ chính người đó, mỗi việc một nút. Số dịch vụ theo bước đánh dấu "Việc của bạn" ở bước thuộc vai trò.
+4. **Ẩn bớt chứ không bỏ.** Danh mục, cấu hình, khối ít dùng, cột phụ, bộ lọc phụ thu gọn mặc định và mở được bằng một lần bấm.
+5. **Chữ dễ hiểu.** Tên trước, mã sau (mã nhỏ, mờ). Không lộ thuật ngữ kỹ thuật, mã băm, mã yêu cầu. Trường khó có một dòng gợi ý ngắn bên dưới.
+6. **Trạng thái trống, đang tải, lỗi được thiết kế.** Trống: một câu nói màn hình dùng để làm gì và một nút đầu tiên. Lỗi tải: câu báo lỗi và nút "Thử lại".
+7. **Thoáng, tối đa một màu nhấn.** Màu chỉ dùng cho trạng thái và luôn kèm chữ. Nhãn trạng thái dài 1 đến 3 từ; lời giải thích là chữ thường bên dưới.
+8. **Bảng số liệu lớn mặc định cột thiết yếu.** Cột khác bật khi cần và được nhớ trên máy của người dùng; dòng nhóm, thu gọn theo bước.
 
 ---
 
@@ -253,11 +267,37 @@ Kiểu: **L** danh sách chuẩn, **F** form chuẩn, **P** trang tùy biến, *
 | SCR-DSK-040 **[1.1]** | Phân tích độ nhạy | P nhẹ | Ba ô giả định (sản lượng, đơn giá, hình thức có máy); giá thành gốc và giá thành thử cạnh nhau | Giả định không hợp lệ; nhãn "Kết quả thử, không lưu" |
 | SCR-DSK-041 **[1.1]** | Mẫu định mức | F | Nhóm chuyên ngành; bảng khoản mục, cấu phần, cấp phát sinh, bắt buộc | |
 
+#### Thay đổi ở bản 1.2 theo màn hình [1.2]
+
+Bảng kiểm kê phía trên giữ nguyên mục đích và trạng thái của từng màn hình. Bảng này ghi phần trình bày đổi ở bản 1.2. Màn hình không có trong bảng: chưa đổi.
+
+| Màn hình | Đổi ở bản 1.2 |
+| :-- | :-- |
+| Trang chủ (SCR-DSK-001) | Lời chào theo người dùng; "Việc cần làm" mỗi việc một dòng có tên dịch vụ và một nút; khi không có việc chờ thì gợi ý việc bắt đầu theo vai trò; 5 ô số dịch vụ theo bước, mở danh sách đã lọc; lối tắt thu vào "Danh mục và thiết lập" |
+| Dịch vụ kỹ thuật (SCR-DSK-006) | Thanh chuỗi 4 bước chiếm trọn bề ngang; khối "Việc tiếp theo" với một nút chính theo tình trạng; ô giá duyệt ghi rõ ngày áp dụng; hành động phụ vào menu ⋯; khối ít dùng thu gọn |
+| Quy trình kỹ thuật, form (SCR-DSK-007) | Nút chính theo trạng thái ("Mở trình soạn" hoặc "Ban hành"); thanh chuỗi; gợi ý dưới trường khó; phần còn lại vào menu ⋯ |
+| Trình soạn; thẩm định và duyệt (SCR-DSK-009, 010) | Tiêu đề là tên dịch vụ, có lối "Về dịch vụ" và thanh chuỗi gọn; ô chọn quy trình ẩn khi đã mở một quy trình; khi duyệt chỉ còn nút chính và "Từ chối", phần còn lại vào "Thao tác khác"; chế độ chỉ đọc hiện văn bản đã định dạng, phần trống ghi "Chưa có nội dung" |
+| Bộ định mức, form (SCR-DSK-013) | Nút chính "Mở lưới định mức"; "Khóa" đứng cạnh; không còn nút "Lưu" khi đã khóa hoặc đã thay thế; thanh chuỗi. Các lối đi khác mở thẳng lưới, không qua form này |
+| Lưới định mức (SCR-DSK-014) | Cột đầu là nguồn lực (tên trước mã), ghim khi cuộn; mặc định cột thiết yếu, cột khác bật trong menu "Cột"; tiêu đề cột ghim; tiền kèm " đ"; cảnh báo thiếu liệt kê dòng; tiêu đề trang là tên dịch vụ, có "Về dịch vụ", thanh chuỗi gọn và "Việc tiếp theo" |
+| Phiếu bấm giờ; nhập số liệu kế toán (SCR-DSK-015, 020) | Một nút chính của form; lối sang báo cáo vào menu ⋯; lần nhập đã chốt không còn nút "Lưu" |
+| Lần tính giá (SCR-DSK-022) | Nút chính theo trạng thái (Tính → Mở bảng đối soát → Mở bàn so sánh giá); "Khóa" đứng cạnh khi đã tính; khối "Việc tiếp theo"; dải "Đã khóa" không còn mã băm (mã ảnh chụp chuyển xuống dòng gợi ý); bảng kết quả gộp ô tên dịch vụ, nhãn kết quả một dòng |
+| Bảng giải trình dịch vụ (SCR-DSK-023) | Màn hình chỉ đọc không có nút chính; thanh chuỗi; ba con số giá ở đầu; khối k viết bằng chữ thay cho ký hiệu; công cụ phụ vào menu ⋯ |
+| Bàn so sánh giá (SCR-DSK-026) | Tiêu đề là tên lần tính giá, có "Về lần tính giá" và "Việc tiếp theo"; bộ lọc đơn vị tham chiếu thu gọn; trạng thái "chưa có giá tham chiếu" kèm nút; tên dịch vụ trước mã |
+| Phương án giá (SCR-DSK-027) | Một nút chính theo bước duyệt; "Từ chối" đứng cạnh (nhãn cũ: "Bỏ"); nút "Thao tác" của workflow ở dạng nút thường; khối "Việc tiếp theo" theo trạng thái |
+| Hệ thống xét nghiệm (SCR-DSK-032) | Thanh chuỗi của dịch vụ (bước Định mức lấy bộ của chính hệ thống); gợi ý dưới bốn trường tỷ lệ; khối tình trạng dùng nhãn 1 đến 2 từ kèm câu giải thích; ngừng dùng, kế hoạch chất lượng vào menu ⋯ |
+| Kế hoạch chất lượng (SCR-DSK-033) | Gợi ý không còn ký hiệu công thức và mã yêu cầu |
+| Nhập dữ liệu từ Excel (SCR-DSK-037) | Nút chính đi theo bước: tải tệp lên → kiểm tra → xác nhận ghi; có dòng hướng dẫn các bước |
+
 #### Surface-specific components
 
 | Thành phần | Dùng ở | Mô tả |
 | :-- | :-- | :-- |
-| Thẻ tình trạng chuỗi | SCR-DSK-001, 005, 006 | Bốn chấm nối: quy trình, định mức, giá thành, giá duyệt; mỗi chấm có màu trạng thái |
+| Thẻ tình trạng chuỗi | SCR-DSK-005 (**[1.2]** ở 001 và 006 thay bằng thanh chuỗi 4 bước) | Bốn chấm nối: quy trình, định mức, giá thành, giá duyệt; mỗi chấm có màu trạng thái |
+| Thanh chuỗi 4 bước **[1.2]** | SCR-DSK-006, 007, 009, 010, 013, 014, 023, 032 | Bốn ô Quy trình, Định mức, Giá thành, Giá duyệt: số thứ tự hoặc dấu ✓, nhãn trạng thái, ngày, lối "Mở"; ô của bước chưa xong đầu tiên có viền đậm; bản gọn một hàng cho trang tùy biến |
+| Khối "Việc tiếp theo" **[1.2]** | SCR-DSK-006, 014, 022, 026, 027 | Một câu nói việc cần làm, nhiều nhất một nút chính, tùy chọn một dòng gợi ý |
+| Menu "Cột" **[1.2]** | SCR-DSK-014 | Bật, tắt cột phụ; có bộ chọn sẵn; lựa chọn được nhớ trên máy người dùng |
+| Ô số theo bước **[1.2]** | SCR-DSK-001 | Năm ô: cần soạn quy trình, cần lập định mức, cần tính giá thành, cần duyệt giá, đã có giá duyệt; bấm mở danh sách dịch vụ đã lọc; ô thuộc vai trò ghi "Việc của bạn" |
+| Gợi ý dưới trường **[1.2]** | Form có trường khó (SCR-DSK-007, 032, 033) | Một dòng chữ nhỏ, màu chữ phụ, nói trường dùng để làm gì hoặc khi nào để mặc định |
 | Bảng trích dẫn | SCR-DSK-009, 010 | Cột phải, hiển thị trích dẫn của phần hoặc bước đang chọn, mở được mục nguồn |
 | Thẻ bước | SCR-DSK-009, 010, 014 | Mã bước, giai đoạn, tên, mô tả; nút Lên/Xuống để sắp lại ở chế độ soạn (dùng được bằng bàn phím); kéo chuột là tùy chọn sau **[AMD-005]** |
 | Nhãn quan hệ | SCR-DSK-009, 010 | "Theo hướng dẫn", "Khác biệt", "Chưa có căn cứ" |
@@ -283,4 +323,9 @@ Không có.
 | UXQ-03 | Phiếu bấm giờ có cần dùng khi mất mạng không. v1 không hỗ trợ ngoại tuyến. |
 | UXQ-04 | Mẫu trình bày quy trình ban hành (TBD-04) quyết định bố cục bản in; chưa có. |
 | UXQ-05 | Lưới định mức với dịch vụ có trên 100 dòng: cần kiểm tra khả năng dùng trên màn hình 14 inch. **[1.1]** Hai cột mới (cấp phát sinh, nhân k) làm lưới rộng hơn; kiểm tra lại cùng lúc. |
+| UXQ-07 **[1.2]** | Thanh bên đổi theo phân hệ kỹ thuật (NC Core, NC Costing, NC Procedure, NC Benchmark). Cần một thanh bên duy nhất cho Normcore, nhóm theo việc. Chưa làm ở bản 1.2; cần cấu hình Workspace Sidebar của Desk v16. |
+| UXQ-08 **[1.2]** | Phông Be Vietnam Pro áp cho toàn bộ Desk của site, kể cả app khác cùng site. Nếu chủ dự án muốn giới hạn trong Normcore thì cần đổi cách nạp. |
+| UXQ-09 **[1.2]** | Bảng con và trường liên kết vẫn hiện mã (dịch vụ, khoa, mặt hàng) vì DocType chưa khai trường tiêu đề. Sửa cần đổi DocType, nằm ngoài phạm vi chỉ sửa giao diện. Tương tự: số lẻ thừa "0,000", "6,000". |
+| UXQ-10 **[1.2]** | Danh sách (cột, bộ lọc mặc định) của SCR-DSK-005, 007, 013, 022, 027, 032 chưa đổi. |
+| UXQ-11 **[1.2]** | Bản 1.2 mới thử trên dữ liệu mẫu với 5 vai trò (quản trị, bác sĩ, trưởng khoa, tài chính, giám đốc). Chưa thử với người dùng thật và 5 lớp người dùng còn lại. |
 | UXQ-06 **[1.1]** | Kỹ thuật viên khoa xét nghiệm có khai được hệ thống xét nghiệm và kế hoạch chất lượng mà không cần tài chính hỗ trợ không. Cần thử với khoa xét nghiệm thí điểm sau FEAT-032. |
