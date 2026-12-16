@@ -14,7 +14,7 @@
 
 ### 1.1 Purpose
 
-Tài liệu này đặc tả đầy đủ yêu cầu của phần mềm Normcore để đội phát triển xây dựng trên Frappe v15. Đây là nguồn gốc duy nhất cho yêu cầu; các tài liệu kiến trúc (`docs/architecture.md`), mô hình dữ liệu (`docs/data-model.md`), UX (`docs/ux-foundations.md`), kế hoạch build (`docs/implementation-plan.md`) và test case (`docs/test-cases.md`) đều dẫn chiếu ID trong tài liệu này.
+Tài liệu này đặc tả đầy đủ yêu cầu của phần mềm Normcore để đội phát triển xây dựng trên Frappe v16. Đây là nguồn gốc duy nhất cho yêu cầu; các tài liệu kiến trúc (`docs/architecture.md`), mô hình dữ liệu (`docs/data-model.md`), UX (`docs/ux-foundations.md`), kế hoạch build (`docs/implementation-plan.md`) và test case (`docs/test-cases.md`) đều dẫn chiếu ID trong tài liệu này.
 
 Người đọc: lập trình viên Frappe, người kiểm thử, chủ dự án, chuyên gia nghiệp vụ định giá.
 
@@ -84,7 +84,7 @@ REF-03 đã được đối chiếu ở mức Điều 1 đến 8 và Phụ lục
 
 ### 2.1 Product perspective
 
-Normcore là một ứng dụng Frappe v15 độc lập, cài trên một site riêng cho mỗi bệnh viện. Hệ thống không phụ thuộc ERPNext.
+Normcore là một ứng dụng Frappe v16 độc lập, cài trên một site riêng cho mỗi bệnh viện. Hệ thống không phụ thuộc ERPNext.
 
 Tác nhân và hệ thống bên ngoài:
 
@@ -120,7 +120,7 @@ Tác nhân và hệ thống bên ngoài:
 
 ### 2.4 Operating environment
 
-- Máy chủ: Frappe Framework v15, MariaDB, Redis, chạy trên Linux; triển khai tại hạ tầng bệnh viện hoặc đám mây.
+- Máy chủ: Frappe Framework v16, MariaDB, Redis, chạy trên Linux; triển khai tại hạ tầng bệnh viện hoặc đám mây.
 - Máy trạm: trình duyệt Chrome hoặc Edge trên máy tính; Chrome hoặc Safari trên máy tính bảng từ 10 inch cho phiếu bấm giờ.
 - Mạng: máy chủ cần đường ra internet tới dịch vụ AI nếu dùng AI qua API bên ngoài.
 
@@ -128,7 +128,7 @@ Tác nhân và hệ thống bên ngoài:
 
 | Mã | Ràng buộc | Nguồn |
 | :-- | :-- | :-- |
-| C-01 | Nền tảng Frappe Framework v15 | Chủ dự án |
+| C-01 | Nền tảng Frappe Framework v16 (đổi từ v15 theo quyết định chủ dự án 01/12/2026, NORM-108) | Chủ dự án |
 | C-02 | Ứng dụng độc lập, không yêu cầu cài ERPNext | Quyết định 13/11/2026 |
 | C-03 | Khách hàng đầu tiên là bệnh viện công; bộ ánh xạ kế toán theo chế độ hành chính, sự nghiệp (REF-06) làm trước | Quyết định 13/11/2026 |
 | C-04 | Nhà cung cấp AI để mở, đổi được bằng cấu hình, không sửa mã | Quyết định 13/11/2026 |
@@ -571,7 +571,7 @@ Nhóm mới ở bản 1.1. Áp dụng cho mọi thiết bị của Normcore, kh�
 | NFR-USE-002 | Usability | Sau 60 phút hướng dẫn, người soạn tạo được một dự thảo quy trình 10 bước và gửi duyệt trong 15 phút. | Should |
 | NFR-USE-003 | Usability | Phiếu bấm giờ thao tác được trên máy tính bảng màn hình từ 768 px bề ngang, mỗi lần ghi một bước không quá 3 lần chạm. | Should |
 | NFR-USE-004 | Accessibility | Các trang tùy biến đạt tương phản chữ tối thiểu 4,5:1 và thao tác được bằng bàn phím. | Should |
-| NFR-CMP-001 | Compatibility | Chạy trên Frappe Framework v15, không cần ERPNext; trình duyệt Chrome và Edge hai phiên bản mới nhất. | Must |
+| NFR-CMP-001 | Compatibility | Chạy trên Frappe Framework v16 (chủ dự án chấp nhận ngày 01/12/2026, thay v15; NORM-108), không cần ERPNext; trình duyệt Chrome và Edge hai phiên bản mới nhất. | Must |
 | NFR-CPL-001 | Compliance | 100% dòng chi phí trong bảng giải trình có liên kết đến bước quy trình hoặc quy tắc phân bổ, và đến nguồn đơn giá. | Must |
 | NFR-CPL-002 | Compliance | Cấu trúc cột của các tệp xuất theo Phụ lục II đến V khớp mẫu chính thức của REF-03 khi đối chiếu từng cột. | Must |
 | NFR-CPL-003 | Compliance | 100% dòng chi phí cận lâm sàng trong bảng giải trình hiển thị cấp phát sinh, mẫu số đã dùng để chia và nguồn của mẫu số (số thực tế hoặc ước tính từ kế hoạch). | Must |

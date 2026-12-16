@@ -1,4 +1,4 @@
-# CI cho app normcore (Frappe v15, không ERPNext).
+# CI cho app normcore (Frappe v16, không ERPNext; chủ dự án chấp nhận v16 ngày 01/12/2026, NORM-108).
 # Agent được sửa tệp này ở giai đoạn bootstrap/integrate nếu cấu trúc app thật khác giả định,
 # nhưng không được bỏ bước kiểm nào.
 name: CI
@@ -31,7 +31,8 @@ jobs:
           python3 docs/golden/golden_cls.py
           python3 docs/tools/build_rtm.py docs
       - name: Tài liệu chỉ đọc không bị đổi trong PR
-        if: github.event_name == 'pull_request'
+        # Ngoại lệ có chủ: PR gắn nhãn "doc-change-approved" (người có quyền ghi gắn sau khi chủ dự án/Lead duyệt).
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'doc-change-approved')
         run: |
           git fetch -q origin ${{ github.base_ref }}
           CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- \
@@ -52,52 +53,62 @@ jobs:
         run: python3 scripts/check_conventions.py
 
   site-tests:
-    name: Test trên site Frappe v15
-    runs-on: ubuntu-22.04
+    name: Test trên site Frappe v16
     needs: docs-and-unit
+    # Runner tự đặt trên VPS (cùng runner với deploy staging). Cổng dịch vụ dời khỏi 3306/13000/11000
+    # để không đụng MariaDB/Redis của bench dev trên máy.
+    runs-on: [self-hosted, normcore-staging]
+    timeout-minutes: 60
     services:
       mariadb:
         image: mariadb:10.6
         env:
           MARIADB_ROOT_PASSWORD: root
-        ports: ["3306:3306"]
+        ports: ["13306:3306"]
         options: --health-cmd="mariadb-admin ping -proot" --health-interval=5s --health-timeout=2s --health-retries=10
       redis-cache:
         image: redis:7
-        ports: ["13000:6379"]
+        ports: ["13100:6379"]
       redis-queue:
         image: redis:7
-        ports: ["11000:6379"]
+        ports: ["11100:6379"]
     steps:
       - uses: actions/checkout@v4
         with:
           path: app
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.14"
       - uses: actions/setup-node@v4
         with:
-          node-version: "18"
+          node-version: "24"
       - name: Cấu hình MariaDB
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client libmariadb-dev wkhtmltopdf
-          mysql --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
-      - name: Dựng bench
+          # VPS đã có mariadb-client, libmariadb-dev, wkhtmltopdf (cùng gói bench staging dùng).
+          mysql --host 127.0.0.1 --port 13306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
+      - name: Dựng bench (Frappe v16, không ERPNext)
         run: |
           pip install frappe-bench
           npm install -g yarn
-          bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
-          cd ~/frappe-bench
+          # Bench đặt trong RUNNER_TEMP, không đụng bench dev/staging của máy.
+          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python)" "$RUNNER_TEMP/frappe-bench"
+          cd "$RUNNER_TEMP/frappe-bench"
           bench set-config -g db_host 127.0.0.1
-          bench set-config -g redis_cache redis://127.0.0.1:13000
-          bench set-config -g redis_queue redis://127.0.0.1:11000
-          bench set-config -g redis_socketio redis://127.0.0.1:13000
+          bench set-config -g db_port 13306
+          bench set-config -g redis_cache redis://127.0.0.1:13100
+          bench set-config -g redis_queue redis://127.0.0.1:11100
+          bench set-config -g redis_socketio redis://127.0.0.1:13100
+          # Ghi phiên bản thật vào log để nghiệm thu: phải là 16.x.
+          python -c "import frappe; print('FRAPPE_VERSION', frappe.__version__)"
+          python -c "import frappe; assert frappe.__version__.startswith('16.'), frappe.__version__"
           bench get-app normcore "$GITHUB_WORKSPACE/app"
-          bench new-site normcore.test --mariadb-root-password root --admin-password admin --no-mariadb-socket
+          # Bench chỉ có frappe + normcore: không cài erpnext (NFR-CMP-001, C-02).
+          bench new-site normcore.test --db-port 13306 --mariadb-root-password root --admin-password admin --no-mariadb-socket
           bench --site normcore.test install-app normcore
+          bench --site normcore.test list-apps
           bench --site normcore.test set-config allow_tests true
           bench build --app normcore
       - name: Chạy test trên site
         run: |
-          cd ~/frappe-bench
+          cd "$RUNNER_TEMP/frappe-bench"
           bench --site normcore.test run-tests --app normcore
