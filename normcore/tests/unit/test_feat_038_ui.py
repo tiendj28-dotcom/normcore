@@ -97,7 +97,8 @@ class TestFeat038Ui(unittest.TestCase):
 
 	def test_luoi_va_api_norm_khong_doi(self):
 		out = subprocess.run(
-			["git", "diff", "origin/develop", "--", "normcore/public/js/norm_grid/", "normcore/api/norm.py"],
+			# DEF-UX12-01: chỉ canh api/norm.py; lưới định mức (SCR-DSK-014) được làm lại ở bản 1.2 (AMD-UX12-01)
+			["git", "diff", "origin/develop", "--", "normcore/api/norm.py"],
 			cwd=ROOT.parent,
 			capture_output=True,
 			text=True,

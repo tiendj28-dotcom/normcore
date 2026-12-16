@@ -90,7 +90,7 @@ Nhận xét: phần giảm nằm ở chỗ đi từ bước này sang bước k�
 
 | Việc kiểm tra | Kết quả |
 | :-- | :-- |
-| `pytest normcore/tests/unit normcore/tests/golden` | Trước: 1385 đạt. Sau: 1382 đạt, 3 không đạt. Ba test không đạt là ba test canh giữ so thư mục `norm_grid/` với `origin/develop` (xem AMD-UX12-01); chúng báo lỗi cho mọi thay đổi ở lưới định mức cho tới khi nhánh được gộp. Không sửa test. |
+| `pytest normcore/tests/unit normcore/tests/golden` | Trước: 1385 đạt. Sau: 1382 đạt, 3 không đạt. Ba test không đạt là ba test canh giữ so thư mục `norm_grid/` với `origin/develop` (xem AMD-UX12-01); chúng báo lỗi cho mọi thay đổi ở lưới định mức cho tới khi nhánh được gộp. Cập nhật 16/12/2026: chủ dự án quyết sửa ba test này để chỉ canh `normcore/api/norm.py` (DEF-UX12-01). |
 | Bộ golden | `docs/golden/golden_engine.py` và `golden_cls.py`: kết quả in ra giống từng byte giữa bản trước và bản sau. Không tệp nào dưới `docs/golden`, `normcore/tests`, `normcore/api` hay mã tính giá bị sửa. |
 | Bộ test trên site (Frappe 16.66, site trắng) | 2413 test. Trước: 18 test không đạt (lỗi môi trường dựng thử: thư điện tử, trang đăng nhập, hàng đợi, `total_fields`). Sau: 21 test không đạt, gồm đúng 18 test đó và 3 test canh giữ nói trên; không có test nghiệp vụ nào đổi kết quả. Một lần chạy trước đó có thêm 4 test tìm kiếm thư viện không đạt trong lúc máy chủ cơ sở dữ liệu đang bận việc khác; chạy lại riêng và chạy lại toàn bộ đều đạt. |
 | `scripts/check_conventions.py` | Đạt. |
