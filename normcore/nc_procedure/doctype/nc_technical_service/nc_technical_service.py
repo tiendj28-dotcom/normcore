@@ -2,10 +2,59 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from normcore.procedure import service_rules
+from normcore.procedure import service_rules, technique_catalog
+
+CATALOG_FIELDS = ("technique_name", "chapter", "moh_stt", "legacy_codes", "pttt_class")
 
 
 class NCTechnicalService(Document):
+	def before_insert(self):
+		# Đặt tên theo service_code chạy sau before_insert: mã danh mục phải có trước đó
+		self.apply_catalog()
+
+	def before_validate(self):
+		self.apply_catalog()
+
+	def apply_catalog(self):
+		"""AMD-SVC2538-01, FR-SVC-013, FR-SVC-014: dịch vụ trong danh mục QĐ 2538 lấy mã, tên, chương,
+		STT chung, mã TT 43/21, phân loại PTTT từ danh mục; dịch vụ ngoài danh mục tự đặt mã và tên (TBD-19)."""
+		is_new = self.is_new()
+		if is_new and not self.catalog_code and not self.out_of_catalog and self.service_code:
+			# Nhập Excel, API, dữ liệu cũ: mã có trong danh mục thì coi là mã danh mục
+			code = self.service_code.strip()
+			if frappe.db.exists("NC Technique Catalog", code):
+				self.catalog_code = code
+		if self.catalog_code and not self.out_of_catalog:
+			cat = frappe.db.get_value("NC Technique Catalog", self.catalog_code, CATALOG_FIELDS, as_dict=True)
+			if not cat:
+				frappe.throw(_("Mã {0} không có trong danh mục kỹ thuật QĐ 2538").format(self.catalog_code))
+			if is_new:
+				self.service_code = self.catalog_code
+			elif self.service_code != self.catalog_code:
+				frappe.throw(
+					_("Dịch vụ {0} đã lưu với mã {0}, không gắn được với mã danh mục {1}").format(
+						self.service_code, self.catalog_code
+					)
+				)
+			self.service_name = cat.technique_name
+			self.specialty = cat.chapter
+			self.moh_stt = cat.moh_stt
+			self.legacy_codes = cat.legacy_codes
+			self.pttt_class = cat.pttt_class
+			return
+		self.out_of_catalog = 1
+		self.catalog_code = None
+		self.moh_stt = None
+		self.legacy_codes = None
+		self.pttt_class = None
+		if is_new and technique_catalog.looks_like_catalog_code(self.service_code):
+			frappe.throw(
+				_(
+					"Mã dạng số chương.STT dành cho danh mục QĐ 2538; mã {0} không có trong danh mục. "
+					"Dịch vụ ngoài danh mục cần mã khác dạng này"
+				).format(self.service_code)
+			)
+
 	def validate(self):
 		self.validate_departments()
 		self.validate_paraclinical()

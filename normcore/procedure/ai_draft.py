@@ -1,8 +1,11 @@
-"""Đọc kết quả AI soạn dự thảo quy trình và dựng các dòng của bản nháp (FR-AI-002..005).
+"""Đọc kết quả AI soạn dự thảo quy trình và dựng các dòng của bản nháp (FR-AI-002..005, FR-AI-019..021).
 
 Module thuần: không phụ thuộc framework, test bằng pytest không cần site.
 """
 
+import json
+import re
+import unicodedata
 from collections import namedtuple
 from html import escape
 
@@ -25,9 +28,56 @@ LABOR = "Nhân lực"
 LABOR_UOM = "phút"
 MAX_REASON = 1000
 
+# AMD-QTKT-01: ô của bản nháp ↔ phần của mục hướng dẫn QTKT (FR-LIB-014). Phần 6 (steps) ứng với các bước.
+SOURCE_PART = {
+	"overview": "overview",
+	"indications": "indications",
+	"contraindications": "contraindications",
+	"cautions": "cautions",
+	"preparation_notes": "preparation",
+	"monitoring": "monitoring",
+	"references": "references",
+}
+CLINICAL, LAB = "Lâm sàng", "Xét nghiệm"
+LAB_QUALITY_HEAD = "6. TIÊU CHUẨN ĐÁNH GIÁ VÀ ĐẢM BẢO CHẤT LƯỢNG"
+# Tài liệu tham khảo được thêm dòng căn cứ nên chỉ đòi chứa nguyên văn của nguồn.
+CONTAINS_ONLY = frozenset({"references"})
+
+# FR-AI-021: khung theo văn bản QTKT của Bộ khi không có văn bản nguồn; không có nội dung chuyên môn.
+SKELETON_SECTIONS = {
+	"overview": "",
+	"indications": "",
+	"contraindications": "",
+	"cautions": "",
+	"preparation_notes": "5.1. Người thực hiện\n5.2. Thuốc\n5.3. Vật tư, thiết bị y tế\n5.4. Người bệnh\n"
+	"5.5. Hồ sơ bệnh án\n5.6. Thời gian thực hiện kỹ thuật:\n5.7. Địa điểm thực hiện kỹ thuật:\n"
+	"5.8. Kiểm tra hồ sơ và người bệnh",
+	"monitoring": "7.1. Tai biến trong khi thực hiện kỹ thuật\n7.2. Tai biến sau khi thực hiện kỹ thuật\n"
+	"7.3. Biến chứng muộn",
+	"references": "",
+}
+SKELETON_FINAL_STEP = {
+	"phase": "Kết thúc",
+	"step_title": "Kết thúc quy trình",
+	"description": "- Đánh giá tình trạng người bệnh sau thực hiện kỹ thuật.\n"
+	"- Hoàn thiện ghi chép hồ sơ bệnh án, lưu hồ sơ.\n- Bàn giao người bệnh cho bộ phận tiếp theo.",
+	"reference_minutes": None,
+}
+
 Draft = namedtuple("Draft", ["sections", "steps", "warnings"])
 BuildResult = namedtuple(
-	"BuildResult", ["sections", "steps", "resources", "citations", "rejected", "rejected_reasons", "warnings"]
+	"BuildResult",
+	[
+		"sections",
+		"steps",
+		"resources",
+		"citations",
+		"rejected",
+		"rejected_reasons",
+		"warnings",
+		"verbatim_flags",
+	],
+	defaults=((),),
 )
 
 
@@ -124,6 +174,12 @@ def parse_draft(data):
 		)
 	if errors:
 		raise DraftError("Kết quả AI sai cấu trúc: " + "; ".join(errors) + ".")
+	# AMD-QTKT-01: AI ghi chú thay cho từ chối (yêu cầu không khớp dịch vụ hoặc nguồn...)
+	notes = data.get("notes")
+	for note in notes if isinstance(notes, list) else []:
+		note = str(note or "").strip()
+		if note:
+			warnings.append("AI ghi chú: " + note[:500])
 	return Draft(sections, steps, warnings)
 
 
@@ -139,6 +195,102 @@ def _html(text):
 	if not text:
 		return ""
 	return "".join(f"<p>{escape(p.strip())}</p>" for p in text.split("\n") if p.strip())
+
+
+_TAG = re.compile(r"</?[a-zA-Z][a-zA-Z0-9]*(?:\s[^<>]*)?/?>")
+# Dòng mở đoạn mới: gạch đầu dòng, đánh số (5.1., 7.2, 1.), mục chữ (a., b)), hoặc sau dòng kết thúc bằng ":".
+_NEW_PARA = re.compile(r"^\s*(?:[-\u2013\u2022+*]|\d+(?:\.\d+)*[.)]?(?=\s)|[a-zđ][.)](?=\s))", re.IGNORECASE)
+
+
+def plain_text(text):
+	"""Chữ thuần cho ô của bản nháp: trình soạn hiện ô bằng ô nhập chữ nên không lưu thẻ HTML."""
+	lines = [ln.rstrip() for ln in _TAG.sub("", text or "").splitlines()]
+	return "\n".join(lines).strip()
+
+
+_SUB_HEAD = re.compile(r"^\d+(?:\.\d+)+\.?\s")
+
+
+def reflow(text):
+	"""Nối các dòng bị ngắt giữa câu do xuống dòng của PDF; giữ nguyên chữ (DI-08 so sánh bỏ khoảng trắng).
+
+	"…để tháo dịch" / "màng phổi ra ngoài." thành một dòng; dòng mở bằng "- ", "5.1.", "a." vẫn xuống dòng.
+	"""
+	out = []
+	for ln in (text or "").splitlines():
+		ln = ln.strip()
+		if not ln:
+			continue
+		# tiêu đề mục con không dấu câu ("1.1. Mục đích của kỹ thuật") rồi dòng viết hoa: nội dung mới, không nối
+		after_head = (
+			bool(out) and bool(_SUB_HEAD.match(out[-1])) and out[-1][-1] not in ".;," and ln[0].isupper()
+		)
+		if out and not _NEW_PARA.match(ln) and not out[-1].endswith(":") and not after_head:
+			out[-1] = f"{out[-1]} {ln}"
+		else:
+			out.append(ln)
+	return "\n".join(out)
+
+
+def _raw_parts(source):
+	parts = (source or {}).get("procedure_parts")
+	if isinstance(parts, str):
+		try:
+			parts = json.loads(parts)
+		except ValueError:
+			return {}
+	return parts if isinstance(parts, dict) else {}
+
+
+def layout_of(source):
+	"""Mẫu QTKT của mục nguồn: Xét nghiệm nếu có phần riêng của mẫu xét nghiệm (An toàn, Sai sót, Tiêu chuẩn)."""
+	parts = _raw_parts(source)
+	return LAB if any(parts.get(k) for k in ("safety", "errors", "quality")) else CLINICAL
+
+
+def _parts_of(source):
+	"""Phần của mục nguồn theo khóa mẫu lâm sàng; mẫu xét nghiệm: An toàn → cautions, Sai sót + Tiêu chuẩn → monitoring."""
+	parts = _raw_parts(source)
+	if layout_of(source) != LAB:
+		return parts
+	quality = parts.get("quality") or ""
+	monitoring = "\n".join(
+		x for x in (parts.get("errors"), LAB_QUALITY_HEAD if quality else "", quality) if x
+	)
+	return {
+		"overview": parts.get("overview") or "",
+		"preparation": parts.get("preparation") or "",
+		"cautions": parts.get("safety") or "",
+		"steps": parts.get("steps") or "",
+		"monitoring": monitoring,
+		"references": parts.get("references") or "",
+	}
+
+
+def _cmp(text):
+	return citation.normalize(text).casefold()
+
+
+def differs_from_source(target, text, parts):
+	"""FR-AI-020: True nếu nội dung của ô hoặc bước không phải nguyên văn phần nguồn tương ứng.
+
+	Ô so bằng sau chuẩn hóa (tài liệu tham khảo: chỉ cần chứa); bước: mô tả phải nằm trong phần "tiến hành".
+	Nguồn không có phần tương ứng (văn bản không phải QTKT, hoặc phần bị thiếu) thì không kiểm.
+	"""
+	if target[0] == "section":
+		part = parts.get(SOURCE_PART.get(target[1], "")) or ""
+		if not part:
+			return False
+		got, want = _cmp(text), _cmp(part)
+		return want not in got if target[1] in CONTAINS_ONLY else got != want
+	part = parts.get("steps") or ""
+	if not part:
+		return False
+	return _cmp(text) not in _cmp(part)
+
+
+def _target_label(target):
+	return SECTION_KEYS[target[1]] if target[0] == "section" else f"Bước {target[1] + 1}"
 
 
 def build_rows(draft, sources, doctor_request):
@@ -169,11 +321,31 @@ def build_rows(draft, sources, doctor_request):
 				else "",
 			}
 		)
+	# FR-AI-019, FR-AI-020: "Theo hướng dẫn" chỉ đứng được khi nội dung là nguyên văn phần nguồn
+	flags = []
+	for target, rows in citations.items():
+		text = (
+			draft.sections[target[1]]["text"]
+			if target[0] == "section"
+			else draft.steps[target[1]]["description"]
+		)
+		changed = False
+		for c in rows:
+			if c["relation"] != citation.REL_FOLLOW:
+				continue
+			if differs_from_source(target, text, _parts_of(by_name.get(c["legal_section"]))):
+				c["relation"], c["deviation_reason"], changed = citation.REL_DEVIATION, "", True
+		if changed:
+			flags.append(_target_label(target))
+	warnings = list(draft.warnings) + [
+		f'{label}: khác nguyên văn hướng dẫn của Bộ, đã chuyển thành "Khác biệt"; cần điền lý do hoặc khôi phục nguyên văn.'
+		for label in flags
+	]
 	kept_targets = [{"target": t} for t, rows in citations.items() if rows]
 	for lab in citation.label_unsupported(order, kept_targets):
 		citations[lab["target"]].append({"relation": citation.REL_NONE})
 
-	sections = {k: _html(draft.sections[k]["text"]) for k in SECTION_KEYS}
+	sections = {k: plain_text(draft.sections[k]["text"]) for k in SECTION_KEYS}
 	steps = [
 		{
 			"phase": s["phase"],
@@ -189,11 +361,151 @@ def build_rows(draft, sources, doctor_request):
 	for _it, why in res.rejected:
 		reasons[why] = reasons.get(why, 0) + 1
 	return BuildResult(
-		sections, steps, resources, citations, len(res.rejected), reasons, list(draft.warnings)
+		sections, steps, resources, citations, len(res.rejected), reasons, warnings, tuple(flags)
 	)
 
 
-def request_variables(doctor_request, service, current):
+def skeleton_rows():
+	"""FR-AI-021: bản nháp chỉ có khung theo văn bản QTKT của Bộ, mọi ô và bước "Chưa có căn cứ". Không gọi AI."""
+	sections = {k: SKELETON_SECTIONS.get(k, "") for k in SECTION_KEYS}
+	steps = [dict(SKELETON_FINAL_STEP, ai_suggested=1)]
+	order = [("section", k) for k in SECTION_KEYS] + [("step", 0)]
+	citations = {t: [{"relation": citation.REL_NONE}] for t in order}
+	return BuildResult(sections, steps, [[]], citations, 0, {}, [])
+
+
+# ---------------------------------------------------------------------------------------------
+# AMD-QTKT-01: hệ thống tự điền nguyên văn từ phần của mục QTKT; AI chỉ trả các chỗ sửa theo yêu cầu.
+# Chép cả quy trình qua AI vượt giới hạn token đầu ra (bản nháp bị cắt giữa chừng) và dễ sai chữ.
+# ---------------------------------------------------------------------------------------------
+# Mục bước "6.n" (mẫu lâm sàng) hoặc "4.n" (mẫu xét nghiệm); mục con "4.1.1" thuộc mô tả của bước.
+_STEP_HEAD = re.compile(r"^\s*[46]\.(\d{1,2})\.?(?=\s|$)", re.MULTILINE)
+_STEP_TITLE = re.compile(r"^\s*[46]\.\d{1,2}\.?\s*(?:Bước\s*\d+\s*[:.\-]?\s*)?(.*?)\s*:?\s*$", re.IGNORECASE)
+MAX_STEP_TITLE = 140
+TARGET_STEP = re.compile(r"^step:(\d+)$")
+
+
+def _first_line(text):
+	return next((ln.strip() for ln in (text or "").splitlines() if ln.strip()), "")
+
+
+def split_steps(text):
+	"""Phần 6 thành các bước theo mục `6.n`: [(tên, mô tả, giai đoạn)]; mô tả là chuỗi con của phần (DI-08).
+
+	Đoạn trước mục 6.1 (vd "Vô cảm: …") là một bước giai đoạn "Chuẩn bị".
+	"""
+	text = (text or "").strip()
+	if not text:
+		return []
+	cuts = [m.start() for m in _STEP_HEAD.finditer(text)]
+	chunks = []
+	if not cuts or cuts[0] > 0:
+		head = text[: cuts[0] if cuts else len(text)].strip()
+		if head:
+			chunks.append((None, head))
+	for i, at in enumerate(cuts):
+		chunks.append((at, text[at : cuts[i + 1] if i + 1 < len(cuts) else len(text)].strip()))
+	out = []
+	for at, chunk in chunks:
+		first, _, rest = chunk.partition("\n")
+		if at is None:
+			title = first.strip().rstrip(":")
+			body, phase = chunk, "Chuẩn bị"
+		else:
+			title = _STEP_TITLE.match(first).group(1).strip()
+			body = rest.strip() or first.strip()
+			if not title:
+				title = _first_line(rest)
+			low = title.casefold()
+			phase = (
+				"Kết thúc"
+				if "kết thúc" in low
+				else ("Chuẩn bị" if low.startswith("vô cảm") else DEFAULT_PHASE)
+			)
+		out.append((title[:MAX_STEP_TITLE] or "Bước", body, phase))
+	return out
+
+
+def _norm(s):
+	return " ".join(unicodedata.normalize("NFC", s or "").split()).casefold()
+
+
+def primary_source(sources, service_name=""):
+	"""Mục nguồn có phần QTKT dùng để điền sẵn: ưu tiên mục trùng tên dịch vụ, rồi mục đầu tiên có phần."""
+	with_parts = [s for s in sources or [] if _parts_of(s)]
+	exact = [s for s in with_parts if _norm(s.get("heading")) == _norm(service_name)]
+	return (exact or with_parts or [None])[0]
+
+
+def basis_line(src):
+	"""Dòng căn cứ thêm vào tài liệu tham khảo: "<số hiệu> - <tên văn bản>, quy trình số <n>"."""
+	head = " - ".join(x for x in (src.get("doc_number"), src.get("doc_title")) if x)
+	return f"{head}, quy trình số {src.get('section_no')}" if head else ""
+
+
+def verbatim_draft(src):
+	"""Bản nháp dạng kết quả AI, chép nguyên văn từ phần của mục nguồn; mọi ô và bước "Theo hướng dẫn"."""
+	parts = _parts_of(src)
+
+	def cit(text):
+		return [{"section": src["name"], "quote": _first_line(text), "relation": "Theo hướng dẫn"}]
+
+	sections = {}
+	for key in SECTION_KEYS:
+		text = reflow(parts.get(SOURCE_PART[key]))
+		if key == "references" and basis_line(src):
+			text = "\n".join(x for x in (text, basis_line(src)) if x)
+		sections[key] = {"text": text, "citations": cit(parts.get(SOURCE_PART[key])) if text else []}
+	steps = [
+		{
+			"phase": phase,
+			"step_title": title,
+			"description": reflow(body),
+			"reference_minutes": None,
+			"resources": [],
+			"citations": cit(body),
+		}
+		for title, body, phase in split_steps(parts.get("steps"))
+	]
+	if not steps:
+		steps = [dict(SKELETON_FINAL_STEP, resources=[], citations=[])]
+	return {"sections": sections, "steps": steps}
+
+
+def apply_changes(base, data, src):
+	"""Gộp các chỗ sửa AI trả (`changes`) vào bản điền sẵn. Chỗ sửa là "Khác biệt", lý do lấy từ yêu cầu."""
+	merged = json.loads(json.dumps(base, ensure_ascii=False))
+	raw_notes, changes = data.get("notes"), data.get("changes")
+	notes = [str(n) for n in raw_notes if n] if isinstance(raw_notes, list) else []
+	for ch in changes if isinstance(changes, list) else []:
+		if not isinstance(ch, dict) or not str(ch.get("text") or "").strip():
+			continue
+		target = str(ch.get("target") or "").strip()
+		m = TARGET_STEP.match(target)
+		if target in SECTION_KEYS:
+			cell, part = merged["sections"][target], (_parts_of(src).get(SOURCE_PART[target]) or "")
+		elif m and 1 <= int(m.group(1)) <= len(merged["steps"]):
+			cell = merged["steps"][int(m.group(1)) - 1]
+			part = cell["description"]
+			if str(ch.get("step_title") or "").strip():
+				cell["step_title"] = str(ch["step_title"]).strip()[:MAX_STEP_TITLE]
+		else:
+			notes.append(f"Bỏ chỗ sửa không rõ ô '{target}'.")
+			continue
+		cell["description" if m else "text"] = str(ch["text"]).strip()
+		cell["citations"] = [
+			{
+				"section": src["name"],
+				"quote": _first_line(part) or _first_line(src.get("plain_text")),
+				"relation": "Khác biệt",
+				"request_excerpt": str(ch.get("request_excerpt") or ""),
+			}
+		]
+	merged["notes"] = notes
+	return merged
+
+
+def request_variables(doctor_request, service, current, base_steps=None):
 	return {
 		"doctor_request": doctor_request,
 		"service": {"service_code": service.get("service_code"), "service_name": service.get("service_name")},
@@ -201,4 +513,7 @@ def request_variables(doctor_request, service, current):
 		"phases": list(PHASES),
 		"resource_types": list(RESOURCE_TYPES),
 		"section_keys": list(SECTION_KEYS),
+		"section_source_parts": dict(SOURCE_PART),
+		# AMD-QTKT-01: các bước đã điền sẵn từ nguồn, để AI chỉ ra chỗ sửa theo `step:<n>`
+		"prefilled_steps": list(base_steps or []),
 	}

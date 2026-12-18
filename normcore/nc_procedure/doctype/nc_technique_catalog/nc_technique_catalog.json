@@ -1,0 +1,140 @@
+{
+ "actions": [],
+ "autoname": "field:catalog_code",
+ "creation": "2026-12-17 00:00:00.000000",
+ "description": "Danh mục chuyên môn kỹ thuật theo Quyết định 2538/QĐ-BYT ngày 15/6/2023 (Phụ lục 2). Chỉ đọc.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "catalog_code",
+  "technique_name",
+  "chapter",
+  "col_right",
+  "chapter_stt",
+  "moh_stt",
+  "legacy_codes",
+  "pttt_class"
+ ],
+ "fields": [
+  {
+   "fieldname": "catalog_code",
+   "label": "Mã danh mục",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "technique_name",
+   "label": "Tên kỹ thuật",
+   "fieldtype": "Data",
+   "length": 255,
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "chapter",
+   "label": "Chương",
+   "fieldtype": "Link",
+   "options": "NC Specialty",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "col_right",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "chapter_stt",
+   "label": "STT của chương",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "moh_stt",
+   "label": "STT chung",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "legacy_codes",
+   "label": "Mã TT 43/21",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pttt_class",
+   "label": "Phân loại PTTT",
+   "fieldtype": "Select",
+   "options": "\nP1\nP2\nP3\nPD\nT1\nT2\nT3\nTD",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "NC Procedure",
+ "name": "NC Technique Catalog",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "NC Clinician",
+   "read": 1
+  },
+  {
+   "role": "NC Department Head",
+   "read": 1
+  },
+  {
+   "role": "NC Council Member",
+   "read": 1
+  },
+  {
+   "role": "NC Finance",
+   "read": 1
+  },
+  {
+   "role": "NC Resource Manager",
+   "read": 1
+  },
+  {
+   "role": "NC Document Controller",
+   "read": 1
+  },
+  {
+   "role": "NC Director",
+   "read": 1
+  },
+  {
+   "role": "NC Consultant",
+   "read": 1
+  },
+  {
+   "role": "NC Admin",
+   "read": 1
+  },
+  {
+   "role": "NC Auditor",
+   "read": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1
+  }
+ ],
+ "search_fields": "technique_name,legacy_codes",
+ "sort_field": "moh_stt",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "technique_name",
+ "track_changes": 1
+}

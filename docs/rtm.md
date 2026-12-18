@@ -1,10 +1,10 @@
 # Requirements Traceability Matrix: Normcore
 
-> Source: docs/srs.md v1.1, docs/use-cases.md v1.1 · Last updated: 2026-12-15
+> Source: docs/srs.md v1.1, docs/use-cases.md v1.1 · Last updated: 2026-12-18
 > Cột Design ref do kiến trúc ghi (ADR có trường "Requirements addressed" dẫn yêu cầu đó); thiết kế chi tiết từng tính năng sẽ ghi nối thêm.
 > Cột Plan ref do kế hoạch triển khai ghi (mã tính năng hoặc Foundations). Cột Test ref do giai đoạn kiểm thử ghi khi nghiệm thu; test case dự kiến xem Phụ lục A.
 > Tệp này được sinh bằng `docs/tools/build_rtm.py`; chạy lại sau mỗi lần sửa tài liệu nguồn. Không sửa tay.
-> Bản 1.1: 255 FR và 32 NFR. So với bản 1.0: thêm 76 FR và 2 NFR, sửa 9 FR (giữ nguyên mã); danh sách ở Phụ lục B.
+> Bản 1.1: 263 FR và 32 NFR. So với bản 1.0: thêm 84 FR và 2 NFR, sửa 9 FR (giữ nguyên mã); danh sách ở Phụ lục B.
 
 | Req ID | Requirement (short) | Priority | Status | Source | Use case(s) | Design ref | Plan ref | Test ref |
 | :----- | :------------------ | :------- | :----- | :----- | :---------- | :--------- | :------- | :------- |
@@ -29,6 +29,7 @@
 | FR-LIB-011 | Khi người dùng mở một mục, hệ thống phải hiển thị văn bản đã tách bên cạnh… | Should | Active | REF-01 | UC-001 | _TBD_ | FEAT-020 | _TBD_ |
 | FR-LIB-012 | Khi NC Document Controller sửa văn bản thuần của một mục, hệ thống phải lưu… | Should | Active | REF-01 | UC-001 | _TBD_ | FEAT-020 | _TBD_ |
 | FR-LIB-013 | Khi NC Document Controller nạp tài liệu của hãng sản xuất (hướng dẫn sử dụng… | Should | Active | REF-08; REF-09 | UC-025 | ADR-007 | FEAT-038 | _TBD_ |
+| FR-LIB-014 | Khi tách một văn bản hướng dẫn QTKT, hệ thống phải lưu cho mỗi quy trình văn… | Must | Active | REF-08; REF-09 | UC-001 | _TBD_ | FEAT-020 | _TBD_ |
 | FR-SVC-001 | Khi NC Document Controller nhập tệp Excel danh mục kỹ thuật theo mẫu (mã,… | Must | Active | REF-01 | UC-003 | ADR-012 | FEAT-005 | _TBD_ |
 | FR-SVC-002 | Nếu một dòng nhập thiếu mã hoặc tên, hoặc trùng mã trong cùng tệp, thì hệ… | Must | Active | REF-01 | UC-003 | _TBD_ | FEAT-005 | _TBD_ |
 | FR-SVC-003 | Khi người dùng gán khoa thực hiện cho một dịch vụ, hệ thống phải lưu quan hệ… | Must | Active | REF-01 | UC-003 | _TBD_ | FEAT-005 | _TBD_ |
@@ -40,6 +41,9 @@
 | FR-SVC-009 | Khi người dùng khai mã của một dịch vụ trên HIS, LIS hoặc RIS, hệ thống phải… | Must | Active | REF-08; REF-09 | UC-019, UC-022 | _TBD_ | FEAT-031 | _TBD_ |
 | FR-SVC-010 | Ở nơi dịch vụ được đánh dấu là dịch vụ bộ, hệ thống phải lưu danh sách thông… | Should | Active | REF-08; REF-09 | UC-019 | _TBD_ | FEAT-031 | _TBD_ |
 | FR-SVC-011 | Ở nơi dịch vụ được đánh dấu gửi ngoài, hệ thống phải lưu giá hợp đồng gửi… | Could | Active | REF-08; REF-09 | UC-019 | _TBD_ | FEAT-031 | _TBD_ |
+| FR-SVC-012 | Hệ thống phải có sẵn danh mục kỹ thuật của REF-11 (30 chương, 9.943 kỹ… | Must | Active | REF-08; REF-09 | UC-003 | _TBD_ | FEAT-005 | _TBD_ |
+| FR-SVC-013 | Khi người dùng chọn chuyên khoa trên form dịch vụ kỹ thuật, hệ thống phải chỉ… | Must | Active | REF-08; REF-09 | UC-003 | _TBD_ | FEAT-005 | _TBD_ |
+| FR-SVC-014 | Khi người dùng chọn mã dịch vụ, hệ thống phải tự điền tên dịch vụ, STT chung,… | Must | Active | REF-08; REF-09 | UC-003 | _TBD_ | FEAT-005 | _TBD_ |
 | FR-PROC-001 | Khi người soạn tạo quy trình cho một dịch vụ kỹ thuật và một khoa chủ trì, hệ… | Must | Active | REF-01 | UC-004 | _TBD_ | FEAT-006 | _TBD_ |
 | FR-PROC-002 | Nếu dịch vụ đã có một quy trình của cùng khoa chủ trì ở trạng thái "Nháp"… | Must | Active | REF-01 | UC-004 | _TBD_ | FEAT-006 | _TBD_ |
 | FR-PROC-003 | Khi người soạn thêm một bước, hệ thống phải yêu cầu giai đoạn (Chuẩn bị, Thực… | Must | Active | REF-01 | UC-005 | ADR-002 | FEAT-006 | _TBD_ |
@@ -53,6 +57,7 @@
 | FR-PROC-011 | Khi người dùng yêu cầu xuất DOCX một quy trình, hệ thống phải sinh tệp DOCX… | Should | Active | REF-01 | UC-006 | ADR-015 | FEAT-007 | _TBD_ |
 | FR-PROC-012 | Nếu người soạn gửi duyệt một quy trình không có bước nào ở giai đoạn "Thực… | Must | Active | REF-01 | UC-006 | _TBD_ | FEAT-007 | _TBD_ |
 | FR-PROC-013 | Khi người soạn sao chép quy trình từ một dịch vụ khác, hệ thống phải tạo bản… | Could | Active | REF-01 | UC-005 | _TBD_ | FEAT-006 | _TBD_ |
+| FR-PROC-014 | Hệ thống phải hiển thị và in quy trình với các phần đánh số 1 đến 7 như văn… | Should | Active | REF-08; REF-09 | UC-006 | _TBD_ | FEAT-007 | _TBD_ |
 | FR-AI-001 | Khi người soạn nhập yêu cầu (điều kiện của khoa, thiết bị, thuốc, vật tư,… | Must | Active | REF-01; ràng buộc C-04, C-08 | UC-004 | ADR-006 | FEAT-024 | _TBD_ |
 | FR-AI-002 | Khi AI trả kết quả, hệ thống phải tạo bản nháp quy trình có cấu trúc (phần,… | Must | Active | REF-01; ràng buộc C-04, C-08 | UC-004 | ADR-007 | FEAT-024 | _TBD_ |
 | FR-AI-003 | Khi nội dung dự thảo khác nội dung mục hướng dẫn tương ứng do yêu cầu của… | Must | Active | REF-01; ràng buộc C-04, C-08 | UC-004 | _TBD_ | FEAT-024 | _TBD_ |
@@ -71,6 +76,9 @@
 | FR-AI-016 | Khi người dùng yêu cầu AI đề xuất định mức cho một hệ thống xét nghiệm, hệ… | Should | Active | REF-08; REF-09 | UC-025 | ADR-007 | FEAT-038 | _TBD_ |
 | FR-AI-017 | Khi AI trả một đề xuất định mức, hệ thống phải gắn cho đề xuất đó trích dẫn… | Should | Active | REF-08; REF-09 | UC-025 | ADR-007 | FEAT-038 | _TBD_ |
 | FR-AI-018 | Nếu AI đề xuất một mặt hàng hoặc thiết bị không có trong danh mục, thì hệ… | Should | Active | REF-08; REF-09 | UC-025 | _TBD_ | FEAT-038 | _TBD_ |
+| FR-AI-019 | Khi soạn dự thảo từ mục hướng dẫn QTKT đã ánh xạ, hệ thống phải điền mỗi phần… | Must | Active | REF-08; REF-09 | UC-004 | _TBD_ | FEAT-024 | _TBD_ |
+| FR-AI-020 | Nếu một phần hoặc bước của bản nháp mang nhãn "Theo hướng dẫn" mà khác nguyên… | Must | Active | REF-08; REF-09 | UC-004 | _TBD_ | FEAT-024 | _TBD_ |
+| FR-AI-021 | Nếu dịch vụ không có mục hướng dẫn QTKT đã xác nhận và còn hiệu lực, thì sau… | Should | Active | REF-08; REF-09 | UC-004 | _TBD_ | FEAT-024 | _TBD_ |
 | FR-WF-001 | Khi người soạn gửi duyệt một quy trình hợp lệ, hệ thống phải chuyển trạng… | Must | Active | REF-01 | UC-006 | ADR-011 | FEAT-007 | _TBD_ |
 | FR-WF-002 | Khi trưởng khoa đồng ý, hệ thống phải chuyển trạng thái sang "Chờ hội đồng… | Must | Active | REF-01 | UC-006 | ADR-011 | FEAT-007 | _TBD_ |
 | FR-WF-003 | Khi thành viên hội đồng ghi ý kiến, hệ thống phải lưu ý kiến gắn với phần… | Must | Active | REF-01 | UC-006 | ADR-011 | FEAT-007 | _TBD_ |
@@ -311,7 +319,7 @@ Bảng này chỉ để tra cứu; không thay cho cột Test ref.
 | FR-ACC-008 | TC-CLS-22 |
 | FR-LIB-001 | TC-LIB-01 |
 | FR-LIB-002 | TC-LIB-02 |
-| FR-LIB-003 | TC-LIB-01 |
+| FR-LIB-003 | TC-LIB-01, TC-LIB-09, TC-LIB-10 |
 | FR-LIB-005 | TC-LIB-03 |
 | FR-LIB-006 | TC-LIB-04 |
 | FR-LIB-007 | TC-LIB-05 |
@@ -319,7 +327,8 @@ Bảng này chỉ để tra cứu; không thay cho cột Test ref.
 | FR-LIB-009 | TC-LIB-07 |
 | FR-LIB-010 | TC-LIB-08 |
 | FR-LIB-013 | TC-CLS-41 |
-| FR-SVC-001 | TC-SVC-01 |
+| FR-LIB-014 | TC-LIB-09 |
+| FR-SVC-001 | TC-SVC-01, TC-SVC-07 |
 | FR-SVC-002 | TC-SVC-01 |
 | FR-SVC-003 | TC-SVC-04 |
 | FR-SVC-004 | TC-SVC-03 |
@@ -327,6 +336,9 @@ Bảng này chỉ để tra cứu; không thay cho cột Test ref.
 | FR-SVC-007 | TC-SVC-02 |
 | FR-SVC-008 | TC-CLS-20 |
 | FR-SVC-009 | TC-CLS-21 |
+| FR-SVC-012 | TC-SVC-05 |
+| FR-SVC-013 | TC-SVC-06 |
+| FR-SVC-014 | TC-SVC-06 |
 | FR-PROC-001 | TC-PROC-01 |
 | FR-PROC-002 | TC-PROC-02 |
 | FR-PROC-003 | TC-PROC-03 |
@@ -337,9 +349,10 @@ Bảng này chỉ để tra cứu; không thay cho cột Test ref.
 | FR-PROC-009 | TC-PROC-08 |
 | FR-PROC-010 | TC-PROC-07 |
 | FR-PROC-012 | TC-PROC-06 |
+| FR-PROC-014 | TC-PROC-10 |
 | FR-AI-001 | TC-AI-01 |
 | FR-AI-002 | TC-AI-01 |
-| FR-AI-003 | TC-AI-03 |
+| FR-AI-003 | TC-AI-03, TC-AI-14 |
 | FR-AI-004 | TC-AI-04 |
 | FR-AI-005 | TC-AI-02 |
 | FR-AI-008 | TC-AI-10 |
@@ -352,6 +365,9 @@ Bảng này chỉ để tra cứu; không thay cho cột Test ref.
 | FR-AI-016 | TC-CLS-41 |
 | FR-AI-017 | TC-CLS-42 |
 | FR-AI-018 | TC-CLS-43 |
+| FR-AI-019 | TC-AI-12, TC-AI-14 |
+| FR-AI-020 | TC-AI-13 |
+| FR-AI-021 | TC-AI-15 |
 | FR-WF-001 | TC-WF-01 |
 | FR-WF-002 | TC-WF-01 |
 | FR-WF-003 | TC-WF-08 |
@@ -546,7 +562,7 @@ Bảng này chỉ để tra cứu; không thay cho cột Test ref.
 
 ## Phụ lục B — Thay đổi ở bản 1.1
 
-**Yêu cầu mới (78):** FR-ACC-007, FR-ACC-008, FR-LIB-013, FR-SVC-008, FR-SVC-009, FR-SVC-010, FR-SVC-011, FR-AI-016, FR-AI-017, FR-AI-018, FR-RES-016, FR-RES-017, FR-RES-018, FR-RES-019, FR-RES-020, FR-RES-021, FR-RES-022, FR-RES-023, FR-RES-024, FR-RES-025, FR-RES-026, FR-NORM-017, FR-NORM-018, FR-NORM-019, FR-NORM-020, FR-NORM-021, FR-NORM-022, FR-NORM-023, FR-NORM-024, FR-NORM-025, FR-ACCT-012, FR-ACCT-013, FR-ACCT-014, FR-ACCT-015, FR-COST-017, FR-COST-018, FR-COST-019, FR-COST-020, FR-COST-021, FR-COST-022, FR-COST-023, FR-COST-024, FR-COST-025, FR-COST-026, FR-COST-027, FR-COST-028, FR-COST-029, FR-COST-030, FR-COST-031, FR-COST-032, FR-OUT-011, FR-OUT-012, FR-ADM-006, FR-CLS-001, FR-CLS-002, FR-CLS-003, FR-CLS-004, FR-CLS-005, FR-CLS-006, FR-CLS-007, FR-CLS-008, FR-QC-001, FR-QC-002, FR-QC-003, FR-QC-004, FR-QC-005, FR-QC-006, FR-QC-007, FR-QC-008, FR-CMP-001, FR-CMP-002, FR-CMP-003, FR-CMP-004, FR-CMP-005, FR-CMP-006, FR-CMP-007, NFR-REL-003, NFR-CPL-003.
+**Yêu cầu mới (86):** FR-ACC-007, FR-ACC-008, FR-LIB-013, FR-LIB-014, FR-SVC-008, FR-SVC-009, FR-SVC-010, FR-SVC-011, FR-SVC-012, FR-SVC-013, FR-SVC-014, FR-PROC-014, FR-AI-016, FR-AI-017, FR-AI-018, FR-AI-019, FR-AI-020, FR-AI-021, FR-RES-016, FR-RES-017, FR-RES-018, FR-RES-019, FR-RES-020, FR-RES-021, FR-RES-022, FR-RES-023, FR-RES-024, FR-RES-025, FR-RES-026, FR-NORM-017, FR-NORM-018, FR-NORM-019, FR-NORM-020, FR-NORM-021, FR-NORM-022, FR-NORM-023, FR-NORM-024, FR-NORM-025, FR-ACCT-012, FR-ACCT-013, FR-ACCT-014, FR-ACCT-015, FR-COST-017, FR-COST-018, FR-COST-019, FR-COST-020, FR-COST-021, FR-COST-022, FR-COST-023, FR-COST-024, FR-COST-025, FR-COST-026, FR-COST-027, FR-COST-028, FR-COST-029, FR-COST-030, FR-COST-031, FR-COST-032, FR-OUT-011, FR-OUT-012, FR-ADM-006, FR-CLS-001, FR-CLS-002, FR-CLS-003, FR-CLS-004, FR-CLS-005, FR-CLS-006, FR-CLS-007, FR-CLS-008, FR-QC-001, FR-QC-002, FR-QC-003, FR-QC-004, FR-QC-005, FR-QC-006, FR-QC-007, FR-QC-008, FR-CMP-001, FR-CMP-002, FR-CMP-003, FR-CMP-004, FR-CMP-005, FR-CMP-006, FR-CMP-007, NFR-REL-003, NFR-CPL-003.
 
 **Yêu cầu sửa, giữ nguyên mã (9):** FR-ACC-002, FR-ACC-004, FR-RES-002, FR-RES-004, FR-RES-005, FR-RES-007, FR-RES-009, FR-AUD-003, FR-COST-014. Nội dung sửa ghi ở cột ghi chú của `docs/srs.md`.
 

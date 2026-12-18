@@ -60,4 +60,5 @@ def build_revision(src, max_version):
 	}
 	for f in TEXT_FIELDS:
 		doc[f] = src.get(f)
+	doc["qtkt_layout"] = src.get("qtkt_layout")
 	return doc

@@ -3,6 +3,8 @@
 Kiểm quyền tường minh trong từng hàm whitelisted. Thông báo dùng Notification Log (ASM-020-11).
 """
 
+import json
+
 import frappe
 from frappe import _
 from frappe.utils import cint, getdate, today
@@ -72,6 +74,9 @@ def _write_sections(name, sections, doc_status):
 			"page_from": s.page_from,
 			"page_to": s.page_to,
 			"plain_text": s.plain_text,
+			# FR-LIB-014: chỉ văn bản hướng dẫn QTKT có các phần
+			"procedure_parts": json.dumps(s.parts, ensure_ascii=False) if s.parts is not None else None,
+			"missing_parts": ", ".join(s.missing_parts),
 		}
 		if s.section_no in existing:
 			doc = frappe.get_doc("NC Legal Section", existing[s.section_no])
@@ -746,7 +751,8 @@ def get_draft_sources(technical_service, valid_only=True):
 
 	validity_sql = " AND s.validity_status = 'Còn hiệu lực'" if valid_only else ""
 	rows = frappe.db.sql(
-		"SELECT DISTINCT s.name, s.section_no, s.heading, s.plain_text, d.doc_number"
+		"SELECT DISTINCT s.name, s.section_no, s.heading, s.plain_text, s.procedure_parts, d.doc_number,"
+		" d.title AS doc_title"
 		" FROM `tabNC Legal Section` s"
 		" JOIN `tabNC Legal Document` d ON d.name = s.legal_document"
 		" JOIN `tabNC Section Service Map` m ON m.parent = s.name AND m.parenttype = 'NC Legal Section'"
@@ -756,4 +762,18 @@ def get_draft_sources(technical_service, valid_only=True):
 		as_dict=True,
 	)
 	rows.sort(key=lambda r: (normalize_doc_number(r.doc_number), natural_key(r.section_no)))
-	return [guard.build_source("NC Legal Section", r) for r in rows]
+	return [guard.build_source("NC Legal Section", with_parts(r)) for r in rows]
+
+
+def with_parts(row):
+	"""FR-LIB-014: `procedure_parts` lưu dạng chuỗi JSON; gửi AI dạng đối tượng, bỏ khi không có."""
+	row = dict(row)
+	parts = row.pop("procedure_parts", None)
+	if isinstance(parts, str) and parts.strip():
+		try:
+			parts = json.loads(parts)
+		except ValueError:
+			parts = None
+	if isinstance(parts, dict) and parts:
+		row["procedure_parts"] = parts
+	return row

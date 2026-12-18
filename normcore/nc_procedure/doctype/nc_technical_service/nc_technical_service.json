@@ -4,11 +4,16 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "specialty",
+  "catalog_code",
   "service_code",
   "service_name",
+  "out_of_catalog",
   "col_right",
-  "specialty",
   "is_active",
+  "pttt_class",
+  "legacy_codes",
+  "moh_stt",
   "chain_section",
   "chain_status_html",
   "departments_section",
@@ -33,30 +38,54 @@
  ],
  "fields": [
   {
+   "fieldname": "specialty",
+   "label": "Chuyên khoa",
+   "fieldtype": "Link",
+   "options": "NC Specialty",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Chương của danh mục QĐ 2538 (Phụ lục 1). Chọn trước để lọc mã dịch vụ"
+  },
+  {
+   "fieldname": "catalog_code",
+   "label": "Mã dịch vụ",
+   "fieldtype": "Link",
+   "options": "NC Technique Catalog",
+   "depends_on": "eval:!doc.out_of_catalog",
+   "mandatory_depends_on": "eval:!doc.out_of_catalog",
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "description": "Mã theo danh mục QĐ 2538: số chương.STT (vd 1.1). Gõ mã hoặc tên kỹ thuật để tìm"
+  },
+  {
    "fieldname": "service_code",
    "label": "Mã dịch vụ",
    "fieldtype": "Data",
    "reqd": 1,
-   "unique": 1
+   "unique": 1,
+   "depends_on": "eval:doc.out_of_catalog",
+   "description": "Mã do bệnh viện tự đặt, chỉ dùng cho dịch vụ ngoài danh mục QĐ 2538"
   },
   {
    "fieldname": "service_name",
    "label": "Tên dịch vụ",
    "fieldtype": "Data",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "length": 255,
+   "read_only_depends_on": "eval:!doc.out_of_catalog"
+  },
+  {
+   "fieldname": "out_of_catalog",
+   "label": "Ngoài danh mục QĐ 2538",
+   "fieldtype": "Check",
+   "default": "0",
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "description": "Dịch vụ không có trong danh mục (khám bệnh, ngày giường, dịch vụ riêng): tự đặt mã và tên"
   },
   {
    "fieldname": "col_right",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "specialty",
-   "label": "Chuyên khoa",
-   "fieldtype": "Link",
-   "options": "NC Specialty",
-   "in_list_view": 1,
-   "in_standard_filter": 1
   },
   {
    "fieldname": "is_active",
@@ -65,6 +94,28 @@
    "default": "1",
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pttt_class",
+   "label": "Phân loại PTTT",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.catalog_code"
+  },
+  {
+   "fieldname": "legacy_codes",
+   "label": "Mã TT 43/21",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "depends_on": "eval:doc.catalog_code"
+  },
+  {
+   "fieldname": "moh_stt",
+   "label": "STT chung",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "depends_on": "eval:doc.catalog_code"
   },
   {
    "fieldname": "chain_section",
@@ -207,7 +258,7 @@
    "group": "Cận lâm sàng"
   }
  ],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-12-17 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Procedure",
  "name": "NC Technical Service",
@@ -268,5 +319,5 @@
  "track_changes": 1,
  "autoname": "field:service_code",
  "title_field": "service_name",
- "search_fields": "service_name,specialty"
+ "search_fields": "service_name,specialty,legacy_codes"
 }

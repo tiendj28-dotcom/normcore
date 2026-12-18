@@ -41,6 +41,18 @@ def check_syntax(user_prompt: str) -> None:
 		raise PromptError(f"Cú pháp mẫu lệnh sai: {e}") from None
 
 
+def loads_output(text: str):
+	"""Đọc JSON do AI trả. Mô hình có thể bọc JSON trong khung markdown (```json … ```) dù mẫu lệnh dặn
+	chỉ trả JSON: bỏ khung ở đầu và cuối rồi mới đọc. Nội dung khác vẫn ném ValueError như json.loads."""
+	s = (text or "").strip()
+	if s.startswith("```"):
+		first_newline = s.find("\n")
+		s = s[first_newline + 1 :] if first_newline != -1 else ""
+		if s.rstrip().endswith("```"):
+			s = s.rstrip()[:-3]
+	return json.loads(s)
+
+
 def parse_schema(text: str) -> dict:
 	try:
 		schema = json.loads(text or "")

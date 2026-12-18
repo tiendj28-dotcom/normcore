@@ -1,0 +1,4 @@
+{
+ "after_install": ["normcore.api.technique_catalog.setup"],
+ "after_migrate": ["normcore.api.technique_catalog.setup"]
+}

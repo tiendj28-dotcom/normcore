@@ -33,7 +33,7 @@ def test_parse_va_build_5_buoc():
 	r = d.build_rows(d.parse_draft(raw()), SRC, "yc")
 	assert len(r.steps) == 5 and r.rejected == 0
 	assert all(rows[0]["relation"] == "Theo hướng dẫn" for rows in r.citations.values())
-	assert r.sections["overview"].startswith("<p>&lt;b&gt;")
+	assert r.sections["overview"] == "overview\nhai"  # chữ thuần, bỏ thẻ HTML (AMD-QTKT-01)
 	assert r.steps[0]["ai_suggested"] == 1 and r.resources[0][0]["ai_suggested"] == 1
 	assert r.citations[("step", 0)][0]["legal_document"] == "LD-1"
 
@@ -98,6 +98,9 @@ def test_request_variables_va_html_rong():
 		"phases",
 		"resource_types",
 		"section_keys",
+		"section_source_parts",  # AMD-QTKT-01
+		"prefilled_steps",
 	}
+	assert v["section_source_parts"]["preparation_notes"] == "preparation"
 	assert "extra" not in v["service"]
 	assert d._html("") == ""

@@ -8,7 +8,8 @@ frappe.provide("normcore.procedure");
 	const MAX_EXTRA = 20;
 	const POLL_MS = 3000;
 	const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
-	const editor_route = (name) => `/app/procedure-editor?name=${encodeURIComponent(name)}`;
+	// trang trình soạn đọc tên quy trình ở đoạn thứ hai của đường dẫn (frappe.get_route()[1])
+	const editor_route = (name) => `/app/procedure-editor/${encodeURIComponent(name)}`;
 
 	function first_department() {
 		const perms = (frappe.defaults.get_user_permissions() || {})["NC Department"] || [];
@@ -37,7 +38,8 @@ frappe.provide("normcore.procedure");
 					fieldname: "doctor_request",
 					fieldtype: "Small Text",
 					label: __("Request"),
-					reqd: 1,
+					// Không đặt reqd: Frappe v16 kiểm cả trường đang ẩn nên chặn nút "Tiếp" ở bước 1.
+					// Bước 2 khóa nút "Soạn" khi ô trống (refresh_draft_button); máy chủ cũng từ chối yêu cầu rỗng.
 					hidden: 1,
 					description: __(
 						"Department conditions, equipment, drugs, supplies, technique variants. Where you differ from the guideline, say so here; it becomes the deviation reason."
@@ -77,7 +79,7 @@ frappe.provide("normcore.procedure");
 			state.step = step;
 			stepper();
 			show(["department", "sources_html"], step === 1);
-			show(["confirm_no_source"], step === 1 && !!state.prepared && state.prepared.no_sources);
+			show(["confirm_no_source"], step === 1 && no_source());
 			show(["doctor_request", "counter_html", "extra_query", "extra_html"], step === 2);
 			show(["progress_html"], step === 3);
 			d.get_secondary_btn().toggle(step > 1);
@@ -86,9 +88,14 @@ frappe.provide("normcore.procedure");
 			if (step === 2) refresh_draft_button();
 		}
 
+		// không có nguồn: chưa có ánh xạ xác nhận và chưa chọn mục nào (kể cả mục trùng tên được chọn sẵn)
+		function no_source() {
+			return !!state.prepared && state.prepared.no_sources && !state.extra.length;
+		}
+
 		function refresh_next() {
 			const p = state.prepared;
-			const ok = p && !p.existing && (!p.no_sources || d.get_value("confirm_no_source"));
+			const ok = p && !p.existing && (!no_source() || d.get_value("confirm_no_source"));
 			d.get_primary_btn().prop("disabled", !ok);
 		}
 
@@ -115,10 +122,44 @@ frappe.provide("normcore.procedure");
 							`<a href="${editor_route(p.existing)}">${esc(p.existing)}</a>`,
 						])}</div>`;
 					}
-					if (p.no_sources) {
+					// Mục QTKT của Bộ trùng tên dịch vụ: mục trùng hẳn tên được chọn sẵn làm nguồn thêm, bỏ được bằng dấu ×
+					const matches = p.moh_matches || [];
+					matches
+						.filter((m) => m.exact && !state.extra.some((x) => x.name === m.name) && state.extra.length < MAX_EXTRA)
+						.forEach((m) => state.extra.push(m));
+					if (matches.length) {
+						html +=
+							`<div class="alert alert-info">${__("MoH procedure guideline sections matching this service name:")}<ul>` +
+							matches
+								.map(
+									(m) =>
+										`<li>${esc(m.doc_number)} · ${__("procedure")} ${esc(m.section_no)}: ${esc(m.heading)} ` +
+										(m.exact
+											? `<b>${__("selected as source")}</b>`
+											: `<button class="btn btn-xs btn-default nc-match-add" data-name="${esc(m.name)}">${__("Add")}</button>`) +
+										` <a href="#" class="nc-src-view" data-name="${esc(m.name)}">${__("View")}</a></li>`
+								)
+								.join("") +
+							`</ul>${__("Check that it is the right procedure; remove it in step 2 if not.")}</div>`;
+					}
+					if (p.no_sources && !matches.length) {
+						// FR-AI-021: không có văn bản của Bộ thì chỉ dựng khung; nhắc các tập QTKT của chương (REF-12)
 						html += `<div class="alert alert-warning">${__(
-							"This service has no confirmed guideline section in effect. The draft will be marked 'Unsupported' wherever there is no source."
+							"This service has no confirmed MoH procedure guideline in effect. The draft will only contain the MoH outline (sections 1 to 7) without clinical content, marked 'Unsupported'."
 						)}</div>`;
+						if ((p.moh_volumes || []).length) {
+							html +=
+								`<p>${__("MoH procedure guideline volumes for this chapter:")}</p><ul>` +
+								p.moh_volumes
+									.map(
+										(v) =>
+											`<li>${esc(v.so_qd)} – ${esc(v.ten_tai_lieu)}` +
+											(v.hieu_luc_tu ? ` (${__("effective from {0}", [esc(v.hieu_luc_tu)])})` : "") +
+											` — ${v.loaded ? __("in library, section not yet mapped to this service") : __("not yet loaded into the library")}</li>`
+									)
+									.join("") +
+								"</ul>";
+						}
 					} else {
 						html += `<p>${__("{0} confirmed guideline sections in effect", [p.sources.length])}</p>`;
 						html +=
@@ -136,11 +177,20 @@ frappe.provide("normcore.procedure");
 						html += `<p>${__("Current hospital procedure: {0} (v{1}) will also be sent", [esc(p.current_procedure.name), p.current_procedure.version_no])}</p>`;
 					}
 					w.html(html);
+					render_extra();
+					w.find(".nc-match-add").on("click", (e) => {
+						e.preventDefault();
+						const m = matches.find((x) => x.name === $(e.currentTarget).data("name"));
+						if (m && !state.extra.some((x) => x.name === m.name) && state.extra.length < MAX_EXTRA) state.extra.push(m);
+						$(e.currentTarget).replaceWith(`<b>${__("selected as source")}</b>`);
+						render_extra();
+						refresh_next();
+					});
 					w.find(".nc-src-view").on("click", (e) => {
 						e.preventDefault();
 						view_source($(e.currentTarget).data("name"));
 					});
-					show(["confirm_no_source"], state.step === 1 && p.no_sources);
+					show(["confirm_no_source"], state.step === 1 && no_source());
 					refresh_next();
 				},
 			});
@@ -173,6 +223,7 @@ frappe.provide("normcore.procedure");
 				const n = $(e.currentTarget).data("name");
 				state.extra = state.extra.filter((s) => s.name !== n);
 				render_extra();
+				refresh_next();
 			});
 		}
 
@@ -257,9 +308,24 @@ frappe.provide("normcore.procedure");
 					if (st.status === "done") {
 						stop();
 						d.hide();
-						const extra = st.rejected > 0 ? " " + __("{0} citation(s) removed for not matching the source.", [st.rejected]) : "";
-						frappe.show_alert({ message: __("Draft {0} created.", [st.procedure]) + extra, indicator: "green" });
-						frappe.set_route(editor_route(st.procedure).replace("/app/", ""));
+						let extra = st.rejected > 0 ? " " + __("{0} citation(s) removed for not matching the source.", [st.rejected]) : "";
+						if (st.skeleton) extra += " " + __("Outline only: no MoH guideline to copy from.");
+						const deviated = (st.warnings || []).filter((w) => w.indexOf("Khác biệt") !== -1).length;
+						if (deviated) extra += " " + __("{0} part(s) differ from the MoH text and need a reason.", [deviated]);
+						// AMD-QTKT-01: AI không từ chối mà ghi chú (vd yêu cầu không khớp dịch vụ): hiện cho người soạn đọc
+						const notes = (st.warnings || []).filter((w) => w.indexOf("AI ghi chú: ") === 0);
+						if (notes.length) {
+							frappe.msgprint({
+								title: __("AI notes"),
+								indicator: "orange",
+								message: notes.map((n) => `<p>${esc(n.slice("AI ghi chú: ".length))}</p>`).join(""),
+							});
+						}
+						frappe.show_alert(
+							{ message: __("Draft {0} created.", [st.procedure]) + extra, indicator: st.skeleton || deviated ? "orange" : "green" },
+							10
+						);
+						frappe.set_route("procedure-editor", st.procedure);
 					} else if (st.status === "failed") {
 						stop();
 						failed(st);
@@ -285,7 +351,7 @@ frappe.provide("normcore.procedure");
 		function failed(st) {
 			const existing = st.existing_procedure;
 			show_progress(
-				`<div class="alert alert-danger" role="alert">${esc(st.error)}</div>` +
+				`<div class="alert alert-danger" role="alert" style="white-space:pre-wrap">${esc(st.error)}</div>` +
 					(existing ? `<a href="${editor_route(existing)}" class="btn btn-sm btn-default">${__("Open existing procedure")}</a> ` : "") +
 					retry_buttons(true)
 			);
@@ -310,7 +376,7 @@ frappe.provide("normcore.procedure");
 					},
 					callback(r) {
 						d.hide();
-						frappe.set_route(editor_route(r.message.name).replace("/app/", ""));
+						frappe.set_route("procedure-editor", r.message.name);
 					},
 				});
 			});

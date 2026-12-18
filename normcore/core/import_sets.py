@@ -30,6 +30,8 @@ NC_TECHNICAL_SERVICE = ImportSet(
 		Column("service_name", "Tên dịch vụ", "Data", required=True, example="Dịch vụ kỹ thuật (ví dụ)"),
 		Column("specialty", "Chuyên khoa", "Link", link_doctype="NC Specialty"),
 	),
+	# AMD-SVC2538-01: mã có trong danh mục QĐ 2538 lấy tên, chuyên khoa từ danh mục
+	prepare="normcore.api.technique_catalog.prepare_service_row",
 )
 
 register(NC_TECHNICAL_SERVICE)
