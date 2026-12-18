@@ -93,7 +93,7 @@
 				<div class="nc-pe__main">
 					<section v-for="s in doc.sections" :key="s.key" class="nc-pe__section">
 						<h4 class="nc-pe__h" :class="{ 'nc-pe__h--sel': isSelected('section', s.label) }">
-							<button type="button" class="nc-pe__link" @click="select('section', s.label)">{{ __(s.label) }}</button>
+							<button type="button" class="nc-pe__link" @click="select('section', s.label)">{{ __(s.title || s.label) }}</button>
 							<span v-for="rel in relationsOf('section', s.label)" :key="rel" class="nc-pe__rel" :class="relClass(rel)">{{ __(rel) }}</span>
 							<span v-if="badge('section', s.label)" class="nc-pe__badge" :aria-label="badge('section', s.label) + ' ' + __('open comments')">{{ __("Comments") }}: {{ badge('section', s.label) }}</span>
 						</h4>
@@ -104,7 +104,7 @@
 								v-model="drafts[s.key]"
 								class="form-control"
 								rows="3"
-								:aria-label="__(s.label)"
+								:aria-label="__(s.title || s.label)"
 								@focus="select('section', s.label)"
 							></textarea>
 							<div v-else-if="plainText(drafts[s.key])" class="nc-pe__read">{{ plainText(drafts[s.key]) }}</div>
@@ -251,7 +251,7 @@
 						<form v-if="canComment" class="nc-pe__form nc-pe__form--comment" @submit.prevent="submitComment">
 							<select v-model="commentForm.target" class="form-control" :aria-label="__('Attach to')">
 								<option value="">{{ __("General comment") }}</option>
-								<option v-for="sec in textSections" :key="sec.label" :value="'section:' + sec.label">{{ __(sec.label) }}</option>
+								<option v-for="sec in textSections" :key="sec.label" :value="'section:' + sec.label">{{ __(sec.title || sec.label) }}</option>
 								<option v-for="st in doc.steps" :key="st.step_id" :value="'step:' + st.step_id">{{ st.step_id }}</option>
 							</select>
 							<textarea v-model="commentForm.text" class="form-control" rows="3" :aria-label="__('Comment')" required></textarea>
@@ -586,7 +586,8 @@ export default {
 			return this.call("get_procedure", { name })
 				.then((doc) => {
 					this.doc = doc;
-					this.drafts = Object.fromEntries(doc.sections.filter((s) => s.key !== "steps").map((s) => [s.key, s.value || ""]));
+					// ô nhập chữ: bản nháp cũ lưu HTML (<p>…</p>) thì hiện chữ thuần, lưu lại cũng là chữ thuần
+					this.drafts = Object.fromEntries(doc.sections.filter((s) => s.key !== "steps").map((s) => [s.key, this.plainText(s.value)]));
 					this.citations = this.selection.key ? this.citations : [];
 					return Promise.all([this.loadReview(), this.selection.key ? this.loadCitations() : null]);
 					})

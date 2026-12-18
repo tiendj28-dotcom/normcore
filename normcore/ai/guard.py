@@ -16,7 +16,10 @@ def _fs(*names):
 
 
 ALLOWED_SOURCES: dict[str, frozenset[str]] = {
-	"NC Legal Section": _fs("name", "section_no", "heading", "plain_text"),
+	# FR-LIB-014; số hiệu và tên văn bản để AI ghi dòng căn cứ (AMD-QTKT-01)
+	"NC Legal Section": _fs(
+		"name", "section_no", "heading", "plain_text", "procedure_parts", "doc_number", "doc_title"
+	),
 	"NC Technical Service": _fs("service_code", "service_name"),
 	"NC Clinical Procedure": _fs(
 		"name",

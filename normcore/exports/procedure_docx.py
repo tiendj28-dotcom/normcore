@@ -32,18 +32,12 @@ def build_docx(ctx):
 		row = t.add_row().cells
 		row[0].text, row[1].text = k, v
 	for sec in ctx["sections"]:
-		d.add_heading(sec["heading"], 1)
+		d.add_heading(sec.get("title") or sec["heading"], 1)
 		if sec["is_steps"]:
-			for ph in ctx["phases"]:
-				d.add_heading(ph["phase"], 2)
-				tb = d.add_table(rows=1, cols=4)
-				for c, h in zip(tb.rows[0].cells, ("Mã", "Tên bước", "Mô tả", "Phút"), strict=False):
-					c.text = h
-				for s in ph["steps"]:
-					cells = tb.add_row().cells
-					cells[0].text, cells[1].text = s["step_id"] or "", s["title"]
-					cells[2].text = s["description"]
-					cells[3].text = s.get("minutes_text", "")
+			for s in ctx["steps"]:  # FR-PROC-014: "6.n. Bước n: <tên>" theo thứ tự bước
+				label = s["label"] + (f" ({s['minutes_text']} phút)" if s.get("minutes_text") else "")
+				d.add_paragraph().add_run(label).bold = True
+				d.add_paragraph(s["description"])
 			if ctx["resources"]:
 				d.add_heading("Nguồn lực", 2)
 				tb = d.add_table(rows=1, cols=4)

@@ -65,9 +65,11 @@ class TestNorm113PrintNumbers(WorkflowBase):
 	def test_html_in_khong_con_so_dang_point_zero(self):
 		frappe.db.set_single_value("System Settings", "number_format", "#.###,##")
 		html = wf._html(self.doc)
-		for s in ("<td>5</td>", "<td>12</td>", "<td>40</td>", "<td>2</td>", "<td>1,5</td>"):
+		# FR-PROC-014 (AMD-QTKT-01): số phút in trong dòng bước "6.n. Bước n: <tên> (5 phút)"
+		for s in ("(5 phút)", "(12 phút)", "(40 phút)", "<td>2</td>", "<td>1,5</td>"):
 			self.assertIn(s, html)
 		self.assertIsNone(re.search(r"<td>-?\d[\d.,]*\.0</td>", html))
+		self.assertIsNone(re.search(r"\(-?\d[\d.,]*\.0 phút\)", html))
 
 	def test_download_pdf(self):
 		frappe.set_user(self.clin)
@@ -86,10 +88,15 @@ class TestNorm113PrintNumbers(WorkflowBase):
 			content = frappe.local.response.filecontent
 		finally:
 			frappe.set_user("Administrator")
-		cells = [c.text for t in Document(io.BytesIO(content)).tables for r in t.rows for c in r.cells]
-		for s in ("5", "12", "40", "2", "1,5"):
+		docx = Document(io.BytesIO(content))
+		cells = [c.text for t in docx.tables for r in t.rows for c in r.cells]
+		text = "\n".join(p.text for p in docx.paragraphs)
+		for s in ("2", "1,5"):
 			self.assertIn(s, cells)
+		for s in ("(5 phút)", "(12 phút)", "(40 phút)"):  # FR-PROC-014: số phút trong dòng bước
+			self.assertIn(s, text)
 		self.assertEqual([c for c in cells if DOT_ZERO.match(c)], [])
+		self.assertIsNone(re.search(r"\(-?\d[\d.,]*\.0 phút\)", text))
 
 	def test_theo_cai_dat_he_thong(self):
 		frappe.db.set_single_value("System Settings", "number_format", "#,###.##")

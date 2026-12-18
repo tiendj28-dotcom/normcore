@@ -55,6 +55,10 @@ jobs:
     name: Test trên site Frappe v15
     runs-on: ubuntu-22.04
     needs: docs-and-unit
+    env:
+      # PDF QTKT lưu bằng Git LFS (AMD-QTKT-01): bench get-app clone từ bản checkout không có đối tượng LFS,
+      # nên bỏ qua tải PDF; test không cần PDF thật, lệnh nạp nhận ra tệp con trỏ.
+      GIT_LFS_SKIP_SMUDGE: "1"
     services:
       mariadb:
         image: mariadb:10.6

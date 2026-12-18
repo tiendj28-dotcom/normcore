@@ -23,6 +23,10 @@ jobs:
     env:
       BENCH: /home/staging/staging-bench
       SITE: normcore-staging
+      # PDF QTKT lưu bằng Git LFS (AMD-QTKT-01): fetch từ bản checkout không có đối tượng LFS nên bỏ qua tải PDF.
+      # Muốn nạp thư viện QTKT trên staging: `git lfs pull` trong apps/normcore (remote GitHub) rồi chạy
+      # `bench --site normcore-staging execute normcore.library.import_qtkt.run`.
+      GIT_LFS_SKIP_SMUDGE: "1"
     steps:
       - uses: actions/checkout@v4
         with:

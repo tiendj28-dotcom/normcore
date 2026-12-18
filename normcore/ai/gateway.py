@@ -273,7 +273,7 @@ def complete(
 			)
 			res.text = response_text = pr.text
 			res.tokens_in, res.tokens_out = pr.tokens_in, pr.tokens_out
-			res.data = json.loads(pr.text)
+			res.data = prompts.loads_output(pr.text)
 			errors = prompts.check_output(res.data, prompts.parse_schema(template.output_schema))
 			if errors:
 				res.data = None
@@ -289,7 +289,7 @@ def complete(
 		except (ProviderError, prompts.PromptError) as e:
 			res.error = response_text = str(e)
 		except ValueError as e:
-			res.error = f"Kết quả AI không phải JSON hợp lệ: {e}"
+			res.error = prompts.not_json_error(res.text, e)
 			response_text = res.text or res.error
 		except Exception as e:
 			res.error = response_text = f"{type(e).__name__}: {e}"

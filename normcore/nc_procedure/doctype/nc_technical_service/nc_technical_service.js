@@ -196,13 +196,13 @@ function draft_procedure(frm) {
 				method: "normcore.api.procedure.create_procedure",
 				args: { technical_service: frm.doc.name, department: values.department },
 				callback(r) {
-					frappe.set_route("procedure-editor", { name: r.message.name });
+					frappe.set_route("procedure-editor", r.message.name);
 				},
 				error() {
 					const existing = frappe.last_response && frappe.last_response.existing_procedure;
 					if (existing) {
 						frm.page.add_menu_item(__("Open existing procedure"), () =>
-							frappe.set_route("procedure-editor", { name: existing })
+							frappe.set_route("procedure-editor", existing)
 						);
 					}
 				},
@@ -245,7 +245,50 @@ function block_new_without_create(frm) {
 	return true;
 }
 
+// AMD-SVC2538-01 (FR-SVC-013, FR-SVC-014): chọn chuyên khoa (chương) → chọn mã danh mục QĐ 2538 → tự điền.
+// Máy chủ (apply_catalog) điền lại khi lưu; ở đây chỉ để người dùng thấy ngay.
+const CATALOG_FIELDS = ["technique_name", "chapter", "moh_stt", "legacy_codes", "pttt_class"];
+
+function clear_catalog(frm) {
+	frm.set_value({ catalog_code: null, service_code: null, service_name: null, moh_stt: null, legacy_codes: null, pttt_class: null });
+}
+
+function fill_from_catalog(frm) {
+	const code = frm.doc.catalog_code;
+	if (!frm.is_new() || frm.doc.out_of_catalog) return;
+	if (!code) {
+		frm.set_value({ service_code: null, service_name: null, moh_stt: null, legacy_codes: null, pttt_class: null });
+		return;
+	}
+	frappe.db.get_value("NC Technique Catalog", code, CATALOG_FIELDS).then((r) => {
+		const c = r && r.message;
+		if (!c || frm.doc.catalog_code !== code) return;
+		frm.set_value({
+			service_code: code,
+			service_name: c.technique_name,
+			specialty: c.chapter,
+			moh_stt: c.moh_stt,
+			legacy_codes: c.legacy_codes,
+			pttt_class: c.pttt_class,
+		});
+	});
+}
+
 frappe.ui.form.on("NC Technical Service", {
+	setup(frm) {
+		frm.set_query("catalog_code", () => (frm.doc.specialty ? { filters: { chapter: frm.doc.specialty } } : {}));
+	},
+	specialty(frm) {
+		// Đổi chương thì mã đã chọn của chương khác không còn hợp lệ
+		if (!frm.is_new() || !frm.doc.specialty || !frm.doc.catalog_code || frm.doc.out_of_catalog) return;
+		if (!frm.doc.catalog_code.startsWith(`${frm.doc.specialty}.`)) clear_catalog(frm);
+	},
+	catalog_code(frm) {
+		fill_from_catalog(frm);
+	},
+	out_of_catalog(frm) {
+		if (frm.is_new()) clear_catalog(frm);
+	},
 	refresh(frm) {
 		if (block_new_without_create(frm)) return;
 		show_approved_prices(frm);

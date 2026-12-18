@@ -139,6 +139,26 @@ class TestPromptV2(FrappeTestCase):
 		)
 		self.assertEqual(frappe.db.get_value("NC Prompt Template", "DRAFT_PROCEDURE-v1", "is_active"), 0)
 
+	def test_TC_AI_12_mau_lenh_v3_nguyen_van_qtkt(self):
+		"""AMD-QTKT-01, FR-AI-019: v3 thay v2 mặc định; chạy lại không tạo thêm; v2 Admin đã sửa thì giữ."""
+		for name in frappe.get_all("NC Prompt Template", {"template_code": "DRAFT_PROCEDURE"}, pluck="name"):
+			frappe.db.sql("delete from `tabNC Prompt Template` where name=%s", name)
+		prompts_install.ensure_default_templates()
+		self.assertEqual(prompts_install.ensure_draft_procedure_v3(), "DRAFT_PROCEDURE-v3")
+		self.assertEqual(prompts_install.ensure_draft_procedure_v3(), "DRAFT_PROCEDURE-v3")
+		names = frappe.get_all(
+			"NC Prompt Template", {"template_code": "DRAFT_PROCEDURE", "is_active": 1}, pluck="name"
+		)
+		self.assertEqual(names, ["DRAFT_PROCEDURE-v3"])
+		v3 = frappe.get_doc("NC Prompt Template", "DRAFT_PROCEDURE-v3")
+		self.assertIn("nguyên văn", v3.system_prompt)
+		self.assertIn("section_source_parts", v3.user_prompt)
+		frappe.db.sql("delete from `tabNC Prompt Template` where name='DRAFT_PROCEDURE-v3'")
+		frappe.db.set_value(
+			"NC Prompt Template", "DRAFT_PROCEDURE-v2", {"is_active": 1, "system_prompt": "Admin"}
+		)
+		self.assertEqual(prompts_install.ensure_draft_procedure_v3(), "DRAFT_PROCEDURE-v2")
+
 
 class TestDI08(FrappeTestCase):
 	def setUp(self):
@@ -327,10 +347,60 @@ class TestAIDraft(AIDraftBase):
 		self.assertFalse(frappe.db.exists("NC Clinical Procedure", {"technical_service": svc}))
 		st = self.run_draft(prov, service=svc, confirm_no_source=1)
 		self.assertEqual(st["status"], "done", st)
-		self.assertEqual(prov.calls[0]["sources"], [])
+		# TC-AI-15, FR-AI-021 (AMD-QTKT-01): không có văn bản của Bộ thì chỉ dựng khung, không gọi AI
+		self.assertEqual(st["skeleton"], 1)
+		self.assertEqual(prov.calls, [])
+		self.assertEqual(frappe.db.count("NC AI Log"), logs)
 		doc = self.draft(st["procedure"])
 		self.assertEqual({c.relation for c in doc.citations}, {"Chưa có căn cứ"})
-		self.assertEqual(len(doc.citations), 7 + 5)
+		self.assertEqual([s.step_title for s in doc.steps], ["Kết thúc quy trình"])
+		self.assertEqual(doc.indications or "", "")
+		self.assertIn("5.8. Kiểm tra hồ sơ", doc.preparation_notes or "")
+
+	def test_QTKT_tu_tim_quy_trinh_cua_bo_theo_ten_dich_vu(self):
+		"""AMD-QTKT-01: chưa ánh xạ thì gợi ý mục QTKT của Bộ trùng tên dịch vụ; mục trùng hẳn dùng làm nguồn."""
+		frappe.set_user("Administrator")
+		svc = "DV-TEST-CDMP"
+		frappe.get_doc(
+			{
+				"doctype": "NC Technical Service",
+				"service_code": svc,
+				"service_name": "Chọc dò dịch  màng phổi thử",
+				"is_active": 1,
+			}
+		).insert(ignore_permissions=True)
+		doc = make_legal_document("QTKT/99/QĐ", effective_date="2020-01-01", is_procedure_guideline=1)
+		names = {}
+		for no, heading in (
+			("1", "CHỌC DÒ DỊCH MÀNG PHỔI THỬ"),
+			("2", "CHỌC DÒ DỊCH MÀNG PHỔI THỬ DƯỚI HƯỚNG DẪN CỦA SIÊU ÂM"),
+			("3", "CHỌC DÒ DỊCH MÀNG PHỔI THỬA"),
+			("4", "CHỌC HÚT KHÍ MÀNG PHỔI"),
+		):
+			names[no] = (
+				frappe.get_doc(
+					{
+						"doctype": "NC Legal Section",
+						"legal_document": doc.name,
+						"section_no": no,
+						"heading": heading,
+						"plain_text": f"{heading}\n1. ĐẠI CƯƠNG\nNội dung {no}.",
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		frappe.set_user(self.clin)
+		p = api.prepare_ai_draft(svc, self.dept)
+		self.assertTrue(p["no_sources"])
+		got = [(m["section_no"], m["exact"]) for m in p["moh_matches"]]
+		# "THỬA" không khớp: tên dịch vụ phải hết ở ranh giới từ
+		self.assertEqual(got, [("1", True), ("2", False)])
+		prov = FakeProvider(ai_json(names))
+		st = self.run_draft(prov, service=svc, extra_sections=[names["1"]])
+		self.assertEqual(st["status"], "done", st)
+		self.assertNotIn("skeleton", st)
+		self.assertEqual([s["name"] for s in prov.calls[0]["sources"]], [names["1"]])
 
 	def test_UC004_1a_ai_tat_soan_tay(self):
 		frappe.set_user("Administrator")
@@ -416,7 +486,9 @@ class TestAIDraft(AIDraftBase):
 		names = {s["name"] for s in prov.calls[0]["sources"]}
 		self.assertEqual(names, {self.sec[k] for k in ("1", "2", "5")})
 		for src in prov.calls[0]["sources"]:
-			self.assertEqual(set(src), {"name", "section_no", "heading", "plain_text"})
+			self.assertEqual(
+				set(src), {"name", "section_no", "heading", "plain_text", "doc_number", "doc_title"}
+			)
 		self.assertIn("current_procedure", prov.calls[0]["variables"])
 
 

@@ -1,6 +1,8 @@
 """Mẫu lệnh mặc định (UC-017 bước 1, ASM-023-06). Chỉ tạo khi mã chưa có bản nào; không ghi đè bản Admin đã sửa."""
 
+import html
 import json
+import re
 
 import frappe
 
@@ -90,6 +92,88 @@ def ensure_draft_procedure_v2():
 					"is_active": 1,
 					"system_prompt": DRAFT_V2_SYSTEM,
 					"user_prompt": DRAFT_V2_USER,
+					"output_schema": DEFAULT_SCHEMA,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+	return active.name if active else None
+
+
+# AMD-QTKT-01 (FR-AI-019): bản nháp phải là nguyên văn văn bản Hướng dẫn QTKT của Bộ Y tế.
+DRAFT_V3_SYSTEM = (
+	"Bạn là trợ lý soạn quy trình kỹ thuật (QTKT) cho bệnh viện. Quy trình của bệnh viện PHẢI theo đúng văn bản "
+	"Hướng dẫn quy trình kỹ thuật do Bộ Y tế ban hành cho kỹ thuật đó. Bạn KHÔNG tự viết nội dung chuyên môn.\n"
+	"Mỗi mục nguồn là một quy trình của Bộ; `procedure_parts` chứa nguyên văn từng phần: overview (1. Đại cương), "
+	"indications (2. Chỉ định), contraindications (3. Chống chỉ định), cautions (4. Thận trọng), preparation "
+	"(5. Chuẩn bị), steps (6. Tiến hành quy trình kỹ thuật), monitoring (7. Theo dõi và xử trí tai biến), "
+	"references (Tài liệu tham khảo). `section_source_parts` cho biết ô nào của bản nháp lấy phần nào.\n"
+	"CHẾ ĐỘ 1 - có mục nguồn mang `procedure_parts` (`prefilled_steps` không rỗng): hệ thống ĐÃ điền sẵn nguyên văn "
+	"mọi ô và bước từ mục đó; bạn KHÔNG chép lại văn bản. Đọc `doctor_request` và chỉ trả những chỗ người soạn "
+	"yêu cầu khác văn bản của Bộ:\n"
+	'{"changes": [{"target": "[khóa ô trong section_keys] hoặc step:[số thứ tự trong prefilled_steps]", '
+	'"text": "toàn bộ nội dung mới của ô hoặc mô tả mới của bước", "step_title": "chỉ khi đổi tên bước", '
+	'"request_excerpt": "đoạn yêu cầu chép nguyên văn"}], "notes": ["..."]}\n'
+	"Quy tắc: chỉ sửa đúng chỗ yêu cầu nói, phần còn lại của ô giữ nguyên chữ của nguồn. Yêu cầu chỉ là soạn theo "
+	"hướng dẫn, hoặc không nói khác gì thì `changes` rỗng. Yêu cầu không khớp kỹ thuật hoặc mục nguồn (kỹ thuật "
+	"khác, khoa khác…) thì không sửa gì và ghi lý do vào `notes`. KHÔNG từ chối.\n"
+	"CHẾ ĐỘ 2 - không mục nguồn nào có `procedure_parts`: soạn đầy đủ chỉ từ các mục nguồn, không bịa, theo cấu trúc "
+	'{"sections": {[section_keys]: {"text": "...", "citations": [{"section", "quote", "relation", "request_excerpt"}]}}, '
+	'"steps": [{"phase", "step_title", "description", "reference_minutes", '
+	'"resources": [{"resource_type", "resource_text", "quantity", "uom", "headcount"}], "citations": [...]}], '
+	'"notes": ["..."]}; `section` là `name` của mục nguồn, `quote` chép đúng nguyên văn một câu của mục đó; chỗ '
+	'khác nguồn theo yêu cầu có `relation` = "Khác biệt" và `request_excerpt`, còn lại "Theo hướng dẫn".\n'
+	"Chỉ trả về MỘT đối tượng JSON, không kèm lời giải thích hay markdown."
+)
+DRAFT_V3_USER = (
+	"Yêu cầu của người soạn: {{ variables.doctor_request }}\n"
+	"Dịch vụ: {{ variables.service | tojson }}\n"
+	"Quy trình hiện hành của bệnh viện: {{ variables.current_procedure | tojson }}\n"
+	"Giai đoạn hợp lệ: {{ variables.phases | tojson }}\n"
+	"Loại nguồn lực hợp lệ: {{ variables.resource_types | tojson }}\n"
+	"Khóa các ô: {{ variables.section_keys | tojson }}\n"
+	"Ô - phần nguồn: {{ variables.section_source_parts | tojson }}\n"
+	"Các bước đã điền sẵn: {{ variables.prefilled_steps | tojson }}\n"
+	"Các mục nguồn (quy trình của Bộ Y tế): {{ sources | tojson }}"
+)
+
+
+_TAG = re.compile(r"<[^<>]*>")
+
+
+def _same(stored, default):
+	"""Mẫu lệnh lưu trong CSDL còn đúng mặc định. Frappe lọc HTML khi lưu: v16 bỏ chuỗi dạng `<section_keys>`,
+	v15 (bleach) đổi thành `&lt;section_keys&gt;`; giải mã thực thể rồi bỏ thẻ để hai bản so được như nhau."""
+	return _TAG.sub("", html.unescape(stored or "")) == _TAG.sub("", default)
+
+
+def ensure_draft_procedure_v3():
+	"""Cài `DRAFT_PROCEDURE-v3` (AMD-QTKT-01) khi bản đang dùng là v1 hoặc v2 còn đúng mặc định.
+
+	Bản Admin đã sửa không bị đè; bản cũ giữ nguyên (FR-AI-014). Trả tên bản đang dùng.
+	"""
+	ensure_draft_procedure_v2()
+	active = frappe.db.get_value(
+		"NC Prompt Template",
+		{"template_code": "DRAFT_PROCEDURE", "is_active": 1},
+		["name", "system_prompt", "user_prompt"],
+		as_dict=True,
+	)
+	if (
+		active
+		and active.name == "DRAFT_PROCEDURE-v2"
+		and _same(active.system_prompt, DRAFT_V2_SYSTEM)
+		and _same(active.user_prompt, DRAFT_V2_USER)
+	):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "NC Prompt Template",
+					"template_code": "DRAFT_PROCEDURE",
+					"is_active": 1,
+					"system_prompt": DRAFT_V3_SYSTEM,
+					"user_prompt": DRAFT_V3_USER,
 					"output_schema": DEFAULT_SCHEMA,
 				}
 			)

@@ -26,7 +26,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-22 00:00:00.000000",
+ "modified": "2026-12-17 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Procedure",
  "name": "NC Specialty",
@@ -86,5 +86,6 @@
  "sort_order": "DESC",
  "states": [],
  "title_field": "specialty_name",
- "track_changes": 1
+ "track_changes": 1,
+ "show_title_field_in_link": 1
 }

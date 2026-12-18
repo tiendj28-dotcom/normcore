@@ -1,0 +1,12 @@
+"This service has no confirmed MoH procedure guideline in effect. The draft will only contain the MoH outline (sections 1 to 7) without clinical content, marked 'Unsupported'.","Dịch vụ chưa có văn bản hướng dẫn QTKT của Bộ Y tế đã xác nhận và còn hiệu lực. Dự thảo chỉ có khung theo văn bản của Bộ (phần 1 đến 7), không có nội dung chuyên môn, mang nhãn ""Chưa có căn cứ""."
+MoH procedure guideline volumes for this chapter:,Các tập Hướng dẫn QTKT của Bộ Y tế cho chương này:
+effective from {0},hiệu lực từ {0}
+"in library, section not yet mapped to this service","đã có trong thư viện, chưa ánh xạ mục với dịch vụ này"
+not yet loaded into the library,chưa nạp vào thư viện
+Outline only: no MoH guideline to copy from.,Chỉ có khung: chưa có văn bản của Bộ để chép.
+{0} part(s) differ from the MoH text and need a reason.,{0} phần khác nguyên văn của Bộ và cần điền lý do.
+MoH procedure guideline sections matching this service name:,Quy trình trong Hướng dẫn QTKT của Bộ Y tế trùng tên dịch vụ:
+procedure,quy trình
+selected as source,đã chọn làm nguồn
+"Check that it is the right procedure; remove it in step 2 if not.","Kiểm tra đúng quy trình; nếu không đúng thì bỏ ở bước 2."
+AI notes,AI ghi chú

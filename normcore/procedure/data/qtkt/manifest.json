@@ -1,0 +1,66 @@
+{
+ "_ghi_chu": "Văn bản Hướng dẫn QTKT của Bộ Y tế nạp sẵn vào thư viện (AMD-QTKT-01). Số hiệu, ngày lấy theo danh mục procedure/data/qtkt_byt_danh_muc.csv; bản PDF ký số để trống số và ngày. date_note ghi chỗ ngày được suy ra, cần đối chiếu bản gốc.",
+ "documents": [
+  {
+   "file": "QD-3375-BYT-Ho-hap-Tap-1.1.pdf",
+   "doc_number": "3375/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Hô hấp - Tập 1.1",
+   "issue_date": "2025-10-29",
+   "effective_date": "2025-10-29"
+  },
+  {
+   "file": "QD-3376-BYT-Ho-hap-Tap-2.1.pdf",
+   "doc_number": "3376/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Hô hấp - Tập 2.1",
+   "issue_date": "2025-10-29",
+   "effective_date": "2028-01-01",
+   "date_note": "Ngày ban hành suy ra: cùng đợt QĐ 3375/QĐ-BYT, trùng ngày ký số."
+  },
+  {
+   "file": "QD-2531-BYT-Tam-than-Tap-1.pdf",
+   "doc_number": "2531/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Tâm thần - Tập 1",
+   "issue_date": "2025-08-08",
+   "effective_date": "2025-08-08"
+  },
+  {
+   "file": "QD-2532-BYT-Tam-than-Tap-2.pdf",
+   "doc_number": "2532/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Tâm thần - Tập 2",
+   "issue_date": "2025-08-08",
+   "effective_date": "2028-01-01",
+   "date_note": "Ngày ban hành suy ra: cùng đợt QĐ 2531/QĐ-BYT, trùng ngày ký số."
+  },
+  {
+   "file": "QD-3073-BYT-Tao-hinh-Tham-my-Tap-1.pdf",
+   "doc_number": "3073/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Tạo hình và Thẩm mỹ - Tập 1",
+   "issue_date": "2026-02-10",
+   "effective_date": "2026-02-10",
+   "date_note": "Bản PDF là bản rà soát (Repaired): khối quy trình 195-227 bị lặp; nên thay bằng bản chính thức."
+  },
+  {
+   "file": "QD-3074-BYT-Tao-hinh-Tham-my-Tap-2.pdf",
+   "doc_number": "3074/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Tạo hình và Thẩm mỹ - Tập 2",
+   "issue_date": "2026-02-10",
+   "effective_date": "2028-01-01",
+   "date_note": "Ngày ban hành suy ra: cùng đợt QĐ 3073/QĐ-BYT. Bản PDF là bản rà soát (Repaired)."
+  },
+  {
+   "file": "QD-2633-BYT-Vi-sinh-Tap-1.pdf",
+   "doc_number": "2633/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Vi sinh - Tập 1",
+   "issue_date": "2025-08-19",
+   "effective_date": "2025-08-19"
+  },
+  {
+   "file": "QD-2643-BYT-Vi-sinh-Tap-2.pdf",
+   "doc_number": "2643/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Vi sinh - Tập 2",
+   "issue_date": "2025-08-20",
+   "effective_date": "2028-01-01",
+   "date_note": "Ngày ban hành suy ra: theo ngày ký số (danh mục chỉ ghi năm 2025)."
+  }
+ ]
+}

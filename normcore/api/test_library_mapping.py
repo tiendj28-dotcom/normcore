@@ -17,7 +17,9 @@ from normcore.nc_library.doctype.nc_legal_document.library_fixtures import (
 )
 from normcore.tests.utils import make_user
 
-CODE_SVC = "01.0099"  # mã dịch vụ xuất hiện trong tiêu đề mục 1
+# Mã dịch vụ xuất hiện trong tiêu đề mục 1; không ở dạng chương.STT vì dạng đó dành cho danh mục QĐ 2538
+# (AMD-SVC2538-01, FR-SVC-014)
+CODE_SVC = "DV-0099"
 NAME_SVC = "NAME-SIEU-AM"
 OTHER_SVC = "KHONG-LIEN-QUAN"
 

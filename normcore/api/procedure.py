@@ -31,6 +31,33 @@ SECTIONS = [
 	("references", "Tài liệu tham khảo"),
 ]
 TEXT_FIELDS = [k for k, _label in SECTIONS if k != "steps"]
+# Mẫu QTKT xét nghiệm: thứ tự và tên phần hiển thị; "label" vẫn là tên ô chuẩn (khóa của trích dẫn, góp ý).
+LAB_SECTION_TITLES = [
+	("overview", "Đại cương"),
+	("preparation_notes", "Chuẩn bị"),
+	("cautions", "An toàn"),
+	("steps", "Các bước tiến hành"),
+	("monitoring", "Những sai sót và xử trí; Tiêu chuẩn đánh giá và đảm bảo chất lượng"),
+	("references", "Tài liệu tham khảo"),
+]
+
+
+def _layout_sections(doc):
+	labels = dict(SECTIONS)
+	order = LAB_SECTION_TITLES if doc.qtkt_layout == "Xét nghiệm" else SECTIONS
+	rows = [
+		{"key": key, "label": labels[key], "title": title, "value": None if key == "steps" else doc.get(key)}
+		for key, title in order
+	]
+	if doc.qtkt_layout == "Xét nghiệm":  # ô lâm sàng không có trong mẫu nhưng đã có nội dung thì vẫn hiện
+		rows += [
+			{"key": key, "label": labels[key], "title": labels[key], "value": doc.get(key)}
+			for key in ("indications", "contraindications")
+			if doc.get(key)
+		]
+	return rows
+
+
 STEP_FIELDS = ("step_id", "phase", "step_title", "description", "reference_minutes")
 RESOURCE_FIELDS = (
 	"resource_row_id",
@@ -287,10 +314,8 @@ def get_procedure(name, step_id=None, section=None):
 		"ai_log": doc.ai_log,
 		"relations": relations,
 		"can_edit": bool(frappe.has_permission(DT, "write", doc=doc)) and doc.workflow_state == DRAFT,
-		"sections": [
-			{"key": key, "label": label, "value": None if key == "steps" else doc.get(key)}
-			for key, label in SECTIONS
-		],
+		"qtkt_layout": doc.qtkt_layout or ai_draft.CLINICAL,
+		"sections": _layout_sections(doc),
 		"steps": [dict(_dump(s, STEP_FIELDS), ai_suggested=s.ai_suggested) for s in doc.steps],
 		"resources": [dict(_dump(r, RESOURCE_FIELDS), ai_suggested=r.ai_suggested) for r in doc.resources],
 		"citations": citations,
@@ -634,6 +659,7 @@ def copy_procedure(source, technical_service, department):
 			"version_no": version + 1,
 			"previous_version": latest,
 			"copied_from": src.name,
+			"qtkt_layout": src.get("qtkt_layout"),
 			**{k: src.get(k) for k in TEXT_FIELDS},
 			"steps": copied["steps"],
 			"resources": [{**r, "ai_suggested": 0} for r in copied["resources"]],
@@ -697,14 +723,28 @@ def _extra_sources(names, strict):
 		rec = frappe.db.get_value(
 			"NC Legal Section",
 			name,
-			["name", "section_no", "heading", "plain_text", "validity_status"],
+			[
+				"name",
+				"section_no",
+				"heading",
+				"plain_text",
+				"procedure_parts",
+				"validity_status",
+				"legal_document",
+			],
 			as_dict=True,
 		)
+		if rec:
+			rec.doc_number, rec.doc_title = frappe.db.get_value(
+				"NC Legal Document", rec.legal_document, ["doc_number", "title"]
+			) or (None, None)
 		if not rec or rec.validity_status != VALID:
 			if strict:
 				frappe.throw(_("Mục {0} không tồn tại hoặc không còn hiệu lực").format(name))
 			continue
-		out.append(guard.build_source("NC Legal Section", rec))
+		from normcore.api.library import with_parts
+
+		out.append(guard.build_source("NC Legal Section", with_parts(rec)))
 	return out
 
 
@@ -730,6 +770,71 @@ def _current_procedure(technical_service, department):
 		if frappe.has_permission(DT, "read", doc=r.name):
 			return r
 	return None
+
+
+def _moh_volumes(technical_service):
+	"""REF-12, FR-AI-021: các tập QTKT của Bộ thuộc chương của dịch vụ, kèm đã nạp vào thư viện hay chưa."""
+	from normcore.library.search import normalize_doc_number
+	from normcore.procedure import moh_guidelines
+
+	specialty = frappe.db.get_value("NC Technical Service", technical_service, "specialty")
+	chapter = frappe.db.get_value("NC Specialty", specialty, "specialty_code") if specialty else None
+	volumes = moh_guidelines.volumes_for_chapter(chapter)
+	if not volumes:
+		return []
+	loaded = {
+		normalize_doc_number(n)
+		for n in frappe.get_all(
+			"NC Legal Document", filters={"is_procedure_guideline": 1}, pluck="doc_number"
+		)
+	}
+	return [dict(v, loaded=normalize_doc_number(v["so_qd"]) in loaded) for v in volumes]
+
+
+def _moh_matches(technical_service, exclude=()):
+	"""Mục QTKT của Bộ (văn bản "Là hướng dẫn QTKT", còn hiệu lực) trùng tên dịch vụ hoặc tên kỹ thuật QĐ 2538.
+
+	`exact`: tên mục đúng bằng tên (không phân biệt hoa thường); không exact: tên mục bắt đầu bằng tên dịch vụ
+	("CHỌC RỬA MÀNG PHỔI DƯỚI HƯỚNG DẪN CỦA SIÊU ÂM" với "Chọc rửa màng phổi"). Chỉ là gợi ý: người soạn
+	thấy và bỏ được trước khi soạn; ánh xạ đã xác nhận vẫn là nguồn chính (FR-AI-001).
+	"""
+	from normcore.library.search import normalize_text
+
+	svc = frappe.db.get_value(
+		"NC Technical Service", technical_service, ["service_name", "catalog_code"], as_dict=True
+	)
+	if not svc:
+		return []
+	names = {normalize_text(svc.service_name)}
+	if svc.catalog_code and frappe.db.exists("NC Technique Catalog", svc.catalog_code):
+		names.add(
+			normalize_text(frappe.db.get_value("NC Technique Catalog", svc.catalog_code, "technique_name"))
+		)
+	names.discard("")
+	out, seen = [], set(exclude)
+	for name in sorted(names):
+		rows = frappe.db.sql(
+			"""SELECT s.name, s.section_no, s.heading, d.doc_number
+			FROM `tabNC Legal Section` s JOIN `tabNC Legal Document` d ON d.name = s.legal_document
+			WHERE d.is_procedure_guideline = 1 AND s.validity_status = %s AND s.heading LIKE %s
+			ORDER BY d.issue_date DESC, s.idx""",
+			(VALID, f"%{name}%"),
+			as_dict=True,
+		)
+		for r in rows:
+			h = normalize_text(r.heading)
+			if r.name in seen or not (h == name or h.startswith(name + " ")):
+				continue
+			seen.add(r.name)
+			out.append(dict(r, exact=h == name))
+	out.sort(
+		key=lambda r: (
+			not r["exact"],
+			r["doc_number"],
+			int(r["section_no"]) if r["section_no"].isdigit() else 0,
+		)
+	)
+	return out[:MAX_EXTRA_SECTIONS]
 
 
 @frappe.whitelist()
@@ -758,6 +863,8 @@ def prepare_ai_draft(technical_service, department):
 			for s in sources
 		],
 		"no_sources": not sources,
+		"moh_matches": _moh_matches(technical_service, exclude=[s["name"] for s in sources]),
+		"moh_volumes": _moh_volumes(technical_service) if not sources else [],
 		"current_procedure": {"name": cur.name, "version_no": cur.version_no} if cur else None,
 	}
 
@@ -807,9 +914,9 @@ def start_ai_draft(technical_service, department, doctor_request, extra_sections
 				"Dịch vụ chưa có mục hướng dẫn nào đã xác nhận và còn hiệu lực. Xác nhận để soạn tiếp không có căn cứ."
 			)
 		)
-	from normcore.ai.prompts_install import ensure_draft_procedure_v2
+	from normcore.ai.prompts_install import ensure_draft_procedure_v3
 
-	ensure_draft_procedure_v2()
+	ensure_draft_procedure_v3()  # AMD-QTKT-01
 	job_id = frappe.generate_hash(length=16)
 	_job_set(job_id, status="queued", user=frappe.session.user)
 	frappe.enqueue(
@@ -838,7 +945,7 @@ def get_ai_draft_status(job_id):
 	return state
 
 
-def _write_ai_draft(technical_service, department, doctor_request, built, log_name):
+def _write_ai_draft(technical_service, department, doctor_request, built, log_name, layout=None):
 	version, latest = _refuse_if_exists(technical_service, department)
 	doc = frappe.get_doc(
 		{
@@ -849,6 +956,7 @@ def _write_ai_draft(technical_service, department, doctor_request, built, log_na
 			"previous_version": latest,
 			"doctor_request": doctor_request,
 			"ai_log": log_name,
+			"qtkt_layout": layout or ai_draft.CLINICAL,
 			**built.sections,
 			"steps": built.steps,
 		}
@@ -876,6 +984,22 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 	try:
 		_job_set(draft_job, status="running", user=user)
 		sources = _collect_sources(technical_service, extra_sections, strict=False)
+		if not sources:
+			# FR-AI-021 (TBD-22): không có văn bản của Bộ thì chỉ dựng khung, không gọi AI
+			built = ai_draft.skeleton_rows()
+			doc = _write_ai_draft(technical_service, department, doctor_request, built, None)
+			return _job_set(
+				draft_job,
+				status="done",
+				user=user,
+				procedure=doc.name,
+				skeleton=1,
+				rejected=0,
+				warnings=[
+					"Chưa có văn bản hướng dẫn QTKT của Bộ cho dịch vụ này: bản nháp chỉ có khung, "
+					"nội dung chuyên môn cần soạn tay hoặc soạn lại sau khi nạp văn bản."
+				],
+			)
 		owners = _legal_documents([s["name"] for s in sources])
 		check_sources = [dict(s, legal_document=owners.get(s["name"])) for s in sources]
 		service = frappe.db.get_value(
@@ -884,9 +1008,15 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 		cur = _current_procedure(technical_service, department)
 		current = guard.build_source(DT, frappe.get_doc(DT, cur.name).as_dict()) if cur else None
 		holder = {}
+		# AMD-QTKT-01: có mục QTKT của Bộ thì hệ thống tự điền nguyên văn, AI chỉ trả chỗ sửa theo yêu cầu
+		primary = ai_draft.primary_source(sources, service.service_name)
+		base = ai_draft.verbatim_draft(primary) if primary else None
+		base_steps = [f"step:{i} = {s['step_title']}" for i, s in enumerate((base or {}).get("steps", []), 1)]
 
 		def post(data):
 			try:
+				if base and isinstance(data, dict) and "sections" not in data:
+					data = ai_draft.apply_changes(base, data, primary)
 				holder["built"] = ai_draft.build_rows(
 					ai_draft.parse_draft(data), check_sources, doctor_request
 				)
@@ -897,7 +1027,7 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 		res = gateway.complete(
 			"DRAFT_PROCEDURE",
 			"DRAFT_PROCEDURE",
-			ai_draft.request_variables(doctor_request, service, current),
+			ai_draft.request_variables(doctor_request, service, current, base_steps),
 			sources,
 			ref_doctype="NC Technical Service",
 			ref_name=technical_service,
@@ -908,9 +1038,15 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 				draft_job, status="failed", user=user, error=res.error, log=res.log_name, ai_status=res.status
 			)
 		built = holder["built"]
+		if built.verbatim_flags and res.log_name:  # FR-AI-020: ghi vào nhật ký AI
+			frappe.get_doc("NC AI Log", res.log_name).add_comment(
+				"Comment",
+				"Khác nguyên văn hướng dẫn, đã chuyển thành Khác biệt: " + ", ".join(built.verbatim_flags),
+			)
 		frappe.db.savepoint("ai_draft")
 		try:
-			doc = _write_ai_draft(technical_service, department, doctor_request, built, res.log_name)
+			layout = ai_draft.layout_of(primary) if primary else None
+			doc = _write_ai_draft(technical_service, department, doctor_request, built, res.log_name, layout)
 		except Exception as e:
 			frappe.db.rollback(save_point="ai_draft")
 			state = {"status": "failed", "user": user, "error": str(e), "log": res.log_name}

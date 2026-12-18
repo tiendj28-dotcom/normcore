@@ -542,6 +542,7 @@ def get_print_context(doc):
 			"workflow_state",
 			"decision_no",
 			"effective_date",
+			"qtkt_layout",
 			"overview",
 			"indications",
 			"contraindications",

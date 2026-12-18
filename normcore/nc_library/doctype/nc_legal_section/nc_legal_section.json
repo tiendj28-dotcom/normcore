@@ -17,6 +17,8 @@
   "service_mappings",
   "compare_section",
   "plain_text",
+  "missing_parts",
+  "procedure_parts",
   "col_source",
   "source_view_html"
  ],
@@ -100,6 +102,20 @@
    "reqd": 1
   },
   {
+   "fieldname": "missing_parts",
+   "label": "Phần không tìm thấy",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "description": "Văn bản hướng dẫn QTKT: các phần của quy trình không tách được (FR-LIB-014)"
+  },
+  {
+   "fieldname": "procedure_parts",
+   "label": "Các phần của quy trình",
+   "fieldtype": "JSON",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
    "fieldname": "col_source",
    "fieldtype": "Column Break"
   },
@@ -111,7 +127,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-26 00:00:00.000000",
+ "modified": "2026-12-18 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Library",
  "name": "NC Legal Section",

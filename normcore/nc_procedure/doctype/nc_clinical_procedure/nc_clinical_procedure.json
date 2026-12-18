@@ -11,6 +11,7 @@
   "previous_version",
   "needs_review",
   "doctor_request",
+  "qtkt_layout",
   "overview",
   "indications",
   "contraindications",
@@ -121,6 +122,15 @@
    "label": "Yêu cầu của người soạn",
    "fieldtype": "Text",
    "description": "Đầu vào cho AI"
+  },
+  {
+   "fieldname": "qtkt_layout",
+   "fieldtype": "Select",
+   "label": "Mẫu QTKT",
+   "options": "Lâm sàng\nXét nghiệm",
+   "default": "Lâm sàng",
+   "description": "Theo mẫu văn bản hướng dẫn QTKT của Bộ Y tế: Lâm sàng (8 phần) hoặc Xét nghiệm (đề cương QTKT xét nghiệm).",
+   "read_only": 1
   },
   {
    "fieldname": "overview",

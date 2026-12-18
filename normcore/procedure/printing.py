@@ -1,22 +1,43 @@
 """Ngữ cảnh in quy trình (FR-PROC-010, FR-PROC-011). Thuần Python, dùng chung cho PDF và DOCX."""
 
 import html as _html_lib
+import re
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 CLOSED = ("Đã ban hành", "Đã thay thế", "Đã thu hồi")
 WATERMARK = "DỰ THẢO"
 
+# FR-PROC-014 (AMD-QTKT-01): tên và số phần như văn bản Hướng dẫn QTKT của Bộ Y tế; tài liệu tham khảo không đánh số.
 TEXT_SECTIONS = (
-	("Đại cương", "overview"),
-	("Chỉ định", "indications"),
-	("Chống chỉ định", "contraindications"),
-	("Thận trọng", "cautions"),
-	("Chuẩn bị", "preparation_notes"),
-	("Các bước tiến hành", None),
-	("Theo dõi và xử trí tai biến", "monitoring"),
-	("Tài liệu tham khảo", "references"),
+	("ĐẠI CƯƠNG", "overview"),
+	("CHỈ ĐỊNH", "indications"),
+	("CHỐNG CHỈ ĐỊNH", "contraindications"),
+	("THẬN TRỌNG", "cautions"),
+	("CHUẨN BỊ", "preparation_notes"),
+	("TIẾN HÀNH QUY TRÌNH KỸ THUẬT", None),
+	("THEO DÕI VÀ XỬ TRÍ TAI BIẾN", "monitoring"),
+	("TÀI LIỆU THAM KHẢO", "references"),
 )
+STEPS_SECTION_NO = 6
+LAB = "Xét nghiệm"
+# Mẫu đề cương QTKT xét nghiệm (QĐ 3376/QĐ-BYT; HD QTKT Vi sinh 2025). Ô "cautions" giữ phần An toàn, ô "monitoring"
+# giữ phần 5 (Sai sót và xử trí) kèm nguyên văn phần 6 (Tiêu chuẩn đánh giá và đảm bảo chất lượng).
+LAB_TEXT_SECTIONS = (
+	("ĐẠI CƯƠNG", "overview"),
+	("CHUẨN BỊ", "preparation_notes"),
+	("AN TOÀN", "cautions"),
+	("CÁC BƯỚC TIẾN HÀNH", None),
+	("NHỮNG SAI SÓT VÀ XỬ TRÍ", "monitoring"),
+	("TÀI LIỆU THAM KHẢO", "references"),
+)
+
+
+def text_sections(layout):
+	"""(Tiêu đề, khóa ô) theo mẫu QTKT của quy trình; khóa None là phần các bước."""
+	return LAB_TEXT_SECTIONS if layout == LAB else TEXT_SECTIONS
+
+
 PHASES = ("Chuẩn bị", "Thực hiện", "Theo dõi", "Kết thúc")
 SIGNATURE_LABELS = (
 	("drafter", "Người soạn"),
@@ -26,6 +47,17 @@ SIGNATURE_LABELS = (
 )
 
 JINJA_MARKERS = ("{%", "{{", "{#")
+
+
+_HTML_BLOCK = re.compile(r"<\s*/?\s*(p|br|div|ul|ol|li|h[1-6]|table|strong|b|em|i|span)\b", re.IGNORECASE)
+
+
+def text_html(text):
+	"""Ô văn bản để in: bản cũ là HTML (trình sửa giàu định dạng) giữ nguyên; chữ thuần thì thoát ký tự, giữ xuống dòng."""
+	text = text or ""
+	if _HTML_BLOCK.search(text):
+		return text
+	return "<br>".join(_html_lib.escape(ln) for ln in text.strip().split("\n"))
 
 
 def has_template_code(html):
@@ -104,6 +136,25 @@ def print_context(doc, signatures, today=None, number_seps=DEFAULT_SEPARATORS):
 		for r in (doc.get("resources") or [])
 	]
 	resources = res_rows
+	layout_sections = text_sections(doc.get("qtkt_layout"))
+	steps_no = next(i for i, (_h, k) in enumerate(layout_sections, 1) if k is None)
+	# FR-PROC-014: bước in theo thứ tự "6.n. Bước n: <tên>"; `phases` giữ để tương thích (định mức, bản cũ)
+	ordered = []
+	for n, s in enumerate(steps, 1):
+		desc = s.get("description") or ""
+		ordered.append(
+			{
+				"step_id": s.get("step_id"),
+				"no": f"{steps_no}.{n}",
+				"label": f"{steps_no}.{n}. Bước {n}: {s.get('step_title') or ''}".rstrip(),
+				"title": s.get("step_title") or "",
+				"phase": s.get("phase") or "",
+				"description": desc,
+				"description_html": "<br>".join(_html_lib.escape(ln) for ln in desc.split("\n")),
+				"minutes_text": format_number(s.get("reference_minutes"), number_seps),
+				"resources": [r for r in res_rows if r.get("step_id") == s.get("step_id")],
+			}
+		)
 	phases = []
 	for ph in PHASES:
 		rows = []
@@ -136,9 +187,18 @@ def print_context(doc, signatures, today=None, number_seps=DEFAULT_SEPARATORS):
 		"watermark": WATERMARK if is_draft else "",
 		"status_note": state if state in ("Đã thay thế", "Đã thu hồi") else "",
 		"sections": [
-			{"heading": h, "key": k, "text": (doc.get(k) or "") if k else "", "is_steps": k is None}
-			for h, k in TEXT_SECTIONS
+			{
+				"number": str(i) if k != "references" else "",
+				"heading": h,
+				"title": f"{i}. {h}" if k != "references" else h,
+				"key": k,
+				"text": (doc.get(k) or "") if k else "",
+				"html": text_html(doc.get(k)) if k else "",
+				"is_steps": k is None,
+			}
+			for i, (h, k) in enumerate(layout_sections, 1)
 		],
+		"steps": ordered,
 		"phases": phases,
 		"resources": resources,
 		"signatures": [

@@ -41,6 +41,18 @@ def check_syntax(user_prompt: str) -> None:
 		raise PromptError(f"Cú pháp mẫu lệnh sai: {e}") from None
 
 
+def loads_output(text: str):
+	"""Đọc JSON do AI trả. Mô hình có thể bọc JSON trong khung markdown (```json … ```) dù mẫu lệnh dặn
+	chỉ trả JSON: bỏ khung ở đầu và cuối rồi mới đọc. Nội dung khác vẫn ném ValueError như json.loads."""
+	s = (text or "").strip()
+	if s.startswith("```"):
+		first_newline = s.find("\n")
+		s = s[first_newline + 1 :] if first_newline != -1 else ""
+		if s.rstrip().endswith("```"):
+			s = s.rstrip()[:-3]
+	return json.loads(s)
+
+
 def parse_schema(text: str) -> dict:
 	try:
 		schema = json.loads(text or "")
@@ -81,3 +93,15 @@ def check_output(data, schema: dict, path: str = "$") -> list[str]:
 		for i, row in enumerate(data):
 			errors += check_output(row, schema["items"], f"{path}[{i}]")
 	return errors
+
+
+NOT_JSON_SHOWN_CHARS = 800
+
+
+def not_json_error(text, exc):
+	"""AI trả lời bằng chữ thường (giải thích, từ chối) thay vì JSON: cho người dùng đọc lời AI, không chỉ lỗi cú pháp."""
+	body = (text or "").strip()
+	if body and not body.startswith(("{", "[", "```")):
+		short = body[:NOT_JSON_SHOWN_CHARS] + ("…" if len(body) > NOT_JSON_SHOWN_CHARS else "")
+		return "AI không trả về bản nháp mà trả lời:\n" + short
+	return f"Kết quả AI không phải JSON hợp lệ: {exc}"
