@@ -1,8 +1,16 @@
 """Kết quả AI bọc trong khung markdown vẫn đọc được (lỗi thấy khi thử FEAT-024 với Anthropic thật)."""
 
-import pytest
-
 from normcore.ai import prompts
+
+# không import pytest: bước "run-tests --app" của CI trên site không cài pytest
+
+
+def _loi_gia_tri(text):
+	try:
+		prompts.loads_output(text)
+	except ValueError:
+		return True
+	return False
 
 
 def test_json_tran():
@@ -19,12 +27,9 @@ def test_khung_khong_dong_van_doc_duoc():
 
 
 def test_khong_phai_json_van_bao_loi():
-	with pytest.raises(ValueError):
-		prompts.loads_output("Xin lỗi, tôi không thể soạn.")
-	with pytest.raises(ValueError):
-		prompts.loads_output("```json\n```")
-	with pytest.raises(ValueError):
-		prompts.loads_output("")
+	assert _loi_gia_tri("Xin lỗi, tôi không thể soạn.")
+	assert _loi_gia_tri("```json\n```")
+	assert _loi_gia_tri("")
 
 
 def test_ai_tra_loi_chu_thuong_thi_hien_loi_ai():
