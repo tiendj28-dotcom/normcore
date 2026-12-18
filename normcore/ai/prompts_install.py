@@ -1,5 +1,6 @@
 """Mẫu lệnh mặc định (UC-017 bước 1, ASM-023-06). Chỉ tạo khi mã chưa có bản nào; không ghi đè bản Admin đã sửa."""
 
+import html
 import json
 import re
 
@@ -142,8 +143,9 @@ _TAG = re.compile(r"<[^<>]*>")
 
 
 def _same(stored, default):
-	"""Mẫu lệnh lưu trong CSDL còn đúng mặc định: Frappe lọc HTML nên chuỗi dạng `<section_keys>` bị bỏ khi lưu."""
-	return _TAG.sub("", stored or "") == _TAG.sub("", default)
+	"""Mẫu lệnh lưu trong CSDL còn đúng mặc định. Frappe lọc HTML khi lưu: v16 bỏ chuỗi dạng `<section_keys>`,
+	v15 (bleach) đổi thành `&lt;section_keys&gt;`; giải mã thực thể rồi bỏ thẻ để hai bản so được như nhau."""
+	return _TAG.sub("", html.unescape(stored or "")) == _TAG.sub("", default)
 
 
 def ensure_draft_procedure_v3():
