@@ -93,3 +93,15 @@ def check_output(data, schema: dict, path: str = "$") -> list[str]:
 		for i, row in enumerate(data):
 			errors += check_output(row, schema["items"], f"{path}[{i}]")
 	return errors
+
+
+NOT_JSON_SHOWN_CHARS = 800
+
+
+def not_json_error(text, exc):
+	"""AI trả lời bằng chữ thường (giải thích, từ chối) thay vì JSON: cho người dùng đọc lời AI, không chỉ lỗi cú pháp."""
+	body = (text or "").strip()
+	if body and not body.startswith(("{", "[", "```")):
+		short = body[:NOT_JSON_SHOWN_CHARS] + ("…" if len(body) > NOT_JSON_SHOWN_CHARS else "")
+		return "AI không trả về bản nháp mà trả lời:\n" + short
+	return f"Kết quả AI không phải JSON hợp lệ: {exc}"

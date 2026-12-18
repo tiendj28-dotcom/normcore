@@ -222,18 +222,6 @@ def _active_template(code):
 	return frappe.get_doc(TEMPLATE, name) if name else None
 
 
-NOT_JSON_SHOWN_CHARS = 800
-
-
-def _not_json_error(text, exc):
-	"""AI trả lời bằng chữ thường (giải thích, từ chối) thay vì JSON: cho người dùng đọc lời AI, không chỉ lỗi cú pháp."""
-	body = (text or "").strip()
-	if body and not body.startswith(("{", "[", "```")):
-		short = body[:NOT_JSON_SHOWN_CHARS] + ("…" if len(body) > NOT_JSON_SHOWN_CHARS else "")
-		return "AI không trả về bản nháp mà trả lời:\n" + short
-	return f"Kết quả AI không phải JSON hợp lệ: {exc}"
-
-
 def complete(
 	purpose,
 	template_code,
@@ -301,7 +289,7 @@ def complete(
 		except (ProviderError, prompts.PromptError) as e:
 			res.error = response_text = str(e)
 		except ValueError as e:
-			res.error = _not_json_error(res.text, e)
+			res.error = prompts.not_json_error(res.text, e)
 			response_text = res.text or res.error
 		except Exception as e:
 			res.error = response_text = f"{type(e).__name__}: {e}"

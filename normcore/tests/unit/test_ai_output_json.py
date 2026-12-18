@@ -29,7 +29,8 @@ def test_khong_phai_json_van_bao_loi():
 
 def test_ai_tra_loi_chu_thuong_thi_hien_loi_ai():
 	"""AMD-QTKT-01: AI giải thích hay từ chối bằng markdown thì người dùng đọc được lời AI."""
-	from normcore.ai.gateway import NOT_JSON_SHOWN_CHARS, _not_json_error
+	from normcore.ai.prompts import NOT_JSON_SHOWN_CHARS
+	from normcore.ai.prompts import not_json_error as _not_json_error
 
 	msg = _not_json_error("# Chưa thể soạn\nYêu cầu không khớp dịch vụ.", ValueError("x"))
 	assert msg.startswith("AI không trả về bản nháp mà trả lời:\n# Chưa thể soạn")
