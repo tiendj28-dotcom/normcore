@@ -258,4 +258,5 @@ Mẫu văn bản thật dùng cho test được cắt ngắn: 2–3 quy trình c
 - Quy trình đã soạn không bị sửa. Bản nháp mới mới theo v3.
 - Số token mỗi lần soạn tăng, vì nguồn gửi đủ nội dung quy trình. Quy trình 7 Hô hấp khoảng 2.500 chữ. Hạn mức tháng (FR-AI-013) giữ nguyên.
 - ~~Không đưa toàn văn các tập của Bộ vào repo.~~ Chủ dự án quyết định 18/12/2026: đưa 8 tập vào repo qua Git LFS để triển khai không phải tải lên lại; nạp bằng `bench --site <site> execute normcore.library.import_qtkt.run` (bỏ qua tập đã có). Máy chủ phải cài git-lfs. Hai tập Tạo hình là bản rà soát (Repaired), cần thay bằng bản chính thức.
+- CI (test site) và deploy staging đặt `GIT_LFS_SKIP_SMUDGE=1`: hai luồng này clone hoặc fetch từ bản checkout không có đối tượng LFS, nếu tải PDF sẽ hỏng ("remote missing object"). Trên staging, muốn nạp thư viện QTKT thì `git lfs pull` trong `apps/normcore` (remote GitHub) trước.
 - Văn bản có hiệu lực từ 01/01/2028 (các tập 2) được nạp nhưng chưa được tự chọn làm nguồn cho tới ngày hiệu lực.
