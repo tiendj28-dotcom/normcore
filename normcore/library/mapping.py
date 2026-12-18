@@ -13,6 +13,10 @@ CODE_CONFIDENCE = 100
 NAME_EXACT_CONFIDENCE = 95
 MIN_CONFIDENCE = 50
 MAX_SUGGESTIONS = 3
+# Mã quá ngắn (vd "1", "12", "123") trùng với số đứng lẻ trong tên quy trình ("cho 1 loại kháng sinh"),
+# nên không dùng để khớp theo mã; dịch vụ đó vẫn được đề xuất theo tên (AMD-SVC2538-01).
+MIN_CODE_LEN = 3
+MIN_DIGIT_CODE_LEN = 4
 CONFIRMED = "Đã xác nhận"
 SUGGESTED = "Đề xuất"
 
@@ -37,8 +41,16 @@ def title_tokens(s):
 	return frozenset(normalize_title(s).split())
 
 
+def matchable_code(code):
+	"""Mã đủ đặc trưng để khớp trong tên mục: ít nhất 3 ký tự; mã toàn chữ số thì ít nhất 4 chữ số."""
+	code = (code or "").strip()
+	if len(code) < MIN_CODE_LEN:
+		return False
+	return not (code.isdigit() and len(code) < MIN_DIGIT_CODE_LEN)
+
+
 def code_in_heading(heading, code):
-	if not code:
+	if not matchable_code(code):
 		return False
 	if code.casefold() not in (heading or "").casefold():
 		return False  # lọc nhanh trước khi dùng regex
@@ -70,7 +82,7 @@ class TokenIndex(dict):
 def build_token_index(services):
 	idx = TokenIndex()
 	idx.sizes = {}
-	idx.codes_low = [(c, c.casefold()) for c, _ in services if c]
+	idx.codes_low = [(c, c.casefold()) for c, _ in services if matchable_code(c)]
 	for code, name in services:
 		toks = title_tokens(name)
 		idx.sizes[code] = len(toks)
