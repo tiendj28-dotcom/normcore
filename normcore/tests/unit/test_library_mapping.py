@@ -23,6 +23,26 @@ def test_code_in_heading_ranh_gioi():
 	assert not m.code_in_heading("abc", "")
 
 
+def test_TC_SVC_08_ma_qua_ngan_khong_khop_theo_ma():
+	# Dịch vụ mã "1" từng được đề xuất 100% cho mọi quy trình có "cho 1 loại kháng sinh"
+	assert not m.matchable_code("1")
+	assert not m.matchable_code("12")
+	assert not m.matchable_code("123")
+	assert not m.matchable_code("AB")
+	assert not m.matchable_code("")
+	assert m.matchable_code("1234")
+	assert m.matchable_code("3.54")
+	assert m.matchable_code("1.1")
+	assert m.matchable_code("ABC")
+	h = "Vi khuẩn kháng thuốc định lượng (MIC) (cho 1 loại kháng sinh)"
+	assert not m.code_in_heading(h, "1")
+	svcs = [("1", "viêm da"), ("3.54", "Bơm rửa khoang màng phổi")]
+	assert m.suggest_for_section(h, svcs) == []
+	assert m.suggest_for_section(h, svcs, m.build_token_index(svcs)) == []
+	# vẫn khớp theo tên khi mã ngắn
+	assert m.suggest_for_section("1. VIÊM DA", [("1", "viêm da")]) == [("1", 95)]
+
+
 def test_name_confidence():
 	assert m.name_confidence("1. Siêu âm bụng", "siêu âm bụng") == 95
 	assert m.name_confidence("abc", "xyz") == 0
