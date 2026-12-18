@@ -56,9 +56,9 @@ Trên site staging, một người dùng tạo dịch vụ, tạo quy trình có
 
 | ID | Feature | FRs | UCs | Screens | Blocks/Endpoints | Data |
 | :- | :------ | :-- | :-- | :------ | :--------------- | :--- |
-| FEAT-005 | Danh mục kỹ thuật và tình trạng chuỗi | FR-SVC-001..004, FR-SVC-012..014 **[AMD-SVC2538-01]** | UC-003 | SCR-DSK-005, SCR-DSK-006 | NC Procedure; bộ nhập dịch vụ | NC Technical Service, NC Specialty, NC Technique Catalog |
+| FEAT-005 | Danh mục kỹ thuật và tình trạng chuỗi | FR-SVC-001..004 | UC-003 | SCR-DSK-005, SCR-DSK-006 | NC Procedure; bộ nhập dịch vụ | NC Technical Service, NC Specialty |
 | FEAT-006 | Soạn quy trình có cấu trúc (thủ công) | FR-PROC-001..007, FR-PROC-009, FR-PROC-013 | UC-005 | SCR-DSK-007, SCR-DSK-009 | NC Procedure; `api/procedure.py`; trang `procedure-editor` | NC Clinical Procedure, NC Procedure Step, NC Procedure Resource, NC Procedure Citation |
-| FEAT-007 | Phê duyệt ba cấp, ban hành, in | FR-PROC-008, FR-PROC-010..012, FR-WF-001..008, FR-WF-013, FR-PROC-014 **[AMD-QTKT-01]** | UC-006 | SCR-DSK-010 | NC Procedure; Workflow; Print Format | NC Clinical Procedure, NC Review Comment |
+| FEAT-007 | Phê duyệt ba cấp, ban hành, in | FR-PROC-008, FR-PROC-010..012, FR-WF-001..008, FR-WF-013 | UC-006 | SCR-DSK-010 | NC Procedure; Workflow; Print Format | NC Clinical Procedure, NC Review Comment |
 | FEAT-008 | Sửa đổi, so sánh phiên bản, thu hồi | FR-WF-009..012 | UC-007 | SCR-DSK-011 | NC Procedure; `procedure/versioning.py`, `procedure/diff.py` | NC Clinical Procedure, NC Norm Set (cờ) |
 
 ### E3. Nguồn lực và tham số — khối NC Costing
@@ -99,11 +99,11 @@ Trên site staging, một người dùng tạo dịch vụ, tạo quy trình có
 
 | ID | Feature | FRs | UCs | Screens | Blocks/Endpoints | Data |
 | :- | :------ | :-- | :-- | :------ | :--------------- | :--- |
-| FEAT-020 | Thư viện văn bản: nạp, tách mục, hiệu lực, tìm kiếm | FR-LIB-001..006, FR-LIB-010..012, FR-LIB-014 **[AMD-QTKT-01]** | UC-001 | SCR-DSK-002, SCR-DSK-003 | NC Library; `library/extract.py`, `sections.py`, `search.py`, `validity.py` | NC Legal Document, NC Legal Section |
+| FEAT-020 | Thư viện văn bản: nạp, tách mục, hiệu lực, tìm kiếm | FR-LIB-001..006, FR-LIB-010..012 | UC-001 | SCR-DSK-002, SCR-DSK-003 | NC Library; `library/extract.py`, `sections.py`, `search.py`, `validity.py` | NC Legal Document, NC Legal Section |
 | FEAT-021 | Thay thế văn bản và hàng đợi rà soát | FR-LIB-007..009 | UC-002 | SCR-DSK-012 | NC Library; NC Procedure | NC Legal Supersession, NC Clinical Procedure (cờ) |
 | FEAT-022 | Ánh xạ hướng dẫn với dịch vụ | FR-SVC-005..007 | UC-003 | SCR-DSK-004 | NC Library; `api/library.py` | NC Section Service Map |
 | FEAT-023 | Gateway AI: cấu hình, bộ chuyển đổi, nhật ký, hạn mức, chặn nguồn | FR-AI-009..015 | UC-017 | SCR-DSK-029 | NC AI; `ai/gateway.py`, `providers/`, `guard.py` | NC AI Settings, NC Prompt Template, NC AI Log |
-| FEAT-024 | Soạn dự thảo quy trình bằng AI | FR-AI-001..005, FR-AI-008, FR-AI-019..021 **[AMD-QTKT-01]** | UC-004 | SCR-DSK-008, SCR-DSK-009 | NC AI, NC Procedure; `ai/citation.py`; `api/procedure.py` | NC Clinical Procedure, NC Procedure Citation |
+| FEAT-024 | Soạn dự thảo quy trình bằng AI | FR-AI-001..005, FR-AI-008 | UC-004 | SCR-DSK-008, SCR-DSK-009 | NC AI, NC Procedure; `ai/citation.py`; `api/procedure.py` | NC Clinical Procedure, NC Procedure Citation |
 | FEAT-025 | Kiểm tra nhất quán và đề xuất liên kết định mức | FR-AI-006, FR-AI-007 | UC-005, UC-009 | SCR-DSK-009, SCR-DSK-014 | NC AI, NC Procedure, NC Costing | NC Procedure Resource, NC Norm Line |
 
 ### E7. So sánh và phương án giá — khối NC Benchmark

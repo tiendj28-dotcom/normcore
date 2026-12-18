@@ -263,8 +263,6 @@ Mọi số liệu ở mục này là **số thử nghiệm**. Kết quả mong �
 | TC-LIB-06 | FR-LIB-008 | FEAT-021 | I | Khai báo A thay mục 2 và 5 của B | Chỉ mục 2 và 5 hết hiệu lực; các mục khác còn hiệu lực |
 | TC-LIB-07 | FR-LIB-009 | FEAT-021 | I | Quy trình đã ban hành có trích dẫn mục 2 của B; mục 2 hết hiệu lực | Quy trình có cờ "Cần rà soát"; trưởng khoa nhận thông báo; quy trình xuất hiện ở hàng đợi rà soát |
 | TC-LIB-08 | FR-LIB-010 | FEAT-020 | I | Tìm theo một cụm từ có trong mục và theo mã dịch vụ | Trả về mục khớp kèm số hiệu, số mục, trang, hiệu lực |
-| TC-LIB-09 | FR-LIB-003, FR-LIB-014 | FEAT-020 | U | **[AMD-QTKT-01]** Tách mẫu cắt từ "HD QTKT Hô hấp – Tập 1.1" (có mục lục và chân trang chữ ký số) | Mỗi quy trình là một mục; mục 7 tên "CHỌC RỬA MÀNG PHỔI DƯỚI HƯỚNG DẪN CỦA SIÊU ÂM" có đủ 8 phần; phần chuẩn bị chứa "5.8. Kiểm tra hồ sơ và người bệnh"; `missing_parts` rỗng |
-| TC-LIB-10 | FR-LIB-003 | FEAT-020 | U | **[AMD-QTKT-01]** Cùng mẫu trên | Dòng mục lục không tạo mục; dòng chữ ký số chân trang và dòng chỉ có số trang không có trong `plain_text`; các dòng `1. ĐẠI CƯƠNG` đến `7. THEO DÕI…` không tạo mục mới |
 | TC-SVC-01 | FR-SVC-001, FR-SVC-002 | FEAT-005 | I | Nhập tệp 10 dòng: 1 dòng thiếu tên, 2 dòng trùng mã | 7 dịch vụ được tạo; báo cáo lỗi liệt kê 3 dòng với lý do |
 | TC-SVC-02 | FR-SVC-006, FR-SVC-007 | FEAT-022 | I | Một mục có ánh xạ "Đề xuất" với dịch vụ X; soạn dự thảo cho X | Mục không nằm trong nguồn gửi AI; sau khi xác nhận ánh xạ thì có |
 | TC-SVC-03 | FR-SVC-004 | FEAT-005 | I | Mở dịch vụ đã có quy trình ban hành, bộ định mức khóa, lần tính giá | Hiển thị đủ bốn mục tình trạng chuỗi với liên kết |
@@ -292,10 +290,6 @@ Mọi số liệu ở mục này là **số thử nghiệm**. Kết quả mong �
 | TC-AI-09 | FR-AI-013 | FEAT-023 | I | Hạn mức tháng 1.000 token, lũy kế 1.200 | Lần gọi mới bị chặn; NC Admin nhận thông báo; nhật ký ghi "Bị chặn hạn mức" |
 | TC-AI-10 | FR-AI-008 | FEAT-024 | I | Bản nháp còn 1 bước mang nhãn "Đề xuất"; gửi duyệt | Từ chối gửi; nêu bước chưa xử lý |
 | TC-AI-11 | FR-AI-012 | FEAT-023 | I | Đổi giao thức và địa chỉ trong cấu hình; gọi lại | Lời gọi kế tiếp đi tới địa chỉ mới, không khởi động lại dịch vụ |
-| TC-AI-12 | FR-AI-019 | FEAT-024 | I | **[AMD-QTKT-01]** Dịch vụ ánh xạ tới quy trình 7 của mẫu; yêu cầu không nói khác; AI giả lập chép đúng | Phần Chỉ định của bản nháp trùng nguyên văn nguồn; mọi phần mang "Theo hướng dẫn"; bước lấy từ các mục 6.n theo thứ tự |
-| TC-AI-13 | FR-AI-020 | FEAT-024 | U | **[AMD-QTKT-01]** AI giả lập trả phần Chống chỉ định đã viết lại nhưng gắn "Theo hướng dẫn" | Phần đó đổi thành "Khác biệt" với lý do trống; gửi duyệt bị từ chối theo FR-PROC-008 |
-| TC-AI-14 | FR-AI-003, FR-AI-019 | FEAT-024 | U | **[AMD-QTKT-01]** Yêu cầu "dùng kim luồn 14G"; AI giả lập sửa bước 4 và gắn "Khác biệt" kèm đoạn yêu cầu | Bước 4 giữ "Khác biệt" và `request_excerpt` chứa "14G"; các phần, bước khác vẫn "Theo hướng dẫn" |
-| TC-AI-15 | FR-AI-021 | FEAT-024 | I | **[AMD-QTKT-01]** Dịch vụ chương 3 không có mục nguồn; xác nhận soạn tiếp | Không gọi AI; bản nháp chỉ có khung 1 đến 7, các mục 5.x, 7.x và bước kết thúc; mọi phần "Chưa có căn cứ"; hộp thoại nhắc QĐ 3375, 3376, 1035/QĐ-BYT |
 | TC-WF-01 | FR-WF-001, FR-WF-002, FR-WF-004, FR-WF-005 | FEAT-007 | E | Gửi duyệt, trưởng khoa đồng ý, thư ký thông qua, giám đốc ban hành với số quyết định và ngày | Qua đủ 4 trạng thái; mỗi bước có thông báo đúng người; cuối cùng "Đã ban hành" |
 | TC-WF-02 | FR-WF-007 | FEAT-007 | I | Trưởng khoa từ chối không ghi lý do; rồi ghi lý do | Lần đầu bị yêu cầu lý do; lần hai về "Nháp", người soạn nhận thông báo |
 | TC-WF-03 | FR-WF-008 | FEAT-007 | I | Sửa mô tả bước của quy trình đã ban hành qua giao diện và API | Cả hai bị từ chối |
@@ -487,11 +481,7 @@ Bản 1.0 để lại 22 yêu cầu mức Must chưa có test case dự kiến. 
 | :-- | :-- | :-- | :-: | :-- | :-- |
 | TC-ACC-05 | FR-ACC-001 | FEAT-001 | I | Khi chưa đăng nhập: gọi API lấy danh sách NC Technical Service và mở một trang Desk của Normcore | API trả lỗi chưa xác thực; trang chuyển về màn hình đăng nhập; không bản ghi nào được trả về |
 | TC-SVC-04 | FR-SVC-003 | FEAT-005 | I | Gán khoa K01 rồi khoa K02 làm khoa thực hiện của dịch vụ X | Lưu được cả hai quan hệ dịch vụ - khoa; form dịch vụ liệt kê hai khoa |
-| TC-SVC-05 | FR-SVC-012 | FEAT-005 | I | **[AMD-SVC2538-01]** Cài app hoặc migrate; chạy lại lần nữa | Có 9.943 kỹ thuật và 30 chuyên khoa mã "1" đến "30"; lần chạy sau không nạp trùng; mọi vai trò chỉ đọc danh mục |
-| TC-SVC-06 | FR-SVC-013, FR-SVC-014 | FEAT-005 | I | **[AMD-SVC2538-01]** Tạo dịch vụ, chọn chuyên khoa "1" (Thần kinh), chọn mã `1.1`; sửa tên rồi lưu; đổi mã sang `1.3` | Mã dịch vụ `1.1`, tên "Phẫu thuật xử lý vết thương da đầu phức tạp", mã TT 43/21 `10.1`, PTTT P1; tên giữ theo danh mục; đổi mã bị từ chối |
-| TC-SVC-07 | FR-SVC-001 | FEAT-005 | I | **[AMD-SVC2538-01]** Nhập tệp: dòng mã `1.1` tên gõ sai; dòng mã `KB-02`; nhập lại tệp | `1.1` lấy tên, chuyên khoa từ danh mục; `KB-02` là dịch vụ ngoài danh mục; lần nhập lại không đổi gì |
 | TC-PROC-09 | FR-PROC-007 | FEAT-006 | I | Gắn cho bước `S001` một trích dẫn "Theo hướng dẫn" tới một mục văn bản; gắn cho phần Chỉ định một trích dẫn "Khác biệt" kèm lý do | Mỗi trích dẫn lưu văn bản, mục, đoạn trích và loại quan hệ; bảng trích dẫn hiển thị đúng trích dẫn khi chọn bước hoặc phần đó |
-| TC-PROC-10 | FR-PROC-014 | FEAT-007 | U | **[AMD-QTKT-01]** Dựng ngữ cảnh in cho quy trình có 3 bước ở hai giai đoạn | Các phần mang số 1 đến 7; phần 6 tên "TIẾN HÀNH QUY TRÌNH KỸ THUẬT"; bước in "6.1. Bước 1: …" đến "6.3. Bước 3: …" theo thứ tự bước |
 | TC-RES-09 | FR-RES-001 | FEAT-009 | I | Tạo mặt hàng thiếu đơn vị tính; rồi tạo với đủ mã, tên, loại, đơn vị tính và không nhập số lần dùng | Lần đầu bị từ chối, nêu trường thiếu; lần sau lưu được với số lần dùng bằng 1 |
 | TC-RES-10 | FR-RES-008 | FEAT-010 | I | Tạo phòng thiếu số giờ khai thác năm; rồi tạo phòng R1 với dữ liệu ở mục 2.1 | Lần đầu bị từ chối; R1 lưu được, đơn giá giờ phòng 25.000 |
 | TC-RES-11 | FR-RES-015 | FEAT-011 | I | Tạo loại giá không chọn cấp phê duyệt; rồi tạo loại giá do bệnh viện quyết định, tắt kết cấu khấu hao, bật tích lũy | Lần đầu bị từ chối; lần sau lưu được với đúng ba lựa chọn đã nhập |

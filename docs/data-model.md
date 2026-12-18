@@ -180,8 +180,8 @@ erDiagram
 | heading | Tiêu đề | Data | | |
 | page_from, page_to | Trang | Int | | |
 | plain_text | Văn bản thuần | Long Text | Có | |
-| procedure_parts | Các phần của quy trình | JSON | | Chỉ với văn bản hướng dẫn QTKT. Khóa `overview, indications, contraindications, cautions, preparation, steps, monitoring, references`; mỗi giá trị là chuỗi con của `plain_text` [FR-LIB-014] **[AMD-QTKT-01]** |
-| missing_parts | Phần không tìm thấy | Small Text | | Danh sách khóa phần rỗng, cách nhau dấu phẩy [FR-LIB-014] **[AMD-QTKT-01]** |
+| procedure_parts | Các phần của quy trình | JSON | | Chỉ với văn bản hướng dẫn QTKT. Khóa mẫu lâm sàng `overview, indications, contraindications, cautions, preparation, steps, monitoring, references`; mẫu xét nghiệm `overview, preparation, safety, steps, errors, quality, references`; mỗi giá trị là chuỗi con của `plain_text` **[AMD-QTKT-01]** |
+| missing_parts | Phần không tìm thấy | Small Text | | Danh sách khóa phần rỗng, cách nhau dấu phẩy **[AMD-QTKT-01]** |
 | expiry_date | Ngày hết hiệu lực | Date | | Khi bị thay thế một phần |
 | validity_status | Hiệu lực | Select | | Kế thừa văn bản, trừ khi có `expiry_date` riêng |
 | service_mappings | Ánh xạ dịch vụ | Table NC Section Service Map | | |
@@ -199,7 +199,7 @@ erDiagram
 
 **NC Specialty** — Chuyên khoa. Naming: `specialty_code`. Trường: `specialty_code` (BB, duy nhất), `specialty_name` (BB). **[AMD-003]** **[AMD-SVC2538-01]** Nạp sẵn 30 chương của Phụ lục 1 REF-11: `specialty_code` = số chương ("1" đến "30"), `specialty_name` = tên chương.
 
-**NC Technique Catalog** **[AMD-SVC2538-01]** — Danh mục kỹ thuật QĐ 2538 (REF-11, Phụ lục 2), chỉ đọc, nạp sẵn 9.943 dòng từ `docs/data/qd2538-danh-muc-ky-thuat.csv` [FR-SVC-012]. Naming: `catalog_code`. Quyền: mọi vai trò R (kể cả NC Admin); nạp tự động khi cài app và mỗi lần migrate (`normcore.api.technique_catalog.setup`), chỉ thêm dòng còn thiếu; không ai tạo, sửa, xóa trên giao diện.
+**NC Technique Catalog** **[AMD-SVC2538-01]** — Danh mục kỹ thuật QĐ 2538 (REF-11, Phụ lục 2), chỉ đọc, nạp sẵn 9.943 dòng từ `docs/data/qd2538-danh-muc-ky-thuat.csv`. Naming: `catalog_code`. Quyền: mọi vai trò R (kể cả NC Admin); nạp tự động khi cài app và mỗi lần migrate (`normcore.api.technique_catalog.setup`), chỉ thêm dòng còn thiếu; không ai tạo, sửa, xóa trên giao diện.
 
 | Trường | Nhãn | Kiểu | BB | Ghi chú |
 | :-- | :-- | :-- | :-- | :-- |
@@ -215,11 +215,11 @@ erDiagram
 
 | Trường | Nhãn | Kiểu | BB | Ghi chú |
 | :-- | :-- | :-- | :-- | :-- |
-| specialty | Chuyên khoa | Link NC Specialty | | **[AMD-SVC2538-01]** Đặt lên đầu form; lọc `catalog_code` theo `chapter` = `specialty` [FR-SVC-013]; dịch vụ trong danh mục lấy theo chương |
-| catalog_code **[AMD-SVC2538-01]** | Mã dịch vụ | Link NC Technique Catalog | Khi không `out_of_catalog` | Chỉ chọn khi tạo mới; lưu rồi không đổi. Chọn xong thì `service_code` = `catalog_code` [FR-SVC-014] |
+| specialty | Chuyên khoa | Link NC Specialty | | **[AMD-SVC2538-01]** Đặt lên đầu form; lọc `catalog_code` theo `chapter` = `specialty`; dịch vụ trong danh mục lấy theo chương |
+| catalog_code **[AMD-SVC2538-01]** | Mã dịch vụ | Link NC Technique Catalog | Khi không `out_of_catalog` | Chỉ chọn khi tạo mới; lưu rồi không đổi. Chọn xong thì `service_code` = `catalog_code` |
 | service_code | Mã dịch vụ | Data | Có | Theo danh mục kỹ thuật. **[AMD-SVC2538-01]** Trong danh mục: = `catalog_code`, ẩn trên form. Ngoài danh mục: tự đặt, không được có dạng `<số>.<số>` mà không có trong danh mục |
-| service_name | Tên dịch vụ | Data (255) | Có | **[AMD-SVC2538-01]** Trong danh mục: lấy từ `technique_name`, chỉ đọc [FR-SVC-014]. Ngoài danh mục: tự nhập |
-| out_of_catalog **[AMD-SVC2538-01]** | Ngoài danh mục QĐ 2538 | Check | | Chỉ chọn khi tạo mới. Máy chủ tự bật khi không có `catalog_code` (dịch vụ có trước sửa đổi, nhập Excel mã ngoài danh mục) [TBD-19] |
+| service_name | Tên dịch vụ | Data (255) | Có | **[AMD-SVC2538-01]** Trong danh mục: lấy từ `technique_name`, chỉ đọc. Ngoài danh mục: tự nhập |
+| out_of_catalog **[AMD-SVC2538-01]** | Ngoài danh mục QĐ 2538 | Check | | Chỉ chọn khi tạo mới. Máy chủ tự bật khi không có `catalog_code` (dịch vụ có trước sửa đổi, nhập Excel mã ngoài danh mục) |
 | moh_stt **[AMD-SVC2538-01]** | STT chung | Int | | Lấy từ danh mục, chỉ đọc |
 | legacy_codes **[AMD-SVC2538-01]** | Mã TT 43/21 | Data | | Lấy từ danh mục, chỉ đọc |
 | pttt_class **[AMD-SVC2538-01]** | Phân loại PTTT | Data | | Lấy từ danh mục, chỉ đọc |
@@ -255,6 +255,7 @@ erDiagram
 | workflow_state | Trạng thái | Link Workflow State | | Mục 5.1 |
 | needs_review | Cần rà soát | Check | | Đặt bởi FR-LIB-009 |
 | doctor_request | Yêu cầu của người soạn | Text | | Đầu vào cho AI |
+| qtkt_layout **[AMD-QTKT-01]** | Mẫu QTKT | Select: Lâm sàng / Xét nghiệm | | Mặc định Lâm sàng; chỉ đọc. Hệ thống gán theo mục nguồn khi AI soạn và giữ khi sao phiên bản. Xét nghiệm: hiện và in theo đề cương QTKT xét nghiệm (1. Đại cương, 2. Chuẩn bị, 3. An toàn = `cautions`, 4. Các bước tiến hành, 5. Sai sót và xử trí kèm phần 6 Tiêu chuẩn chất lượng = `monitoring`); không có chỉ định, chống chỉ định |
 | overview | Đại cương | Text Editor | | |
 | indications | Chỉ định | Text Editor | | |
 | contraindications | Chống chỉ định | Text Editor | | |

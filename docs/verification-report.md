@@ -6,8 +6,8 @@
 
 | Hạng mục | Số lượng | Bản 1.0 |
 | :-- | --: | --: |
-| Yêu cầu chức năng (FR) | 263 | 179 |
-| trong đó mức Must / Should / Could | 202 / 56 / 5 | 146 / 30 / 3 |
+| Yêu cầu chức năng (FR) | 255 | 179 |
+| trong đó mức Must / Should / Could | 196 / 54 / 5 | 146 / 30 / 3 |
 | Nhóm chức năng | 21 | 18 |
 | Yêu cầu phi chức năng (NFR) | 32 | 30 |
 | Quy tắc nghiệp vụ (BR) | 42 | 25 |
@@ -15,8 +15,8 @@
 | ADR | 18 | 16 |
 | Màn hình (SCR) | 41 | 31 |
 | Tính năng (FEAT) | 39 | 30 |
-| Test case | 202 | 119 |
-| Câu hỏi mở (TBD), kể cả câu đã đóng | 22 | 13 |
+| Test case | 192 | 119 |
+| Câu hỏi mở (TBD), kể cả câu đã đóng | 18 | 13 |
 
 ## Kết quả kiểm tra
 

@@ -12,8 +12,6 @@ Văn bản đã có (trùng số hiệu) thì bỏ qua, nên chạy lại không
 import json
 import os
 
-import frappe
-
 DT = "NC Legal Document"
 FOLDER = os.path.join(os.path.dirname(os.path.dirname(__file__)), "procedure", "data", "qtkt")
 ISSUER = "Bộ Y tế"
@@ -34,6 +32,8 @@ def is_lfs_pointer(path):
 
 def run(folder=FOLDER):
 	"""Tạo văn bản cho từng mục của bảng kê chưa có trong thư viện; in kết quả từng tập."""
+	import frappe  # chỉ cần trên site; bảng kê và kiểm con trỏ LFS là hàm thuần (unit test không có frappe)
+
 	previous = frappe.session.user
 	frappe.set_user("Administrator")
 	created = []
@@ -61,6 +61,8 @@ def run(folder=FOLDER):
 
 
 def _create(item, path):
+	import frappe
+
 	doc = frappe.get_doc(
 		{
 			"doctype": DT,

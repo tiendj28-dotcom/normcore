@@ -486,7 +486,9 @@ class TestAIDraft(AIDraftBase):
 		names = {s["name"] for s in prov.calls[0]["sources"]}
 		self.assertEqual(names, {self.sec[k] for k in ("1", "2", "5")})
 		for src in prov.calls[0]["sources"]:
-			self.assertEqual(set(src), {"name", "section_no", "heading", "plain_text", "doc_number", "doc_title"})
+			self.assertEqual(
+				set(src), {"name", "section_no", "heading", "plain_text", "doc_number", "doc_title"}
+			)
 		self.assertIn("current_procedure", prov.calls[0]["variables"])
 
 

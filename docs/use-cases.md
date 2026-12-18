@@ -176,7 +176,7 @@ graph LR
 - **Description:** Đưa một văn bản pháp lý hoặc tài liệu chuyên môn vào thư viện để làm nguồn cho quy trình.
 - **Preconditions:** Người dùng đã đăng nhập với vai trò NC Document Controller; có tệp PDF hoặc DOCX.
 - **Postconditions (success):** Văn bản có trạng thái hiệu lực đúng; nội dung đã tách thành mục và tìm kiếm được.
-- **Traces to:** FR-LIB-001..006, FR-LIB-010..012, FR-LIB-014 **[AMD-QTKT-01]**
+- **Traces to:** FR-LIB-001..006, FR-LIB-010..012
 
 **Main success scenario**
 1. Người dùng mở danh sách văn bản, chọn tạo mới.
@@ -225,7 +225,7 @@ graph LR
 - **Description:** Nạp danh mục kỹ thuật của bệnh viện và gắn từng quy trình trong văn bản hướng dẫn của Bộ với dịch vụ tương ứng.
 - **Preconditions:** Có tệp Excel danh mục theo mẫu; văn bản hướng dẫn đã lập chỉ mục.
 - **Postconditions (success):** Dịch vụ có mã, tên, chuyên khoa, khoa thực hiện; các mục hướng dẫn được ánh xạ ở trạng thái "Đã xác nhận".
-- **Traces to:** FR-SVC-001..007, FR-SVC-012..014 **[AMD-SVC2538-01]**
+- **Traces to:** FR-SVC-001..007
 
 **Main success scenario**
 1. Người dùng nạp tệp danh mục; hệ thống tạo hoặc cập nhật dịch vụ theo mã và báo cáo dòng lỗi.
@@ -249,7 +249,7 @@ graph LR
 - **Description:** Người soạn nêu yêu cầu; AI rà soát hướng dẫn của Bộ và tạo dự thảo quy trình đầy đủ cấu trúc, có dẫn nguồn.
 - **Preconditions:** Dịch vụ thuộc khoa của người soạn; chưa có bản nháp hay bản đang duyệt của cùng khoa; tính năng AI đang bật.
 - **Postconditions (success):** Có bản nháp phiên bản 1 với phần, bước, nguồn lực; mỗi phần và bước có trích dẫn hoặc nhãn "Chưa có căn cứ"; nhật ký AI được ghi.
-- **Traces to:** FR-PROC-001, FR-PROC-002, FR-AI-001..005, FR-AI-008..011, FR-AI-015, FR-AI-019..021 **[AMD-QTKT-01]**
+- **Traces to:** FR-PROC-001, FR-PROC-002, FR-AI-001..005, FR-AI-008..011, FR-AI-015
 
 **Main success scenario**
 1. Người soạn mở dịch vụ, chọn "Soạn quy trình".
@@ -302,7 +302,7 @@ graph LR
 - **Description:** Quy trình đi qua ba cấp duyệt và được ban hành với số hiệu, ngày hiệu lực.
 - **Preconditions:** Quy trình ở trạng thái "Nháp", không còn đề xuất AI chưa xử lý.
 - **Postconditions (success):** Quy trình "Đã ban hành", nội dung khóa; phiên bản trước chuyển "Đã thay thế" khi đến ngày hiệu lực; in được bản PDF ban hành.
-- **Traces to:** FR-PROC-008, FR-PROC-010..012, FR-PROC-014, FR-WF-001..008, FR-WF-013, FR-NOTI-001, FR-NOTI-002 **[AMD-QTKT-01]**
+- **Traces to:** FR-PROC-008, FR-PROC-010..012, FR-WF-001..008, FR-WF-013, FR-NOTI-001, FR-NOTI-002
 
 **Main success scenario**
 1. Người soạn chọn "Gửi duyệt"; hệ thống kiểm tra tính hợp lệ.

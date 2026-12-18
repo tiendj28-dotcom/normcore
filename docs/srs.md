@@ -71,14 +71,12 @@ Xem Phụ lục A.
 | REF-02 | Luật Khám bệnh, chữa bệnh 15/2023/QH15; Nghị định 96/2023/NĐ-CP | Khung giá dịch vụ KCB |
 | REF-03 | Thông tư 21/2024/TT-BYT | Phương pháp định giá dịch vụ KCB; Phụ lục I đến V |
 | REF-04 | Thông tư 23/2024/TT-BYT | Danh mục kỹ thuật trong KCB |
-| REF-05 | Các quyết định "Hướng dẫn quy trình kỹ thuật" của Bộ Y tế theo chuyên khoa | Nguồn tri thức cho AI. Danh mục các quyết định: REF-12 **[AMD-QTKT-01]** |
+| REF-05 | Các quyết định "Hướng dẫn quy trình kỹ thuật" của Bộ Y tế theo chuyên khoa | Nguồn tri thức cho AI |
 | REF-06 | Thông tư 24/2024/TT-BTC | Chế độ kế toán hành chính, sự nghiệp |
 | REF-07 | Nghị định 60/2021/NĐ-CP, sửa đổi bởi Nghị định 111/2025/NĐ-CP | Cơ chế tự chủ tài chính đơn vị sự nghiệp công lập |
 | REF-08 | Normcore – Phân hệ E: tài liệu ý tưởng và bộ nháp phân tích nghiệp vụ (13/11/2026) | Nguồn của các yêu cầu thêm ở bản 1.1; bộ nháp không dùng để xây dựng |
 | REF-09 | Phương án hợp nhất Phân hệ E vào bộ tài liệu A–D (`docs/phan-he-e-hop-nhat.md`) | 6 quyết định và 11 điểm xung đột đã được chủ dự án chấp thuận ngày 13/11/2026 |
 | REF-10 | Thông tư 01/2013/TT-BYT ngày 11/01/2013 hướng dẫn thực hiện quản lý chất lượng xét nghiệm tại cơ sở khám bệnh, chữa bệnh; Quyết định 2429/QĐ-BYT ngày 12/6/2017 ban hành tiêu chí đánh giá mức chất lượng phòng xét nghiệm y học | Căn cứ của nội kiểm, ngoại kiểm. Tên và ngày ban hành đã kiểm ngày 13/11/2026; nội dung chưa đối chiếu toàn văn. Một trang tra cứu văn bản ghi Thông tư 01/2013 đã được sửa đổi, bổ sung bởi Thông tư 25/2026/TT-BYT; nội dung sửa đổi chưa được kiểm. Xem TBD-18 |
-| REF-11 | Quyết định 2538/QĐ-BYT ngày 15/6/2023 của Bộ trưởng Bộ Y tế | Phụ lục 1: tên 30 chương; Phụ lục 2: danh mục chuyên môn kỹ thuật làm cơ sở xây dựng định mức kinh tế kỹ thuật (9.943 kỹ thuật). Nguồn của danh mục kỹ thuật nạp sẵn **[AMD-SVC2538-01]** |
-| REF-12 | Danh mục 120 quyết định "Hướng dẫn quy trình kỹ thuật" do Bộ Y tế ban hành còn hiệu lực (Sở Y tế TP.HCM, cập nhật 12/11/2026), `docs/data/qtkt-byt-danh-muc.csv` | Ứng chương QĐ 2538 với các tập QTKT; dùng để nhắc tập cần nạp **[AMD-QTKT-01]** |
 
 REF-03 đã được đối chiếu ở mức Điều 1 đến 8 và Phụ lục I đến III. Phụ lục IV, V và REF-04, REF-06, REF-10 chưa được đối chiếu toàn văn (xem TBD-01, TBD-03, TBD-18).
 
@@ -179,7 +177,7 @@ Mức ưu tiên theo MoSCoW cho sản phẩm v1.0. Trạng thái mặc định `
 | :-- | :---------- | :------- | :----- | :------------ |
 | FR-LIB-001 | Khi NC Document Controller tải lên tệp PDF hoặc DOCX và nhập số hiệu, tên, loại văn bản, cơ quan ban hành, ngày ban hành, ngày hiệu lực, hệ thống phải tạo bản ghi văn bản với trạng thái lập chỉ mục "Chưa lập". | Must | Active | Loại: Luật, Nghị định, Thông tư, Quyết định, Công văn, Tài liệu nội bộ. Tệp tối đa theo NFR-SCAL-002. |
 | FR-LIB-002 | Nếu số hiệu văn bản trùng với một bản ghi đã có, thì hệ thống phải từ chối lưu và chỉ ra bản ghi trùng. | Must | Active | So khớp không phân biệt hoa thường và khoảng trắng. |
-| FR-LIB-003 | Khi văn bản được lưu kèm tệp, hệ thống phải tách nội dung thành các mục có số mục, tiêu đề, trang bắt đầu, trang kết thúc và văn bản thuần bằng tác vụ nền. | Must | Active | Với văn bản hướng dẫn QTKT, mỗi quy trình trong văn bản là một mục cấp 1. **[AMD-QTKT-01]** Đầu quy trình là dòng `<số>. <TÊN IN HOA>` có `1. ĐẠI CƯƠNG` ngay sau; các dòng `1.` đến `7.` bên trong là phần của quy trình; dòng mục lục (chấm dẫn và số trang) và dòng chữ ký số chân trang bị bỏ. |
+| FR-LIB-003 | Khi văn bản được lưu kèm tệp, hệ thống phải tách nội dung thành các mục có số mục, tiêu đề, trang bắt đầu, trang kết thúc và văn bản thuần bằng tác vụ nền. | Must | Active | Với văn bản hướng dẫn QTKT, mỗi quy trình trong văn bản là một mục cấp 1. |
 | FR-LIB-004 | Nếu tệp PDF không chứa lớp văn bản, thì hệ thống phải nhận dạng ký tự tiếng Việt trước khi tách mục. | Should | Active | Chất lượng nhận dạng: xem TBD-09. |
 | FR-LIB-005 | Nếu việc tách mục hoặc nhận dạng ký tự thất bại, thì hệ thống phải đặt trạng thái lập chỉ mục "Lỗi", ghi lý do và thông báo cho người tải lên. | Must | Active | |
 | FR-LIB-006 | Khi ngày hệ thống sang ngày mới, hệ thống phải cập nhật trạng thái hiệu lực của mọi văn bản và mục thành "Chưa hiệu lực", "Còn hiệu lực" hoặc "Hết hiệu lực" theo ngày hiệu lực và ngày hết hiệu lực. | Must | Active | Tác vụ định kỳ hằng ngày. |
@@ -190,13 +188,12 @@ Mức ưu tiên theo MoSCoW cho sản phẩm v1.0. Trạng thái mặc định `
 | FR-LIB-011 | Khi người dùng mở một mục, hệ thống phải hiển thị văn bản đã tách bên cạnh trang gốc của tệp để đối chiếu. | Should | Active | |
 | FR-LIB-012 | Khi NC Document Controller sửa văn bản thuần của một mục, hệ thống phải lưu bản trước, người sửa và thời điểm sửa. | Should | Active | Dùng để sửa lỗi nhận dạng ký tự. |
 | FR-LIB-013 | Khi NC Document Controller nạp tài liệu của hãng sản xuất (hướng dẫn sử dụng hóa chất, thiết bị), hệ thống phải lưu tài liệu với loại "Tài liệu của hãng", yêu cầu gắn với mặt hàng hoặc thiết bị liên quan và tách mục như FR-LIB-003. | Should | Active | Nguồn cho FR-AI-016. Số hiệu là mã tài liệu của hãng kèm phiên bản. |
-| FR-LIB-014 | Khi tách một văn bản hướng dẫn QTKT, hệ thống phải lưu cho mỗi quy trình văn bản thuần của từng phần (đại cương, chỉ định, chống chỉ định, thận trọng, chuẩn bị, tiến hành, theo dõi và xử trí tai biến, tài liệu tham khảo) và liệt kê các phần không tìm thấy. | Must | Active | **[AMD-QTKT-01]** Mỗi phần là chuỗi con của văn bản thuần của mục. |
 
 #### 3.1.3 Danh mục kỹ thuật (SVC)
 
 | ID | Requirement | Priority | Status | Notes / rules |
 | :-- | :---------- | :------- | :----- | :------------ |
-| FR-SVC-001 | Khi NC Document Controller nhập tệp Excel danh mục kỹ thuật theo mẫu (mã, tên, chuyên khoa), hệ thống phải tạo mới hoặc cập nhật dịch vụ kỹ thuật theo mã; với mã có trong danh mục REF-11, hệ thống phải lấy tên, chuyên khoa, STT chung, mã TT 43/21 và phân loại PTTT từ danh mục, bỏ qua tên và chuyên khoa trong tệp. | Must | Active | **[AMD-SVC2538-01]** Mã = `<số chương>.<STT của chương>` của REF-11 (vd `1.1`). Mã khác dạng này là dịch vụ ngoài danh mục (TBD-19); mã dạng này mà không có trong danh mục: bỏ dòng, ghi báo cáo lỗi (FR-SVC-002). Trước sửa đổi: mã theo REF-04, tên lấy từ tệp. |
+| FR-SVC-001 | Khi NC Document Controller nhập tệp Excel danh mục kỹ thuật theo mẫu (mã, tên, chuyên khoa), hệ thống phải tạo mới hoặc cập nhật dịch vụ kỹ thuật theo mã. | Must | Active | Mã theo danh mục của REF-04. |
 | FR-SVC-002 | Nếu một dòng nhập thiếu mã hoặc tên, hoặc trùng mã trong cùng tệp, thì hệ thống phải bỏ qua dòng đó và liệt kê trong báo cáo lỗi nhập. | Must | Active | |
 | FR-SVC-003 | Khi người dùng gán khoa thực hiện cho một dịch vụ, hệ thống phải lưu quan hệ dịch vụ - khoa và cho phép một dịch vụ có nhiều khoa thực hiện. | Must | Active | |
 | FR-SVC-004 | Khi người dùng mở một dịch vụ, hệ thống phải hiển thị tình trạng chuỗi của dịch vụ: quy trình hiện hành, bộ định mức hiện hành theo khoa, giá thành của lần tính gần nhất, giá đã duyệt theo loại giá. | Must | Active | |
@@ -207,9 +204,6 @@ Mức ưu tiên theo MoSCoW cho sản phẩm v1.0. Trạng thái mặc định `
 | FR-SVC-009 | Khi người dùng khai mã của một dịch vụ trên HIS, LIS hoặc RIS, hệ thống phải lưu ánh xạ giữa dịch vụ và một hoặc nhiều mã ngoài, và từ chối gắn một mã ngoài của cùng hệ thống nguồn với hai dịch vụ. | Must | Active | Dùng khi nhập sản lượng (FR-ACCT-013). |
 | FR-SVC-010 | Ở nơi dịch vụ được đánh dấu là dịch vụ bộ, hệ thống phải lưu danh sách thông số thành phần và cách tính giá thành: theo cả bộ hoặc theo từng thông số. | Should | Active | Ví dụ: điện giải đồ, tổng phân tích nước tiểu. Xem TBD-17. |
 | FR-SVC-011 | Ở nơi dịch vụ được đánh dấu gửi ngoài, hệ thống phải lưu giá hợp đồng gửi mẫu, không yêu cầu bộ định mức và không tính giá thành từ định mức cho dịch vụ đó. | Could | Active | |
-| FR-SVC-012 | Hệ thống phải có sẵn danh mục kỹ thuật của REF-11 (30 chương, 9.943 kỹ thuật), mỗi kỹ thuật gồm mã `<số chương>.<STT của chương>`, STT chung, chương, tên kỹ thuật, mã TT 43/21 và phân loại PTTT; danh mục được nạp khi cài đặt và cập nhật hệ thống, mọi vai trò chỉ được xem. | Must | Active | **[AMD-SVC2538-01]** Chuyên khoa = 30 chương của Phụ lục 1. Mã TT 43/21 giữ nguyên chuỗi gốc (có thể trống hoặc nhiều mã), không dùng làm khóa. |
-| FR-SVC-013 | Khi người dùng chọn chuyên khoa trên form dịch vụ kỹ thuật, hệ thống phải chỉ cho chọn mã dịch vụ trong các kỹ thuật thuộc chương đó, tìm được theo mã hoặc theo tên. | Must | Active | **[AMD-SVC2538-01]** |
-| FR-SVC-014 | Khi người dùng chọn mã dịch vụ, hệ thống phải tự điền tên dịch vụ, STT chung, mã TT 43/21 và phân loại PTTT từ danh mục và không cho sửa các trường này. | Must | Active | **[AMD-SVC2538-01]** Vd chương 1 (Thần kinh), mã `1.1` → "Phẫu thuật xử lý vết thương da đầu phức tạp", mã TT 43/21 `10.1`, P1. Dịch vụ ngoài danh mục (TBD-19): tự đặt mã và tên, đánh dấu "Ngoài danh mục QĐ 2538". |
 
 #### 3.1.4 Soạn quy trình có cấu trúc (PROC)
 
@@ -228,7 +222,6 @@ Mức ưu tiên theo MoSCoW cho sản phẩm v1.0. Trạng thái mặc định `
 | FR-PROC-011 | Khi người dùng yêu cầu xuất DOCX một quy trình, hệ thống phải sinh tệp DOCX cùng nội dung với bản PDF. | Should | Active | |
 | FR-PROC-012 | Nếu người soạn gửi duyệt một quy trình không có bước nào ở giai đoạn "Thực hiện", có bước thiếu mô tả, hoặc có dòng nguồn lực thiếu số lượng hay đơn vị, thì hệ thống phải liệt kê các lỗi và giữ quy trình ở trạng thái "Nháp". | Must | Active | |
 | FR-PROC-013 | Khi người soạn sao chép quy trình từ một dịch vụ khác, hệ thống phải tạo bản nháp mới với mã bước cấp mới và ghi nguồn sao chép. | Could | Active | |
-| FR-PROC-014 | Hệ thống phải hiển thị và in quy trình với các phần đánh số 1 đến 7 như văn bản hướng dẫn QTKT của Bộ Y tế, phần 6 mang tên "Tiến hành quy trình kỹ thuật" và các bước đánh số `6.<n>. Bước <n>:` theo thứ tự bước. | Should | Active | **[AMD-QTKT-01]** Giai đoạn bước (FR-PROC-003) vẫn lưu, không còn là tiêu đề nhóm trên bản in. |
 
 #### 3.1.5 Hỗ trợ AI (AI)
 
@@ -252,9 +245,6 @@ Mức ưu tiên theo MoSCoW cho sản phẩm v1.0. Trạng thái mặc định `
 | FR-AI-016 | Khi người dùng yêu cầu AI đề xuất định mức cho một hệ thống xét nghiệm, hệ thống phải gửi cho mô hình AI các mục tài liệu của hãng đã gắn với hóa chất và thiết bị của hệ thống đó cùng quy trình đã ban hành, và tạo các đề xuất về lượng hóa chất mỗi test, tần suất chuẩn máy, tần suất nội kiểm và hạn dùng sau mở. | Should | Active | Nguồn bị giới hạn theo FR-AI-011. Tài liệu của hãng phải được thêm vào danh sách cho phép nguồn gửi AI (điểm X-11 của REF-09). Thuộc bản phát hành 2. |
 | FR-AI-017 | Khi AI trả một đề xuất định mức, hệ thống phải gắn cho đề xuất đó trích dẫn đến mục tài liệu nguồn hoặc nhãn "Chưa có căn cứ", và áp FR-AI-005 và FR-AI-008. | Should | Active | |
 | FR-AI-018 | Nếu AI đề xuất một mặt hàng hoặc thiết bị không có trong danh mục, thì hệ thống phải giữ đề xuất ở dạng văn bản, không tạo bản ghi danh mục mới và yêu cầu người dùng liên kết thủ công. | Should | Active | |
-| FR-AI-019 | Khi soạn dự thảo từ mục hướng dẫn QTKT đã ánh xạ, hệ thống phải điền mỗi phần và mỗi bước của bản nháp bằng nguyên văn phần tương ứng của mục nguồn, trừ chỗ yêu cầu của người soạn nói khác theo FR-AI-003. | Must | Active | **[AMD-QTKT-01]** Chỉ chuẩn hóa khoảng trắng và dấu gạch đầu dòng; giữ số mục 5.x, 7.x và a, b, c. Mỗi mục `6.n` là một bước. |
-| FR-AI-020 | Nếu một phần hoặc bước của bản nháp mang nhãn "Theo hướng dẫn" mà khác nguyên văn phần nguồn tương ứng sau chuẩn hóa, thì hệ thống phải đổi nhãn thành "Khác biệt" với lý do để trống và ghi vào nhật ký AI. | Must | Active | **[AMD-QTKT-01]** Lý do trống chặn gửi duyệt theo FR-PROC-008. |
-| FR-AI-021 | Nếu dịch vụ không có mục hướng dẫn QTKT đã xác nhận và còn hiệu lực, thì sau khi người soạn xác nhận ở FR-AI-004 hệ thống phải chỉ dựng khung theo văn bản của Bộ (phần 1 đến 7, các mục 5.x, 7.x, bước kết thúc) mà không sinh nội dung chuyên môn, và nhắc các tập QTKT của chương dịch vụ theo REF-12. | Should | Active | **[AMD-QTKT-01]** TBD-22 đã chốt. |
 
 #### 3.1.6 Phê duyệt và phiên bản quy trình (WF)
 
@@ -739,10 +729,6 @@ Ký hiệu, tính cho một hệ thống xét nghiệm trong một năm theo k�
 | TBD-16 | LIS của bệnh viện thí điểm có xuất được số test nội kiểm, chuẩn máy, chạy lại theo dịch vụ và thiết bị hay không | FR-ACCT-013, FR-QC-006, độ chính xác của k | Bệnh viện thí điểm |
 | TBD-17 | Dịch vụ bộ tính giá thành theo cả bộ hay theo từng thông số | FR-SVC-010 | BA nghiệp vụ |
 | TBD-18 | Văn bản hiện hành về kiểm định, hiệu chuẩn phương tiện đo, an toàn bức xạ và quản lý chất lượng xét nghiệm (REF-10); danh sách loại thiết bị bắt buộc có hồ sơ tuân thủ | FR-CMP-006, FR-ADM-006, FR-QC-001..003 | BA nghiệp vụ |
-| TBD-19 | **Đã chốt ngày 17/12/2026.** Cho tạo dịch vụ ngoài danh mục REF-11 (khám bệnh, ngày giường, dịch vụ riêng): đánh dấu "Ngoài danh mục QĐ 2538", tự đặt mã và tên; mã không được có dạng `<số>.<số>` mà không có trong danh mục **[AMD-SVC2538-01]** | FR-SVC-001, FR-SVC-013, FR-SVC-014 | Chủ dự án (đã chốt) |
-| TBD-20 | Cách chuyển dịch vụ đã có trên site sang mã `<số chương>.<STT của chương>` (tự khớp theo tên rồi xác nhận, hay làm tay). Tạm thời: dịch vụ cũ được đánh dấu "Ngoài danh mục QĐ 2538" **[AMD-SVC2538-01]** | FR-SVC-001 | Chủ dự án |
-| TBD-21 | Có nạp danh mục kỹ thuật TT 23/2024 để khớp tên với các tập QTKT loạt mới hay không. Tạm thời: khớp theo tên với danh mục QĐ 2538 rồi Document Controller xác nhận **[AMD-QTKT-01]** | FR-SVC-005 | Chủ dự án |
-| TBD-22 | ~~Khi dịch vụ không có văn bản của Bộ: chỉ dựng khung hay để AI tự soạn; chương thí điểm nạp tập QTKT.~~ Đã chốt ngày 18/12/2026: chỉ dựng khung (FR-AI-021); thí điểm chương 1 Thần kinh (QĐ 2480 đến 2483/QĐ-BYT) **[AMD-QTKT-01]** | FR-AI-021 | Chủ dự án |
 
 ## Appendix C — Tác động của bản 1.1 đến tài liệu khác
 

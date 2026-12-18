@@ -199,12 +199,18 @@ Bản in, xem trước và trang quy trình hiển thị:
 | FR-LIB-014 | Mới, Must | Khi tách văn bản hướng dẫn QTKT, hệ thống phải lưu văn bản thuần của từng phần (1–7, tài liệu tham khảo) cho mỗi quy trình và liệt kê phần không tìm thấy. |
 | FR-AI-019 | Mới, Must | Khi soạn dự thảo từ mục QTKT đã ánh xạ, hệ thống phải điền mỗi phần của bản nháp bằng nguyên văn phần tương ứng của mục nguồn, trừ chỗ yêu cầu của người soạn nói khác (FR-AI-003). |
 | FR-AI-020 | Mới, Must | Nếu một phần hoặc bước mang nhãn "Theo hướng dẫn" khác nguyên văn phần nguồn sau chuẩn hóa, thì hệ thống phải đổi nhãn thành "Khác biệt" chưa có lý do và ghi nhật ký. |
-| FR-AI-021 | Mới, Should | Nếu không có mục QTKT nào, thì sau xác nhận ở FR-AI-004 hệ thống phải chỉ dựng khung theo văn bản của Bộ và nhắc các tập QTKT của chương theo REF-12. (Chờ TBD-22.) |
+| FR-AI-021 | Mới, Should | Nếu không có mục QTKT nào, thì sau xác nhận ở FR-AI-004 hệ thống phải chỉ dựng khung theo văn bản của Bộ và nhắc các tập QTKT của chương theo REF-12. (TBD-22 đã chốt 18/12/2026: chỉ dựng khung.) |
 | FR-PROC-014 | Mới, Should | Màn hình và bản in quy trình phải đánh số phần 1–7 và bước 6.n như văn bản hướng dẫn QTKT của Bộ. |
 | REF-05 | Sửa | Trỏ tới REF-12. |
 | REF-12 | Mới | Danh mục 120 QĐ HD QTKT (Sở Y tế TP.HCM, 12/11/2026), `docs/data/qtkt-byt-danh-muc.csv`. |
 | TBD-21 | Mới | Có nạp danh mục kỹ thuật TT 23/2024 để khớp tên với các tập loạt mới hay không. Tạm thời khớp theo tên với QĐ 2538 rồi xác nhận tay. |
-| TBD-22 | Mới | Khi không có văn bản của Bộ: chỉ dựng khung (đề xuất BA) hay để AI tự soạn. Kèm câu hỏi chương thí điểm nạp tập QTKT trước (đề xuất chương 1 Thần kinh, QĐ 2480–2483). |
+| TBD-22 | Mới, đã chốt 18/12/2026 | Chỉ dựng khung khi không có văn bản của Bộ; thí điểm chương 1 Thần kinh (QĐ 2480–2483). |
+| FR-LIB-014 | Bổ sung 18/12/2026 | Văn bản theo đề cương QTKT xét nghiệm (vd HD QTKT Vi sinh): mỗi quy trình lưu các phần `overview, preparation, safety, steps, errors, quality, references` (Đại cương, Chuẩn bị, An toàn, Các bước tiến hành, Những sai sót và xử trí, Tiêu chuẩn đánh giá và đảm bảo chất lượng, Tài liệu tham khảo). Tên quy trình viết thường hoặc thiếu dấu chấm sau số vẫn nhận khi có `1. ĐẠI CƯƠNG` ngay sau. |
+| FR-AI-019 | Bổ sung 18/12/2026 | Nội dung điền là chữ thuần (không thẻ HTML); dòng bị ngắt giữa câu do PDF được nối lại, chỉ đổi khoảng trắng. Mẫu xét nghiệm: An toàn vào ô Thận trọng, Sai sót và xử trí kèm nguyên văn phần 6 Tiêu chuẩn chất lượng vào ô Theo dõi; mỗi mục `4.n` là một bước. |
+| FR-PROC-014 | Bổ sung 18/12/2026 | Quy trình mang mẫu "Xét nghiệm" (trường `qtkt_layout`) hiện và in theo đề cương xét nghiệm: 1. Đại cương, 2. Chuẩn bị, 3. An toàn, 4. Các bước tiến hành (bước `4.n`), 5. Những sai sót và xử trí, Tài liệu tham khảo. |
+| REF-13 | Mới | 8 tập HD QTKT nạp sẵn (QĐ 3375, 3376, 2531, 2532, 3073, 3074, 2633, 2643/QĐ-BYT), PDF ở `normcore/procedure/data/qtkt/` (Git LFS), bảng kê `manifest.json`. |
+
+**Cách ghi:** `srs.md`, `use-cases.md`, `implementation-plan.md`, `test-cases.md` là tài liệu chỉ đọc (CI chặn PR sửa). Các dòng ở bảng này và ở "Ca kiểm thử mới" có hiệu lực như bản sửa của các tài liệu đó; truy vết: FR-LIB-014 → UC-001, FEAT-020; FR-AI-019..021 → UC-004, FEAT-024; FR-PROC-014 → UC-006, FEAT-007.
 
 ## Ca kiểm thử mới
 
@@ -217,17 +223,18 @@ Bản in, xem trước và trang quy trình hiển thị:
 | TC-AI-14 | Yêu cầu "kim luồn 14G": bước 4 mang "Khác biệt", `request_excerpt` chứa "14G". Các bước khác mang "Theo hướng dẫn". |
 | TC-AI-15 | Dịch vụ không có mục nguồn: bản nháp chỉ có khung 1–7, 5.1–5.8. Hộp thoại nhắc các tập QTKT của chương. (Theo TBD-22.) |
 | TC-PROC-10 | Bản in quy trình có tiêu đề "6. TIẾN HÀNH QUY TRÌNH KỸ THUẬT" và bước "6.1. Bước 1: …" theo thứ tự bước. |
+| TC-LIB-11 | Đề cương xét nghiệm: quy trình "1. Vi khuẩn nhuộm soi" (tên viết thường) có 7 phần mẫu xét nghiệm; tên "178 PHẪU THUẬT …" thiếu dấu chấm vẫn là quy trình 178. (`test_mau_xet_nghiem_ten_viet_thuong_va_6_phan`, `test_ten_quy_trinh_thieu_dau_cham_sau_so`) |
+| TC-AI-16 | Mục nguồn mẫu xét nghiệm: ô Thận trọng = phần An toàn; ô Theo dõi = Sai sót + "6. TIÊU CHUẨN ĐÁNH GIÁ VÀ ĐẢM BẢO CHẤT LƯỢNG" + phần Tiêu chuẩn; bước theo `4.n`; không lệch nguyên văn. (`test_mau_xet_nghiem_dien_vao_o_va_tach_buoc_4n`) |
+| TC-PROC-11 | Quy trình mẫu "Xét nghiệm" in các phần 1. ĐẠI CƯƠNG … 5. NHỮNG SAI SÓT VÀ XỬ TRÍ, bước "4.1. Bước 1: …". (`test_mau_xet_nghiem_in_theo_de_cuong_xet_nghiem`) |
+| TC-LIB-12 | Bảng kê 8 tập có tệp, số QĐ khớp REF-12; lệnh nạp nhận ra tệp con trỏ Git LFS. (`test_import_qtkt.py`) |
 
 Mẫu văn bản thật dùng cho test được cắt ngắn: 2–3 quy trình của tập Hô hấp 1.1, lưu ở `normcore/tests/fixtures/qtkt/`. Không đưa nguyên tập vào repo.
 
 ## Tệp sẽ sửa
 
 **Tài liệu:**
-- `docs/srs.md`: các dòng ở bảng trên.
-- `docs/data-model.md`: NC Legal Section thêm `procedure_parts`, `missing_parts`.
-- `docs/use-cases.md`: UC-004 Traces to.
-- `docs/implementation-plan.md`: FEAT-024 và FEAT tách văn bản.
-- `docs/test-cases.md`.
+- Phiếu này (thay cho sửa `docs/srs.md`, `use-cases.md`, `implementation-plan.md`, `test-cases.md`, là tài liệu chỉ đọc).
+- `docs/data-model.md`: NC Legal Section thêm `procedure_parts`, `missing_parts`; NC Clinical Procedure thêm `qtkt_layout`.
 - `docs/rtm.md` và `docs/verification-report.md`: sinh lại.
 
 **Mã:**
@@ -250,4 +257,5 @@ Mẫu văn bản thật dùng cho test được cắt ngắn: 2–3 quy trình c
 - Nhập văn bản không phải QTKT (luật, thông tư, tách theo "Điều") không đổi.
 - Quy trình đã soạn không bị sửa. Bản nháp mới mới theo v3.
 - Số token mỗi lần soạn tăng, vì nguồn gửi đủ nội dung quy trình. Quy trình 7 Hô hấp khoảng 2.500 chữ. Hạn mức tháng (FR-AI-013) giữ nguyên.
-- Không đưa toàn văn các tập của Bộ vào repo. Tệp do bệnh viện tải lên thư viện.
+- ~~Không đưa toàn văn các tập của Bộ vào repo.~~ Chủ dự án quyết định 18/12/2026: đưa 8 tập vào repo qua Git LFS để triển khai không phải tải lên lại; nạp bằng `bench --site <site> execute normcore.library.import_qtkt.run` (bỏ qua tập đã có). Máy chủ phải cài git-lfs. Hai tập Tạo hình là bản rà soát (Repaired), cần thay bằng bản chính thức.
+- Văn bản có hiệu lực từ 01/01/2028 (các tập 2) được nạp nhưng chưa được tự chọn làm nguồn cho tới ngày hiệu lực.
