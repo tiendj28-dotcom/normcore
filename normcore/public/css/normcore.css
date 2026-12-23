@@ -1,5 +1,5 @@
 /* Normcore 1.2 — lớp giao diện dùng chung (AMD-UX12-01).
-   Chỉ dùng biến CSS của Desk (đã đối chiếu tên biến với Frappe v16.66; các biến này cũng có ở v15).
+   Chỉ dùng biến CSS của Desk, trừ bảng màu --nc-* của trình soạn quy trình (AMD-QTKT-UI-01) (đã đối chiếu tên biến với Frappe v16.66; các biến này cũng có ở v15).
    Phông: Be Vietnam Pro cho toàn bộ Desk; cột số dùng tabular-nums, không dùng phông đơn cách. */
 @font-face {
 	font-family: "Be Vietnam Pro";
@@ -107,6 +107,56 @@
 .list-row-col.text-right,
 .grid-static-col.text-right {
 	font-variant-numeric: tabular-nums;
+}
+
+/* Bảng màu Medcons cho trình soạn quy trình (AMD-QTKT-UI-01). Thành phần Vue chỉ gọi biến, không viết mã màu. */
+:root {
+	--nc-text: #1e262d;
+	--nc-muted: #5c6771;
+	--nc-line: #d5dbe0;
+	--nc-line-strong: #87929c;
+	--nc-surface: #ffffff;
+	--nc-ground: #f3f7fa;
+	--nc-strong: #333e48;
+	--nc-on-strong: #ffffff;
+	--nc-accent: #007366;
+	--nc-accent-bg: #ccfff6;
+	--nc-accent-text: #005b50;
+	--nc-on-mint: #1e262d;
+	--nc-mint: #34d9c3;
+	--nc-green: #167447;
+	--nc-orange: #945700;
+	--nc-red: #bf2f20;
+	--nc-purple: #3b43b0;
+	--nc-green-bg: #dffee9;
+	--nc-orange-bg: #fff4e6;
+	--nc-red-bg: #fff3f0;
+	--nc-purple-bg: #ede8ff;
+	--nc-purple-soft: #f7f5ff;
+}
+[data-theme="dark"] {
+	--nc-text: #e8ebef;
+	--nc-muted: #a3acb5;
+	--nc-line: #3a444d;
+	--nc-line-strong: #7b8792;
+	--nc-surface: #1e262d;
+	--nc-ground: #29323a;
+	--nc-strong: #e8ebef;
+	--nc-on-strong: #1e262d;
+	--nc-accent: #34d9c3;
+	--nc-accent-bg: #0b3d37;
+	--nc-accent-text: #ccfff6;
+	--nc-on-mint: #1e262d;
+	--nc-mint: #34d9c3;
+	--nc-green: #7fe0a8;
+	--nc-orange: #f5bf6b;
+	--nc-red: #ff9c8f;
+	--nc-purple: #b9bdff;
+	--nc-green-bg: #123524;
+	--nc-orange-bg: #3a2a0e;
+	--nc-red-bg: #40201c;
+	--nc-purple-bg: #2c2d57;
+	--nc-purple-soft: #25263f;
 }
 
 /* Thanh chuỗi 4 bước: Quy trình → Định mức → Giá thành → Giá duyệt (SCR-DSK-001, 006, 014) */
