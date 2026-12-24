@@ -408,3 +408,197 @@
 	outline: 2px solid var(--text-color);
 	outline-offset: 2px;
 }
+
+/* Khung riêng của phân hệ Quy trình (AMD-QTKT-UI-02): ẩn khung Desk, thay bằng thanh NormCore. */
+.nc-shell__header {
+	display: none;
+}
+body.nc-shell .body-sidebar-container,
+body.nc-shell .navbar,
+body.nc-shell #desk-dock,
+body.nc-shell .main-section > header:not(.nc-shell__header),
+body.nc-shell--bare .page-head {
+	display: none !important;
+}
+body.nc-shell,
+body.nc-shell .main-section,
+body.nc-shell .content.page-container {
+	background: var(--nc-ground);
+}
+body.nc-shell .main-section {
+	width: 100%;
+	color: var(--nc-text);
+}
+body.nc-shell .page-body,
+body.nc-shell .page-head .container {
+	max-width: 1328px;
+	margin: 0 auto;
+	padding: 0 24px;
+}
+body.nc-shell .layout-main-section {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+body.nc-shell .nc-pe {
+	padding: 24px 0;
+}
+/* Bản thiết kế không có thanh chuỗi ở trang quy trình; khối "Việc tiếp theo" vẫn hiện. */
+body.nc-shell .nc-chainbar {
+	display: none;
+}
+body.nc-shell .nc-shell__header {
+	display: block;
+	background: var(--nc-surface);
+	border-bottom: 1px solid var(--nc-line);
+}
+.nc-shell__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 32px;
+	max-width: 1328px;
+	margin: 0 auto;
+	padding: 8px 24px;
+}
+.nc-shell__header a {
+	text-decoration: none;
+}
+.nc-shell__header :focus-visible {
+	outline: 2px solid var(--nc-accent);
+	outline-offset: 2px;
+}
+.nc-shell__brand,
+.nc-shell__brand:hover {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	color: var(--nc-text);
+	font-size: 20px;
+	font-weight: 700;
+}
+.nc-shell__mark {
+	box-sizing: border-box;
+	width: 26px;
+	height: 26px;
+	border: 5px solid var(--nc-mint);
+	border-radius: 999px;
+}
+.nc-shell__nav {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.nc-shell__link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 12px;
+	border-bottom: 2px solid transparent;
+	color: var(--nc-muted);
+	font-size: 15px;
+	font-weight: 500;
+}
+.nc-shell__link:hover,
+.nc-shell__link[aria-current="page"] {
+	color: var(--nc-text);
+}
+.nc-shell__link[aria-current="page"] {
+	border-bottom-color: var(--nc-accent);
+	font-weight: 600;
+}
+.nc-shell__user {
+	position: relative;
+}
+.nc-shell__user summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	cursor: pointer;
+	list-style: none;
+}
+.nc-shell__user summary::-webkit-details-marker {
+	display: none;
+}
+.nc-shell__avatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 999px;
+	background: var(--nc-accent-bg);
+	color: var(--nc-accent-text);
+	font-size: 13px;
+	font-weight: 700;
+}
+.nc-shell__who,
+.nc-shell__name,
+.nc-shell__role {
+	display: block;
+}
+.nc-shell__name {
+	font-size: 14px;
+	font-weight: 600;
+}
+.nc-shell__role {
+	color: var(--nc-muted);
+	font-size: 13px;
+}
+.nc-shell__menu {
+	position: absolute;
+	right: 0;
+	z-index: 20;
+	display: flex;
+	flex-direction: column;
+	min-width: 220px;
+	padding: 6px;
+	border: 1px solid var(--nc-line);
+	border-radius: 8px;
+	background: var(--nc-surface);
+	box-shadow: var(--shadow-md);
+}
+.nc-shell__menu a,
+.nc-shell__menu button {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--nc-text);
+	font-size: 14px;
+	text-align: left;
+}
+.nc-shell__menu a:hover,
+.nc-shell__menu button:hover {
+	background: var(--nc-ground);
+}
+@media (max-width: 768px) {
+	.nc-shell__bar {
+		gap: 0 12px;
+		padding: 8px 16px;
+	}
+	.nc-shell__brand {
+		flex: 1 1 auto;
+	}
+	.nc-shell__nav {
+		flex: 1 0 100%;
+		order: 3;
+	}
+	.nc-shell__link {
+		padding: 0 8px;
+		font-size: 14px;
+	}
+	.nc-shell__who {
+		display: none;
+	}
+	body.nc-shell .page-body,
+	body.nc-shell .page-head .container {
+		padding: 0 16px;
+	}
+}
