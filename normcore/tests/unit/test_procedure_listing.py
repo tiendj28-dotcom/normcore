@@ -1,7 +1,5 @@
 """AMD-QTKT-UI-02: lọc, đếm, phân trang của danh sách quy trình và dịch vụ."""
 
-import pytest
-
 from normcore.procedure import listing as ls
 
 
@@ -34,8 +32,11 @@ def test_dem_theo_nhom_va_loc():
 def test_phan_trang_va_nhom_la():
 	out = ls.page(ROWS, "all", ls.procedure_groups, ls.PROCEDURE_GROUPS, "4", 3)
 	assert [r["name"] for r in out["rows"]] == ["e", "f"] and out["total"] == 6
-	with pytest.raises(ValueError):
+	try:
 		ls.page(ROWS, "khac", ls.procedure_groups, ls.PROCEDURE_GROUPS)
+	except ValueError:
+		return
+	raise AssertionError("Nhóm lạ phải bị từ chối")
 
 
 def test_quy_trinh_dai_dien_uu_tien_ban_dang_mo():
