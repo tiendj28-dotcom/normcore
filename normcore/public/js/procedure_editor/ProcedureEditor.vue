@@ -625,7 +625,7 @@ export default {
 			return CLOSED.includes(state) ? 0 : 4;
 		},
 		stages() {
-			return [__("Request step"), __("Drafting step"), __("Check"), __("Approval"), __("Issue")].map((label, i) => ({
+			return [__("Request step"), __("Drafting step"), __("Check"), __("Approval"), __("Issue", null, "Procedure Editor")].map((label, i) => ({
 				no: i + 1,
 				label,
 				state: i + 1 < this.stage ? "done" : i + 1 === this.stage ? "current" : "todo",
@@ -639,7 +639,7 @@ export default {
 				[__("Author"), __("Submitted")],
 				[__("Department head"), __("Agreed")],
 				[__("Professional council"), __("Passed by council")],
-				[__("Director"), __("Issued")],
+				[__("Director"), __("Issued", null, "Procedure Editor")],
 			].map(([name, done], i) => ({ name, state: i < at ? "done" : i === at ? "current" : "todo", note: i < at ? done : i === at ? __("In review") : __("Not their turn yet") }));
 		},
 		// Cùng điều kiện với normcore/procedure/validation.py submit_errors; máy chủ vẫn kiểm lại khi gửi
