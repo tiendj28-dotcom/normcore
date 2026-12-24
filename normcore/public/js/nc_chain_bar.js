@@ -7,7 +7,8 @@ frappe.provide("normcore.chain");
 	const esc = (v) => frappe.utils.escape_html(String(v == null ? "" : v));
 	const ORDER = ["procedure", "norm_set", "cost", "price"];
 	const NAME = {
-		procedure: () => __("Procedure"),
+		// ngữ cảnh: ERPNext cài sau normcore dịch "Procedure" thành "Thủ tục"
+		procedure: () => __("Procedure", null, "Normcore Chain"),
 		norm_set: () => __("Norms"),
 		cost: () => __("Cost"),
 		price: () => __("Approved price"),

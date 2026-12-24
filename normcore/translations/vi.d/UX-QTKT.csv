@@ -26,8 +26,9 @@ Go to fix,Tới chỗ cần sửa
 Guideline,Hướng dẫn
 "If rejected, the procedure returns to draft with the reason.","Nếu bị từ chối, quy trình trở về bản nháp kèm lý do."
 In review,Đang xem xét
-Issue,Ban hành
-Issued,Đã ban hành
+Issue,Ban hành,Procedure Editor
+Issued,Đã ban hành,Procedure Editor
+Procedure,Quy trình,Normcore Chain
 Look at these first,Điểm cần xem trước
 Must fix,Phải sửa
 No action is needed from you at this step.,Bước này không cần bạn thao tác.
