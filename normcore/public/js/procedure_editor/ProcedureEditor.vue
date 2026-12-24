@@ -69,6 +69,7 @@
 									<button v-if="doc.version_no > 1 || doc.previous_version" type="button" class="nc-pe__menu-item" @click="openCompare">{{ __("Compare versions") }}</button>
 									<button type="button" class="nc-pe__menu-item" @click="download('download_pdf')">{{ __("Print PDF") }}</button>
 									<button type="button" class="nc-pe__menu-item" @click="download('download_docx')">{{ __("Download DOCX") }}</button>
+									<button type="button" class="nc-pe__menu-item" @click="openService">{{ __("Back to service") }}</button>
 									<button type="button" class="nc-pe__menu-item" @click="openHistory">{{ __("View change history") }}</button>
 									<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="openForm('copy')">{{ __("Copy from this procedure") }}</button>
 									<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="openForm('create')">{{ __("Create procedure") }}</button>
@@ -892,6 +893,9 @@ export default {
 		},
 		closeCheck() {
 			this.view = "edit";
+		},
+		openService() {
+			frappe.set_route("Form", "NC Technical Service", this.doc.technical_service);
 		},
 		openHistory() {
 			frappe.set_route("Form", "NC Clinical Procedure", this.doc.name);

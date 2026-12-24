@@ -341,9 +341,11 @@ normcore_pending_sources = ["normcore.api.procedure_workflow.pending_for"]
 # NORM-60: sổ đăng ký hook theo tệp (normcore/hook_registry/*.json). FEAT mới thêm hook dạng danh sách bằng
 # một tệp riêng ở đó, không sửa tệp này.
 from normcore.core import hook_registry as _hook_registry
+from normcore.core.asset_version import versioned as _versioned
 
 _reg = _hook_registry.load()
-app_include_js = app_include_js + _reg["app_include_js"]
+app_include_js = [_versioned(p) for p in app_include_js + _reg["app_include_js"]]
+app_include_css = [_versioned(p) for p in app_include_css]
 after_install = after_install + _reg["after_install"]
 after_migrate = after_migrate + _reg["after_migrate"]
 before_migrate = _reg["before_migrate"]
