@@ -1,0 +1,86 @@
+AI suggestion,Đề xuất của AI
+After submission,Sau khi gửi duyệt
+"After submitting, the department head is notified.","Sau khi gửi, trưởng khoa nhận được thông báo."
+Agreed,Đã đồng ý
+All AI suggestions are handled.,Mọi đề xuất của AI đã được xử lý.
+Approval,Duyệt
+Approval levels,Các cấp duyệt
+Author,Người soạn
+Back to editor,Quay lại trình soạn
+Comment on {0},Ý kiến về {0}
+Comments on each section and step. The secretary records the conclusion.,"Ghi ý kiến theo từng phần, từng bước. Thư ký ghi kết luận."
+Department head,Trưởng khoa
+Director,Giám đốc
+Drafting step,Soạn
+Drag or use Up and Down to reorder. Step codes never change.,"Kéo thẻ hoặc dùng nút Lên, Xuống để sắp lại. Mã bước không đổi."
+Drag to reorder,Kéo để sắp lại
+"Enters the decision number and effective date, then issues.","Nhập số quyết định, ngày hiệu lực rồi ban hành."
+Errors block submission. Warnings do not.,Lỗi chặn việc gửi duyệt. Cảnh báo thì không.
+Every change is recorded in the history.,Mọi thay đổi được ghi vào lịch sử.
+Every deviation has a reason.,Mọi chỗ khác biệt đều có lý do.
+Every resource has a quantity and a unit.,Mọi nguồn lực đều có số lượng và đơn vị.
+Every step has a description.,Mọi bước đều có mô tả.
+Fix {0} error(s) to submit.,Sửa {0} lỗi để gửi duyệt.
+Full text,Toàn văn
+Go to fix,Tới chỗ cần sửa
+Guideline,Hướng dẫn
+"If rejected, the procedure returns to draft with the reason.","Nếu bị từ chối, quy trình trở về bản nháp kèm lý do."
+In review,Đang xem xét
+Issue,Ban hành
+Issued,Đã ban hành
+Look at these first,Điểm cần xem trước
+Must fix,Phải sửa
+No action is needed from you at this step.,Bước này không cần bạn thao tác.
+No comments,Chưa có ý kiến
+No description yet.,Chưa có mô tả.
+No reason given.,Chưa ghi lý do.
+No step in the performing phase yet,Chưa có bước nào ở giai đoạn Thực hiện
+No steps yet. Use Add step to create the first one.,Chưa có bước nào. Bấm Thêm bước để tạo bước đầu tiên.
+Not checked yet. Use the Check consistency button above.,Chưa kiểm tra. Bấm nút Kiểm tra nhất quán ở trên.
+Not saved,Chưa lưu
+Nothing blocks submission.,Không có lỗi nào chặn việc gửi duyệt.
+Parts that differ from the guideline or have no basis.,Các chỗ khác hướng dẫn hoặc chưa có căn cứ.
+Passed,Đạt
+Passed by council,Đã thông qua
+Printed copy,Bản in
+Professional council,Hội đồng chuyên môn
+Reason for deviation,Lý do khác biệt
+Relation to the guideline,Quan hệ với hướng dẫn
+Request step,Yêu cầu
+Resource {0} in step {1} has no quantity,Nguồn lực {0} ở bước {1} thiếu số lượng
+Resource {0} in step {1} has no unit,Nguồn lực {0} ở bước {1} thiếu đơn vị
+Resource {0} in step {1} is still an AI suggestion,Nguồn lực {0} ở bước {1} còn là đề xuất AI chưa xử lý
+"Reviews deviations and unsupported items, then agrees or rejects.","Xem các chỗ khác biệt và chưa có căn cứ, rồi đồng ý hoặc từ chối."
+Save reason,Lưu lý do
+Saved at {0}.,Đã lưu lúc {0}.
+Section {0} has unsaved text,Phần {0} có nội dung chưa lưu
+Sections of the procedure,Các phần của quy trình
+Show steps only,Chỉ xem các bước
+Step {0} has no description,Bước {0} thiếu mô tả
+Step {0} is still an AI suggestion,Bước {0} còn là đề xuất AI chưa xử lý
+Steps to build a procedure,Các bước xây dựng quy trình
+Submitted,Đã gửi
+The procedure stays in draft until these are fixed.,Quy trình ở trạng thái nháp cho đến khi sửa xong.
+There is at least one step in the performing phase.,Có ít nhất một bước ở giai đoạn Thực hiện.
+To handle before submitting,Cần xử lý trước khi gửi duyệt
+View change history,Xem lịch sử thay đổi
+View full text of {0} sections,Xem toàn văn {0} phần
+View {0} error(s),Xem {0} lỗi
+Warnings,Cảnh báo
+Worth a second look. You can still submit.,Nên xem lại. Vẫn gửi duyệt được.
+Your decision,Kết luận
+{0} AI suggestion(s),{0} đề xuất của AI
+{0} comment(s),{0} ý kiến
+{0} deviation(s),{0} khác biệt
+{0} error(s),{0} lỗi
+No citation yet: {0},Chưa có trích dẫn: {0}
+Not their turn yet,Chưa đến lượt
+{0} is marked as unsupported,{0} đang ghi là chưa có căn cứ
+{0} item(s),{0} mục
+{0} resource(s).,{0} nguồn lực.
+{0} review comment(s) not yet resolved,{0} ý kiến thẩm định chưa xử lý
+{0} sections,{0} phần
+{0} step(s),{0} bước
+{0} unsupported,{0} chưa có căn cứ
+{0} warning(s),{0} cảnh báo
+{0}: deviation without a reason,{0}: khác biệt chưa có lý do

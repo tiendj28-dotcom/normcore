@@ -258,20 +258,22 @@ export default {
 </script>
 
 <style scoped>
-.nc-cmp { color: var(--text-color); }
-.nc-cmp__bar, .nc-cmp__summary, .nc-cmp__cardhead, .nc-cmp__group { display: flex; gap: var(--padding-sm); align-items: center; flex-wrap: wrap; margin-bottom: var(--margin-md); }
+/* Màu --nc-* khai ở normcore.css (AMD-QTKT-UI-01); nút và ô chọn lấy kiểu từ .nc-pe của ProcedureEditor.vue. */
+.nc-cmp { color: var(--nc-text); }
+.nc-cmp__bar, .nc-cmp__summary, .nc-cmp__cardhead, .nc-cmp__group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .nc-cmp__select { max-width: 280px; }
-.nc-cmp__error { color: var(--text-color); background: var(--bg-red); border: 1px solid var(--red-500); border-radius: var(--border-radius-md); padding: var(--padding-sm); }
-.nc-cmp__h { font-size: var(--text-md); margin: var(--margin-lg) 0 var(--margin-sm); }
-.nc-cmp__card { border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: var(--padding-md); margin-bottom: var(--margin-sm); }
-.nc-cmp__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--padding-md); min-width: 0; }
-.nc-cmp__col { min-width: 520px; max-width: 100%; overflow-wrap: anywhere; }
+.nc-cmp__error { color: var(--nc-red); background: var(--nc-red-bg); border: 1px solid var(--nc-red); border-radius: 8px; padding: 10px 16px; }
+.nc-cmp__h { font-size: 20px; line-height: 28px; font-weight: 600; margin: 24px 0 12px; }
+.nc-cmp__card { background: var(--nc-surface); border: 1px solid var(--nc-line); border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; }
+.nc-cmp__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0; }
+.nc-cmp__col { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .nc-cmp__scroll { max-width: 100%; overflow-x: auto; }
 .nc-cmp__table { margin-bottom: 0; }
-.nc-cmp__added { background: var(--bg-green); border-left: 3px solid var(--green-500); }
-.nc-cmp__removed { background: var(--bg-red); border-left: 3px solid var(--red-500); }
-.nc-cmp__changed { background: var(--bg-yellow); border-left: 3px solid var(--yellow-500); }
+.nc-cmp__added { background: var(--nc-green-bg); }
+.nc-cmp__removed { background: var(--nc-red-bg); }
+.nc-cmp__changed { background: var(--nc-orange-bg); }
 .nc-cmp__strike { text-decoration: line-through; }
 .nc-cmp__row { cursor: pointer; }
-.nc-cmp__row:focus-visible { outline: 2px solid var(--primary); }
+.nc-cmp__row:focus-visible { outline: 2px solid var(--nc-accent); }
+@media (max-width: 768px) { .nc-cmp__cols { grid-template-columns: 1fr; } }
 </style>

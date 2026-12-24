@@ -4,6 +4,7 @@
 > Nguồn gốc: hệ thiết kế có sẵn của Frappe Desk v15 (khung thành phần bắt buộc theo ràng buộc C-01 và ADR-010). Tệp này không định nghĩa bộ token riêng và không có `tokens.json`: giá trị màu, chữ, khoảng cách lấy từ biến CSS của Desk tại thời điểm chạy.
 > Khoảng trống đã biết: chưa có nhận diện thương hiệu riêng (UXQ-01); chưa có mẫu bản in quy trình (TBD-04).
 > Bản 1.1 thêm nhãn trạng thái và thành phần của phân hệ E (cận lâm sàng). Phần thêm mang nhãn **[1.1]**.
+> AMD-QTKT-UI-01: trình soạn quy trình (SCR-DSK-009, 010) dùng bảng màu Medcons qua biến `--nc-*`; phần thêm mang nhãn **[QTKT-UI]**.
 > Bản 1.2 (AMD-UX12-01): hướng thị giác đổi sang tối giản; thêm phông Be Vietnam Pro, quy tắc nút, thanh chuỗi 4 bước, khối "Việc tiếp theo", gợi ý dưới trường, cột tùy chọn; đối chiếu biến CSS với Desk v16. Phần thêm, sửa mang nhãn **[1.2]**.
 
 ## 1. Hướng thị giác
@@ -12,7 +13,7 @@ Giao diện làm việc trung tính của Desk. **[1.2]** Tối giản thay cho 
 
 ## 2. Giá trị thiết kế
 
-Chỉ dùng biến CSS của Desk trong mã giao diện tùy biến; không viết mã màu cứng.
+Chỉ dùng biến CSS của Desk trong mã giao diện tùy biến; không viết mã màu cứng. **[QTKT-UI]** Riêng trình soạn quy trình dùng biến `--nc-*` khai một chỗ ở `normcore/public/css/normcore.css`, có giá trị cho giao diện sáng và tối; thành phần Vue vẫn không viết mã màu.
 
 | Vai trò | Biến của Desk |
 | :-- | :-- |

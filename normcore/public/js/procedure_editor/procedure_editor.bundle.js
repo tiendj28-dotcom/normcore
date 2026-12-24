@@ -1,6 +1,8 @@
 import { createApp } from "vue";
 import ProcedureEditor from "./ProcedureEditor.vue";
 import ProcedureCompare from "./ProcedureCompare.vue";
+import StepForm from "./StepForm.vue";
+import ReviewThread from "./ReviewThread.vue";
 
 frappe.provide("normcore");
 
@@ -14,6 +16,8 @@ normcore.ProcedureEditor = class {
 		const mount = $('<div class="nc-procedure-editor"></div>').appendTo(page.main);
 		this.app = createApp(ProcedureEditor, { initialName: name || "", onLoaded: (state) => this.show_frame(state) });
 		this.app.component("ProcedureCompare", ProcedureCompare); // đăng ký toàn cục: ProcedureEditor.vue không import (harness Node chạy khối script)
+		this.app.component("StepForm", StepForm);
+		this.app.component("ReviewThread", ReviewThread);
 		SetVueGlobals(this.app); // cung cấp __() cho template, như các ứng dụng Vue của Frappe
 		this.vm = this.app.mount(mount[0]);
 	}
@@ -30,9 +34,17 @@ normcore.ProcedureEditor = class {
 		this.page.set_secondary_action(__("Back to service"), () => frappe.set_route("Form", "NC Technical Service", service));
 		if (frappe.model.can_read("NC Technical Service")) {
 			frappe.db.get_value("NC Technical Service", service, "service_name").then((r) => {
-				if (this.state === state) this.page.set_title((r.message && r.message.service_name) || service);
+				if (this.state !== state) return;
+				const label = (r.message && r.message.service_name) || service;
+				this.page.set_title(label);
+				this.vm.names = { ...this.vm.names, service: label };
 			});
 		} else this.page.set_title(service);
+		if (doc.department && frappe.model.can_read("NC Department")) {
+			frappe.db.get_value("NC Department", doc.department, "department_name").then((r) => {
+				if (this.state === state && r.message) this.vm.names = { ...this.vm.names, department: r.message.department_name };
+			});
+		}
 		if (!normcore.chain) return;
 		frappe.call({
 			method: "normcore.api.service.get_chain_status",
@@ -48,10 +60,8 @@ normcore.ProcedureEditor = class {
 		const doc = state.doc;
 		const norm = steps.find((s) => s.key === "norm_set");
 		let what, label, hint, go;
-		if (state.primary && state.primary.length) {
-			what = doc.workflow_state === "Nháp" ? __("Complete the content, then submit for approval") : __("It is your turn: {0}", [__(state.primary[0])]);
-			hint = doc.workflow_state === "Nháp" ? "" : __("Read the procedure, add comments if needed, then use the button below.");
-		} else if (doc.workflow_state === "Đã ban hành" && norm && norm.state === "done") {
+		// Khi đang soạn hoặc đang duyệt, việc cần làm đã nằm trong ProcedureEditor.vue (AMD-QTKT-UI-01)
+		if (doc.workflow_state === "Đã ban hành" && norm && norm.state === "done") {
 			what = __("This service already has a locked norm set");
 			label = __("Open norm grid");
 			go = () => frappe.set_route("norm-grid", norm.rows[0].name);
@@ -61,8 +71,6 @@ normcore.ProcedureEditor = class {
 				label = __("Create norm set");
 				go = () => frappe.require("/assets/normcore/js/norm_create.js", () => normcore.norm.create(doc.name));
 			} else hint = __("The performing department does this step.");
-		} else if (doc.workflow_state !== "Nháp" && !["Đã thay thế", "Đã thu hồi"].includes(doc.workflow_state)) {
-			what = __("Waiting: {0}", [__(doc.workflow_state)]);
 		}
 		this.chain.html(
 			normcore.chain.bar_html(steps, { here: "procedure", compact: true }) + (what ? normcore.chain.next_html(what, label, hint) : "")
