@@ -61,6 +61,46 @@
    "issue_date": "2025-08-20",
    "effective_date": "2028-01-01",
    "date_note": "Ngày ban hành suy ra: theo ngày ký số (danh mục chỉ ghi năm 2025)."
+  },
+  {
+   "file": "QD-1585-BYT-Xa-tri-Tap-1.docx",
+   "doc_number": "1585/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Xạ trị - Tập 1",
+   "issue_date": "2026-06-03",
+   "effective_date": "2026-06-03",
+   "date_note": "Bãi bỏ các quy trình số 43-52, 56, 58-63, 141, 143-151 của QĐ 3338/QĐ-BYT (2013)."
+  },
+  {
+   "file": "QD-1920-BYT-Ky-thuat-chung-Tap-1.docx",
+   "doc_number": "1920/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Kỹ thuật chung - Tập 1",
+   "issue_date": "2026-06-26",
+   "effective_date": "2026-06-26",
+   "date_note": "Tệp dựng lại từ chữ của tệp DOC nhúng trong bản DOCX tải về; không có hình minh họa, bảng ghi thành dòng. Nên thay bằng bản chính thức."
+  },
+  {
+   "file": "QD-623-BYT-Dien-quang-can-thiep-Tap-1.pdf",
+   "doc_number": "623/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về điện quang can thiệp thuộc chương Điện quang - Tập 1",
+   "issue_date": "2026-03-11",
+   "effective_date": "2026-03-11",
+   "date_note": "Bản PDF để trống ngày. Ngày ban hành suy ra từ danh mục (ghi đảo 03/11/2026) và dấu tiếp nhận 12/03/2026. Thay thế QĐ 2776/QĐ-BYT (2025)."
+  },
+  {
+   "file": "QD-375-BYT-Hoa-sinh-Tap-3.pdf",
+   "doc_number": "375/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật về Hóa sinh - Tập 3",
+   "issue_date": "2026-02-05",
+   "effective_date": "2026-07-01",
+   "date_note": "Ngày hiệu lực theo Điều 3 của quyết định; danh mục cũ ghi 01/01/2028."
+  },
+  {
+   "file": "QD-782-BYT-Gay-me-hoi-suc.pdf",
+   "doc_number": "782/QĐ-BYT",
+   "title": "Hướng dẫn quy trình kỹ thuật chuyên ngành Gây mê hồi sức",
+   "issue_date": "2016-03-04",
+   "effective_date": "2016-03-04",
+   "date_note": "Tệp không có trang quyết định; ngày suy ra từ danh mục (ghi đảo 03/04/2016), cần đối chiếu bản gốc. Loạt cũ, không có phần Thận trọng và Tài liệu tham khảo."
   }
  ]
 }

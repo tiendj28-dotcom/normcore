@@ -34,6 +34,21 @@ class TestExtract(FrappeTestCase):
 			extract.extract_pages(_read("hong.pdf"), "hong.pdf")
 		self.assertIn("Không đọc được tệp", str(cm.exception))
 
+	def test_AMD_QTKT_02_bang_docx_nam_dung_cho(self):
+		import io
+
+		from docx import Document
+
+		doc = Document()
+		doc.add_paragraph("trước")
+		table = doc.add_table(rows=1, cols=3)
+		table.cell(0, 0).merge(table.cell(0, 1)).text = "a"
+		table.cell(0, 2).text = "b"
+		doc.add_paragraph("sau")
+		buf = io.BytesIO()
+		doc.save(buf)
+		self.assertEqual(extract.extract_pages(buf.getvalue(), "x.docx")[0].text, "trước\na | b\nsau")
+
 	def test_FR_LIB_005_docx_hong_bao_loi(self):
 		with self.assertRaises(ExtractionError):
 			extract.extract_pages(b"khong phai docx", "x.docx")

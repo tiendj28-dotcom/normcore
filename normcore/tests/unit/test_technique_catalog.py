@@ -67,7 +67,7 @@ def test_REF_12_danh_muc_tap_qtkt():
 	from normcore.procedure import moh_guidelines as g
 
 	rows = g.read_rows()
-	assert len(rows) == 120 and len({r["stt"] for r in rows}) == 120
+	assert len(rows) == 122 and len({r["stt"] for r in rows}) == 122
 	than_kinh = [v["so_qd"] for v in g.volumes_for_chapter(1)]
 	assert than_kinh == ["2480/QĐ-BYT", "2481/QĐ-BYT", "2482/QĐ-BYT", "2483/QĐ-BYT"]
 	assert [v["so_qd"] for v in g.volumes_for_chapter("3")] == ["3375/QĐ-BYT", "3376/QĐ-BYT", "1035/QĐ-BYT"]

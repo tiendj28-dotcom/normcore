@@ -1,6 +1,6 @@
 # Danh mục Hướng dẫn quy trình kỹ thuật (QTKT) do Bộ Y tế ban hành
 
-Tệp dữ liệu: `qtkt-byt-danh-muc.csv` (120 quyết định).
+Tệp dữ liệu: `qtkt-byt-danh-muc.csv` (122 quyết định: 120 từ nguồn chính, thêm 1585 và 1920/QĐ-BYT ngày 25/12/2026). Ngày của 375, 623, 782 đã sửa theo văn bản gốc hoặc vì nguồn ghi đảo ngày/tháng (AMD-QTKT-02).
 
 **Nguồn chính:** Sở Y tế TP.HCM, bài "Cập nhật Quy trình kỹ thuật chuyên ngành do Bộ Y tế ban hành (đến tháng 11 năm 2026)", cập nhật 12/11/2026. Danh mục gồm các QĐ còn hiệu lực và các QĐ có hiệu lực từ 01/01/2028.
 https://medinet.hochiminhcity.gov.vn/chuyen-muc/cap-nhat-quy-trinh-ky-thuat-chuyen-nganh-do-bo-y-te-ban-hanh-den-thang-11-nam-2-cmobile4524-76505.aspx

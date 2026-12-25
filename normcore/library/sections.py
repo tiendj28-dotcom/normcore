@@ -13,6 +13,9 @@ Văn bản hướng dẫn QTKT của Bộ Y tế (loạt 2025-2026 và loạt c�
 Khi văn bản có dòng phần "ĐẠI CƯƠNG" (chế độ chặt), dòng `<số>. <TÊN IN HOA>` chỉ là đầu quy trình khi ngay sau
 nó (sau các dòng in hoa nối tiếp của tên) là dòng "ĐẠI CƯƠNG". Nhờ vậy các dòng `1.`-`7.` bên trong và dòng mục
 lục (chấm dẫn, số trang) không mở quy trình mới. Văn bản không có dòng "ĐẠI CƯƠNG" giữ luật cũ.
+
+Tên không có số ở đầu dòng (AMD-QTKT-02): QĐ 782/2016 để số một mình trên dòng riêng, QĐ 375/2026 không đánh số.
+Khi một dòng "ĐẠI CƯƠNG" không thuộc quy trình nào đã nhận ra, tên được đọc ngược từ các dòng ngay trước nó.
 """
 
 import re
@@ -22,6 +25,7 @@ from dataclasses import dataclass, field
 from normcore.library.extract import ExtractionError
 
 HEADING_MAX = 140
+RUNNING_MIN_PAGES = 20  # tiêu đề chạy đầu trang: cùng một dòng ở ít nhất chừng này trang liên tiếp
 TITLE_LOOKAHEAD = 4  # số dòng khác rỗng tối đa từ tên quy trình tới dòng "ĐẠI CƯƠNG"
 
 PART_KEYS = (
@@ -48,7 +52,7 @@ _PART_WORDS = (
 	("cautions", ("THẬN TRỌNG",)),
 	("preparation", ("CHUẨN BỊ",)),
 	("steps", ("TIẾN HÀNH", "CÁC BƯỚC", "BƯỚC TIẾN HÀNH")),
-	("monitoring", ("THEO DÕI",)),
+	("monitoring", ("THEO DÕI", "TAI BIẾN")),
 	("safety", ("AN TOÀN",)),
 	("errors", ("NHỮNG SAI SÓT", "SAI SÓT")),
 	("quality", ("TIÊU CHUẨN ĐÁNH GIÁ",)),
@@ -58,6 +62,9 @@ _QTKT = re.compile(r"^\s*(\d{1,4})\s*[.)]\s+(.+?)\s*$")
 _DIEU = re.compile(r"^\s*Điều\s+(\d+[a-zđ]?)\s*[.:]?\s*(.*?)\s*$", re.IGNORECASE)
 # Cho phép gạch đầu dòng trước số ("- 6.TIẾN HÀNH QUY TRÌNH KỸ THUẬT").
 _PART_HEAD = re.compile(r"^\s*(?:[-\u2013\u2022]\s*)?(\d{1,2}|[IVX]{1,4})\s*[.)]\s*(\S.*?)\s*$")
+# Biến thể trong QĐ 782/2016: "I-ĐẠI CƯƠNG", ".I-ĐẠI CƯƠNG", "I..ĐẠI CƯƠNG"; chỉ nhận với số La Mã.
+_ROMAN_HEAD = re.compile(r"^\s*(?:\.\s*)?([IVX]{1,4})\s*[.)\-\u2013]+\s*(\S.*?)\s*$")
+_BARE_STEPS = re.compile(r"^\s*CÁC BƯỚC TIẾN HÀNH\s*:?\s*$")
 # Số phần theo mẫu của Bộ: tiêu đề viết thường chỉ nhận khi đúng số ("6. Tiến hành quy trình kỹ thuật").
 _PART_NO = {
 	"overview": "1",
@@ -79,6 +86,10 @@ _REFS = re.compile(r"^\s*TÀI LIỆU THAM KHẢO\s*:?\s*$")
 _TOC = re.compile(r"(\.{4,}|…{2,}|(\.\s){4,})\s*\d*\s*$")
 _SIGNATURE = re.compile(r"_\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}(:\d{2})?\s*$")
 _PAGE_ONLY = re.compile(r"^\s*\d{1,4}\s*$")
+# Phần con trong một quy trình có "ĐẠI CƯƠNG" riêng: "II. HẠ KALI MÁU" (QĐ 1920/2026)
+_SUB_TITLE = re.compile(r"^\s*[IVX]{1,4}\s*[.)]\s*\S")
+# Ƣ/ƣ (U+01A2, U+01A3) là lỗi mã phông của Ư/ư trong một số PDF cũ (QĐ 782/2016)
+_FONT_FIX = str.maketrans({"\u01a2": "Ư", "\u01a3": "ư"})
 
 
 @dataclass
@@ -103,7 +114,7 @@ def layout_keys(parts):
 
 
 def _nfc(text):
-	return unicodedata.normalize("NFC", text or "")
+	return unicodedata.normalize("NFC", (text or "").translate(_FONT_FIX))
 
 
 def _is_upper_title(text):
@@ -118,7 +129,9 @@ def part_of(line):
 	line = _nfc(line)
 	if _REFS.match(line.upper()):
 		return "references"
-	m = _PART_HEAD.match(line)
+	if _BARE_STEPS.match(line):
+		return "steps"
+	m = _ROMAN_HEAD.match(line) or _PART_HEAD.match(line)
 	if not m:
 		return None
 	upper = _is_upper_title(m.group(2))
@@ -129,7 +142,9 @@ def part_of(line):
 				return key
 			# viết thường: đúng số phần và là dòng tiêu đề ngắn, không phải câu nội dung ("7. Theo dõi mạch, huyết áp…")
 			short = len(title.rstrip(":").split()) <= 7 and not re.search(r"[,;]", title)
-			return key if m.group(1) == _PART_NO[key] and short else None
+			# loạt cũ đánh số La Mã theo thứ tự khác: "V. Các bước tiến hành"
+			numbered = m.group(1) == _PART_NO[key] or not m.group(1).isdigit()
+			return key if numbered and short else None
 	return None
 
 
@@ -174,6 +189,8 @@ def _strict_title(lines, i):
 	upper = _is_upper_title(m.group(2))
 	if not upper and not re.search(r"[A-Za-zÀ-ỹĐđ]", m.group(2)):
 		return None
+	if not upper and re.match(r"\d", m.group(2)):  # mục con "7.3. Biến chứng muộn", không phải tên
+		return None
 	h = (m.group(1), " ".join(m.group(2).split()))
 	seen, extra, j = 0, [], i + 1
 	while j < len(lines) and seen < TITLE_LOOKAHEAD:
@@ -193,10 +210,92 @@ def _strict_title(lines, i):
 			if bare and _is_upper_title(bare.group(2)):
 				# dòng i là dòng thường (vd tài liệu tham khảo), tên thật ở dòng này: để dòng này tự mở quy trình
 				return None
-			if seen > 2:  # tên viết thường dài tối đa 2 dòng
+			# tối đa 2 dòng; dòng in hoa đủ dài sau nó mới là tên thật (mã "QTKT VS.28.260" thì không)
+			if seen > 2 or (_is_upper_title(ln) and len(ln.split()) >= 4):
 				return None
+		elif part_of(line) and not _is_upper_title(ln) and "(" not in ln:
+			# "2. CHUẨN BỊ" rồi tới nội dung thường: là phần ngắn của quy trình trước, không phải tên
+			return None
 		extra.append(" ".join(ln.split()))
 	return None
+
+
+def _running_headers(pages):
+	"""Dòng chữ đầu trang lặp lại ở nhiều trang (vd "500 QUY TRÌNH KỸ THUẬT GÂY MÊ HỒI SỨC")."""
+	out, previous, run = set(), None, 0
+	for p in pages:
+		ln = next((x.strip() for x in _nfc(p.text).splitlines() if x.strip() and not _is_noise(x)), None)
+		run = run + 1 if ln and ln == previous else 1
+		previous = ln
+		if run >= RUNNING_MIN_PAGES and len(ln.split()) >= 4:  # "STT" ở đầu trang danh mục thì giữ
+			out.add(ln)
+	return frozenset(out)
+
+
+def _title_before(lines, k):
+	"""Tên không đánh số ngay trước dòng "ĐẠI CƯƠNG" thứ k: (chỉ số dòng đầu của tên, tên) hoặc None."""
+	page, rows = lines[k][0], []  # rows: các dòng khác rỗng cùng trang, từ dưới lên
+	j = k - 1
+	while j >= 0 and lines[j][0] == page and len(rows) <= TITLE_LOOKAHEAD:
+		if lines[j][1].strip():
+			rows.append(j)
+		j -= 1
+	if not rows and page is not None:
+		# tên nằm cuối trang trước, "ĐẠI CƯƠNG" mở đầu trang này: chỉ nhận dòng in hoa
+		while j >= 0 and lines[j][0] == page - 1 and len(rows) < TITLE_LOOKAHEAD:
+			if lines[j][1].strip():
+				rows.append(j)
+			j -= 1
+		page = None
+	taken = []
+	for j in rows[:TITLE_LOOKAHEAD]:
+		ln = lines[j][1]
+		if part_of(ln) or _TOC.search(ln) or not _is_upper_title(ln):
+			break
+		taken.append(j)
+		if _SUB_TITLE.match(ln):
+			break
+	if not taken and page is not None and 0 < len(rows) <= 3:
+		# tên viết thường: chỉ nhận khi là những dòng đầu tiên của trang
+		if not any(part_of(lines[j][1]) or _TOC.search(lines[j][1]) for j in rows):
+			taken = rows
+	if not taken:
+		return None
+	return taken[-1], " ".join(" ".join(lines[j][1].split()) for j in reversed(taken))
+
+
+def _strict_starts(lines, own_number):
+	"""{chỉ số dòng: (số, tên)} của mọi quy trình ở chế độ chặt.
+
+	`own_number`: {chỉ số dòng: số đứng một mình ngay trước dòng đó}. Số này có thể là số trang nên chỉ dùng khi
+	nối tiếp số của quy trình trước; không thì đánh số tiếp theo thứ tự.
+	"""
+	starts, last, open_title, title = {}, 0, False, ""
+	for i, (_page, ln) in enumerate(lines):
+		if not ln.strip():
+			continue
+		h = _strict_title(lines, i)
+		if h:
+			starts[i], last, open_title, title = h, int(h[0]), True, h[1]
+			continue
+		if part_of(ln) != "overview":
+			continue
+		if open_title:
+			open_title = False
+			continue
+		found = _title_before(lines, i)
+		if not found:
+			continue
+		at, name = found
+		if _SUB_TITLE.match(name):
+			if title:  # phần con của quy trình đang mở: cùng số, `split_sections` thêm hậu tố -2
+				base = re.sub(r"\s+[IVX]{1,4}\s*[.)]\s.*$", "", title)
+				starts[at] = (str(last), f"{base} {name}")
+			continue
+		n = own_number.get(at)
+		last = n if n and last < n <= last + 3 else last + 1
+		starts[at], title = (str(last), name), name
+	return starts
 
 
 def _split_parts(rows):
@@ -228,20 +327,29 @@ def _split_parts(rows):
 
 def split_sections(pages, is_procedure_guideline):
 	guideline = bool(is_procedure_guideline)
+	running = _running_headers(pages) if guideline else frozenset()
 	lines = []  # (số trang, dòng)
+	own_number, alone = {}, None
 	for p in pages:
 		for ln in _nfc(p.text).splitlines():
 			if guideline and _is_noise(ln):
+				if _PAGE_ONLY.match(ln):
+					alone = int(ln)
 				continue
+			if ln.strip() in running:
+				continue
+			if alone is not None and ln.strip():
+				own_number[len(lines)], alone = alone, None
 			lines.append((_page_no(p), ln.rstrip()))
 
 	strict = guideline and any(part_of(ln) == "overview" for _, ln in lines)
+	starts = _strict_starts(lines, own_number) if strict else {}
 
 	groups = []  # [no, heading, [(page, line)]]
 	for i, (page, ln) in enumerate(lines):
 		h = None
 		if ln.strip():
-			h = _strict_title(lines, i) if strict else _match_heading(ln, guideline)
+			h = starts.get(i) if strict else _match_heading(ln, guideline)
 		if h:
 			groups.append([h[0], h[1], [(page, ln)]])
 		elif groups:

@@ -4,3 +4,4 @@ normcore/nc_core/workspace/normcore/shortcuts.d/00-base.txt merge=union
 docs/decisions/assumptions.md merge=union
 docs/decisions/conflicts.md merge=union
 normcore/procedure/data/qtkt/*.pdf filter=lfs diff=lfs merge=lfs -text
+normcore/procedure/data/qtkt/*.docx filter=lfs diff=lfs merge=lfs -text
