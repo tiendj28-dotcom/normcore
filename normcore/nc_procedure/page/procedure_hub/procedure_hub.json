@@ -4,7 +4,7 @@
  "docstatus": 0,
  "doctype": "Page",
  "idx": 0,
- "modified": "2026-12-24 00:00:00.000000",
+ "modified": "2026-12-25 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Procedure",
  "name": "procedure-hub",
@@ -26,5 +26,5 @@
  "standard": "Yes",
  "style": null,
  "system_page": 0,
- "title": "Quy trình kỹ thuật"
+ "title": "Danh sách quy trình"
 }

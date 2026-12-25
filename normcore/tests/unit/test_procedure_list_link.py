@@ -1,4 +1,4 @@
-"""AMD-QTKT-UI-01: bấm một quy trình trong danh sách mở trình soạn, và từ trình soạn vẫn vào được form gốc."""
+"""AMD-QTKT-UI-02: danh sách gốc giữ hành vi của Desk (mở form gốc), và từ trình soạn vẫn vào được form gốc."""
 
 from pathlib import Path
 
@@ -7,9 +7,9 @@ LIST = ROOT / "nc_procedure" / "doctype" / "nc_clinical_procedure" / "nc_clinica
 VUE = ROOT / "public" / "js" / "procedure_editor" / "ProcedureEditor.vue"
 
 
-def test_danh_sach_mo_trinh_soan():
+def test_danh_sach_goc_mo_form_goc():
 	js = LIST.read_text(encoding="utf-8")
-	assert 'get_form_link: (doc) => frappe.router.make_url(["procedure-editor", doc.name])' in js
+	assert "get_form_link" not in js
 
 
 def test_trinh_soan_van_mo_duoc_form_goc():

@@ -8,8 +8,6 @@ frappe.provide("normcore.shell");
 	const CTX = "Procedure Hub"; // tránh bản dịch chung của app khác
 	const esc = (v) => frappe.utils.escape_html(String(v == null ? "" : v));
 	const url = (...route) => frappe.router.make_url(route);
-	const can_open = (page) => !!(frappe.boot.page_info || {})[page];
-	let native_list = false;
 
 	const ROLES = [
 		["NC Director", () => __("Director")],
@@ -60,32 +58,14 @@ frappe.provide("normcore.shell");
 			$header = $('<header class="nc-shell__header"></header>').insertBefore("#body");
 			$header.on("click", "[data-act]", (e) => {
 				if ($(e.currentTarget).attr("data-act") === "logout") return frappe.app.logout();
-				normcore.shell.open_native_list();
+				frappe.set_route("List", LIST, "List");
 			});
 		}
 		$header.html(header_html(route));
 	}
 
-	// Danh sách gốc của Desk vẫn mở được từ menu người dùng hoặc khi đường dẫn mang bộ lọc.
-	function should_redirect(route) {
-		const plain = route[0] === "List" && route[1] === LIST && (!route[2] || route[2] === "List");
-		const filtered = window.location.search || Object.keys(frappe.route_options || {}).length;
-		return plain && !filtered && !native_list && can_open("procedure-hub");
-	}
-
-	normcore.shell.open_native_list = function () {
-		native_list = true;
-		frappe.set_route("List", LIST, "List");
-	};
-
 	normcore.shell.sync = function () {
 		const route = frappe.get_route() || [];
-		if (should_redirect(route)) {
-			frappe.route_flags.replace_route = true;
-			frappe.set_route("procedure-hub");
-			return;
-		}
-		if (route[0] === "procedure-hub") native_list = false;
 		const on = PAGES.includes(route[0]);
 		document.body.classList.toggle("nc-shell", on);
 		document.body.classList.toggle("nc-shell--bare", on && route[0] !== "review-queue");

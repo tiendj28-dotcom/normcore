@@ -36,11 +36,17 @@ def test_vai_tro_vao_trang_giong_trinh_soan():
 	assert roles(PAGE / "procedure_hub.json") == roles(editor)
 
 
-def test_khung_nap_qua_hook_va_con_loi_mo_danh_sach_goc():
+def test_khung_nap_qua_hook_va_khong_chuyen_huong_danh_sach_goc():
 	hook = json.loads((ROOT / "hook_registry" / "UX-QTKT.json").read_text(encoding="utf-8"))
 	assert "/assets/normcore/js/nc_shell.js" in hook["app_include_js"]
 	js = SHELL.read_text(encoding="utf-8")
-	assert "open_native_list" in js and "replace_route = true" in js
+	assert "replace_route" not in js
+	assert 'frappe.set_route("List", LIST, "List")' in js
+
+
+def test_ten_trang_khac_ten_danh_sach_goc():
+	page = json.loads((PAGE / "procedure_hub.json").read_text(encoding="utf-8"))
+	assert page["title"] == "Danh sách quy trình"
 
 
 def test_api_chi_doc():
