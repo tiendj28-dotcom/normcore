@@ -10,7 +10,7 @@ Theo bản thiết kế "Normcore – Giao diện xây dựng quy trình" (các 
   4. Duyệt và ban hành: hàng cấp duyệt, thẻ "Điểm cần xem trước", ý kiến ghi ngay dưới bước, khối "Kết luận" bên phải. Hộp thoại nhập lý do, số quyết định, ngày hiệu lực giữ nguyên.
   5. Màu Medcons khai bằng biến `--nc-*` trong `normcore.css`. Màu chữ và nhãn đạt tối thiểu 4,5:1 ở cả hai giao diện.
   6. Khối "Việc tiếp theo" chỉ còn hiện khi quy trình đã ban hành; lúc soạn và duyệt nội dung đó đã có trong trang.
-  7. Bấm một quy trình trong danh sách (SCR-DSK-007) mở thẳng trình soạn. Form gốc vào từ "Xem lịch sử thay đổi".
+  7. (Bỏ ngày 25/12/2026, xem AMD-QTKT-UI-02) Bấm một quy trình trong danh sách gốc mở thẳng trình soạn.
 - **Khác bản thiết kế**: không dựng thanh điều hướng riêng (Desk đã có); "Lịch sử thay đổi" là lối mở form gốc vì chưa có API liệt kê; nhân lực hiện số phút và số người; hàng cấp duyệt không có ngày và tên người vì `get_review` không trả.
 - **Chưa làm**: bảng 1 (Việc của tôi), 2 (Yêu cầu soạn dự thảo), 8 (Hàng đợi rà soát).
 - **Tệp sửa**: `normcore/public/js/procedure_editor/` (thêm `StepForm.vue`, `ReviewThread.vue`), `normcore/public/css/normcore.css`, `normcore/translations/vi.d/UX-QTKT.csv`, `docs/design.md`.
