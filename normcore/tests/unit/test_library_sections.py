@@ -2,7 +2,7 @@
 
 import os
 
-from normcore.library.extract import ExtractionError, Page, needs_ocr
+from normcore.library.extract import ExtractionError, Page, join_split_words, needs_ocr
 from normcore.library.sections import PART_KEYS, part_of, split_sections
 
 QTKT = [
@@ -253,3 +253,60 @@ def test_ten_quy_trinh_thieu_dau_cham_sau_so():
 		("1", "CẮT LỌC VẾT THƯƠNG"),
 		("178", "PHẪU THUẬT TẠO HÌNH BẰNG GHÉP DA"),
 	]
+
+
+# ---- AMD-QTKT-02: tên quy trình không có số ở đầu dòng ----
+def test_AMD_QTKT_02_so_dung_rieng_dong_va_loi_phong():
+	run = "500 QUY TRÌNH KỸ THUẬT GÂY MÊ HỒI SỨC"
+	pages = [
+		Page(1, f"{run}\n 1 \n01\nQUI TRÌNH GÂY TÊ TỦY SỐNG\nBÀN CHÂN BẸT\nI. ĐẠI CƢƠNG\nĐƣợc dùng."),
+		Page(
+			2, f"{run}\n 2 \nV. Các bước tiến hành\nTiêm.\nVI. TAI BIẾN VÀ XỬ TRÍ\nNôn.\n02\nGÂY MÊ TIM MẠCH"
+		),
+		Page(3, f"{run}\n 3 \n.I-ĐẠI CƢƠNG\nGây mê."),
+		*[Page(n, f"{run}\n {n} \nnội dung {n}") for n in range(4, 30)],
+	]
+	s = split_sections(pages, True)
+	assert [(x.section_no, x.heading) for x in s if x.section_no != "0"] == [
+		("1", "QUI TRÌNH GÂY TÊ TỦY SỐNG BÀN CHÂN BẸT"),
+		("2", "GÂY MÊ TIM MẠCH"),
+	]
+	first = next(x for x in s if x.section_no == "1")
+	assert first.parts["overview"] == "Được dùng."
+	assert first.parts["steps"] == "Tiêm." and first.parts["monitoring"].startswith("Nôn.")
+	assert all(run not in x.plain_text for x in s)
+
+
+def test_AMD_QTKT_02_ten_viet_thuong_khong_danh_so_o_dau_trang():
+	pages = [
+		Page(12, "12\nMỤC LỤC\n1. Albumin: nước tiểu ........ 13"),
+		Page(13, "13\nAlbumin: mg/L: nước tiểu: Định lượng\n1. ĐẠI CƯƠNG\nA."),
+		Page(14, "14\n2. CHUẨN BỊ\nB."),
+		Page(15, "15\nHemoglobin: phân: Định lượng\n1. ĐẠI CƯƠNG\nC."),
+	]
+	s = [x for x in split_sections(pages, True) if x.section_no != "0"]
+	assert [(x.section_no, x.heading, x.page_from, x.page_to) for x in s] == [
+		("1", "Albumin: mg/L: nước tiểu: Định lượng", 13, 14),
+		("2", "Hemoglobin: phân: Định lượng", 15, 15),
+	]
+
+
+def test_AMD_QTKT_02_hai_phan_con_trong_mot_quy_trinh():
+	text = (
+		"4. KIỂM SOÁT KALI MÁU\nI. TĂNG KALI MÁU\n1. ĐẠI CƯƠNG\nTăng.\n7. THEO DÕI\n7.3. Biến chứng muộn\n- Không.\n"
+		"II. HẠ KALI MÁU\n1. ĐẠI CƯƠNG\nHạ.\n5. KIỂM SOÁT NATRI\n1. ĐẠI CƯƠNG\nNatri."
+	)
+	s = split_sections([Page(None, text)], True)
+	assert [(x.section_no, x.heading) for x in s] == [
+		("4", "KIỂM SOÁT KALI MÁU I. TĂNG KALI MÁU"),
+		("4-2", "KIỂM SOÁT KALI MÁU II. HẠ KALI MÁU"),
+		("5", "KIỂM SOÁT NATRI"),
+	]
+	assert s[0].parts["overview"] == "Tăng." and s[1].parts["overview"] == "Hạ."
+
+
+def test_AMD_QTKT_02_noi_am_tiet_bi_tach_khong_doi_chu():
+	good = "phẫu thuật thuốc được mở quản uống " * 3
+	text = "ph ẫu thu ật, thu ốc đư ợc, qu ản, u ống. Cho ăn. Lưu ý. Mở 5 m ở. Xẹp ph ổi"
+	out = join_split_words([Page(1, good), Page(2, text)])[1].text
+	assert out == "phẫu thuật, thuốc được, quản, uống. Cho ăn. Lưu ý. Mở 5 m ở. Xẹp ph ổi"

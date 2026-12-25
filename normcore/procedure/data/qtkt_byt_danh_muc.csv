@@ -1,6 +1,6 @@
 stt,chuong_qd2538,nhom_syt,so_qd,ngay_ban_hanh,ten_tai_lieu,hieu_luc_tu,loat
 1,21,Hồi sức cấp cứu – chống độc,1904/QĐ-BYT,30/05/2014,HD QTKT chuyên ngành Hồi sức – Cấp cứu và Chống độc,,cu
-2,21,Hồi sức cấp cứu – chống độc,782/QĐ-BYT,03/04/2016,HD QTKT chuyên ngành Quy trình gây mê hồi sức,,cu
+2,21,Hồi sức cấp cứu – chống độc,782/QĐ-BYT,04/03/2016,HD QTKT chuyên ngành Quy trình gây mê hồi sức,,cu
 3,21,Hồi sức cấp cứu – chống độc,2539/QĐ-BYT,19/06/2019,HD QTKT điều trị bằng Ôxy cao áp,,cu
 4,21,Hồi sức cấp cứu – chống độc,1571/QĐ-BYT,17/06/2022,HD QTKT theo dõi độ mê/an thần bằng điện não số hóa,,cu
 5,8,Cơ xương khớp,2980/QĐ-BYT,22/09/2026,HD QTKT về Cơ xương khớp - Tập 1.1,,moi
@@ -93,7 +93,7 @@ stt,chuong_qd2538,nhom_syt,so_qd,ngay_ban_hanh,ten_tai_lieu,hieu_luc_tu,loat
 92,18,Y học cổ truyền,2149/QĐ-BYT,15/07/2026,Sửa đổi hiệu lực QĐ 486/QĐ-BYT,,moi
 93,23,Chẩn đoán hình ảnh - Điện quang,3401/QĐ-BYT,16/09/2010,HD QTKT sử dụng hệ thống PET và PET/CT,,cu
 94,23,Chẩn đoán hình ảnh - Điện quang,622/QĐ-BYT,03/11/2026,HD QTKT chẩn đoán hình ảnh chương Điện quang - Tập 1,,moi
-95,23,Chẩn đoán hình ảnh - Điện quang,623/QĐ-BYT,03/11/2026,HD QTKT điện quang can thiệp chương Điện quang - Tập 1,,moi
+95,23,Chẩn đoán hình ảnh - Điện quang,623/QĐ-BYT,11/03/2026,HD QTKT điện quang can thiệp chương Điện quang - Tập 1,,moi
 96,27,Di truyền - Sinh học phân tử,3286/QĐ-BYT,2025,HD QTKT về Di truyền - Sinh học phân tử,01/01/2028,moi
 97,27,Di truyền - Sinh học phân tử,3287/QĐ-BYT,2025,HD QTKT về Di truyền - Sinh học phân tử,01/01/2028,moi
 98,26,Dị ứng - Miễn dịch,2678/QĐ-BYT,22/08/2025,HD QTKT về Dị ứng - Miễn dịch lâm sàng - Tập 1,,moi
@@ -106,7 +106,7 @@ stt,chuong_qd2538,nhom_syt,so_qd,ngay_ban_hanh,ten_tai_lieu,hieu_luc_tu,loat
 105,24,Hóa sinh,7034/QĐ-BYT,21/11/2018,HD QTKT chuyên ngành Hóa sinh,,cu
 106,24,Hóa sinh,373/QĐ-BYT,2026,HD QTKT về Hóa sinh - Tập 1,01/01/2028,moi
 107,24,Hóa sinh,374/QĐ-BYT,2026,HD QTKT về Hóa sinh - Tập 2,01/01/2028,moi
-108,24,Hóa sinh,375/QĐ-BYT,2026,HD QTKT về Hóa sinh - Tập 3,01/01/2028,moi
+108,24,Hóa sinh,375/QĐ-BYT,05/02/2026,HD QTKT về Hóa sinh - Tập 3,01/07/2026,moi
 109,25,Huyết học - Truyền máu,4401/QĐ-BYT,11/09/2012,QTKT chuyên ngành Huyết học - Truyền máu - Miễn dịch - Di truyền,,cu
 110,25,Huyết học - Truyền máu,2017/QĐ-BYT,06/09/2014,HD QTKT Huyết học - Truyền máu - MDDT - SHPT,,cu
 111,25,Huyết học - Truyền máu,3336/QĐ-BYT,20/07/2017,HD QTKT Huyết học - Truyền máu - MD - DT - SHPT,,cu
@@ -119,3 +119,5 @@ stt,chuong_qd2538,nhom_syt,so_qd,ngay_ban_hanh,ten_tai_lieu,hieu_luc_tu,loat
 118,28,Vi sinh,2633/QĐ-BYT,19/08/2025,HD QTKT về Vi sinh - Tập 1,,moi
 119,28,Vi sinh,2643/QĐ-BYT,2025,HD QTKT về Vi sinh - Tập 2,01/01/2028,moi
 120,17,Y học hạt nhân,2646/QĐ-BYT,20/08/2025,HD QTKT về Y học hạt nhân,,moi
+121,17,Ung bướu - Hóa trị,1585/QĐ-BYT,03/06/2026,HD QTKT về Xạ trị - Tập 1,,moi
+122,,Kỹ thuật chung,1920/QĐ-BYT,26/06/2026,HD QTKT về Kỹ thuật chung - Tập 1,,moi

@@ -5,9 +5,12 @@
 
 import io
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 
 OCR_CHARS_PER_PAGE = 20  # ASM-020-05
@@ -40,6 +43,50 @@ def needs_ocr(pages):
 	return chars < OCR_CHARS_PER_PAGE * len(pages)
 
 
+_WORD = re.compile(r"[^\W\d_]+")
+_SPLIT_WORD = re.compile(r"(?<![^\W_])([^\W\d_]{1,4}) ([^\W\d_]{1,4})(?![^\W_])")
+_TONES = frozenset("\u0300\u0301\u0303\u0309\u0323")
+_VOWELS = frozenset("aeiouy")
+_UNITS = frozenset({"m", "g", "l", "h", "u"})
+_VOCAB_MIN = 3
+
+
+def _plain(word):
+	return unicodedata.normalize("NFD", word.lower())
+
+
+def _has_tone(word):
+	return any(c in _TONES for c in _plain(word))
+
+
+def join_split_words(pages):
+	"""Bỏ dấu cách thừa giữa một âm tiết do phông PDF ("ph ẫu thu ật" -> "phẫu thuật"). Không đổi chữ nào.
+
+	Chỉ nối khi phần sau bắt đầu bằng nguyên âm, phần trước không mang dấu thanh, và từ ghép lại xuất hiện
+	nguyên vẹn ở chỗ khác trong chính văn bản đó.
+	"""
+	vocab = Counter(w.lower() for p in pages for w in _WORD.findall(p.text))
+
+	def join(m):
+		a, b = m.groups()
+		# phông PDF chỉ tách trước chữ có dấu, nên phần sau phải có chữ có dấu
+		if b.isascii() or _has_tone(a) or _plain(b)[0] not in _VOWELS:
+			return m.group(0)
+		if vocab[(a + b).lower()] < _VOCAB_MIN:
+			return m.group(0)
+		if a.isupper() != b.isupper() and not (len(a) == 1 and a.islower()) and not a.istitle():
+			return m.group(0)
+		if len(a) == 1 and a.isupper() and b.islower():  # "nhóm B ức"
+			return m.group(0)
+		if a.lower() in _UNITS and re.search(r"\d\s*$", m.string[: m.start()][-6:]):  # "5 m ở"
+			return m.group(0)
+		if any(c in _VOWELS for c in _plain(a)) and not _has_tone(b):  # "cho ăn", "lo âu": hai từ thật
+			return m.group(0)
+		return a + b
+
+	return [Page(p.number, _SPLIT_WORD.sub(join, p.text)) for p in pages]
+
+
 def _pdf_pages(content):
 	from pypdf import PdfReader
 
@@ -54,18 +101,28 @@ def _pdf_pages(content):
 		raise ExtractionError(f"Không đọc được tệp: {str(e)[:120] or type(e).__name__}") from e
 	if not pages:
 		raise ExtractionError("Không đọc được tệp: tệp PDF không có trang nào")
-	return pages
+	return join_split_words(pages)
 
 
 def _docx_pages(content):
 	try:
 		from docx import Document
+		from docx.table import Table
+		from docx.text.paragraph import Paragraph
 
 		doc = Document(io.BytesIO(content))
-		lines = [p.text for p in doc.paragraphs]
-		for table in doc.tables:
-			for row in table.rows:
-				lines.append(" | ".join(c.text for c in row.cells))
+		lines = []
+		# Theo đúng thứ tự trong tệp: bảng ở quy trình nào thì nằm trong quy trình đó
+		for el in doc.element.body.iterchildren():
+			if el.tag.endswith("}p"):
+				lines.append(Paragraph(el, doc).text)
+			elif el.tag.endswith("}tbl"):
+				for row in Table(el, doc).rows:
+					cells = []
+					for c in row.cells:  # ô gộp ngang được python-docx trả lại nhiều lần
+						if not cells or cells[-1]._tc is not c._tc:
+							cells.append(c)
+					lines.append(" | ".join(c.text for c in cells))
 	except Exception as e:
 		raise ExtractionError(f"Không đọc được tệp: {str(e)[:120] or type(e).__name__}") from e
 	return [Page(None, "\n".join(lines))]
