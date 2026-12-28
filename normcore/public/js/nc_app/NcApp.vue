@@ -6,8 +6,10 @@
 			<NcTopBar :persona="persona" :screen="screen" :boot="boot" />
 			<main class="cols">
 				<NcState v-if="!allowed" state="perm" />
+				<component :is="view.component" v-else-if="view" :key="screen + arg" v-bind="{ ...(view.props || {}), readOnly: boot.read_only, arg }" />
 				<NcState v-else state="wip" :desk-url="'/app'" />
 			</main>
+			<div v-if="toastText" class="toast on" role="status">{{ toastText }}</div>
 		</template>
 	</div>
 </template>
@@ -18,8 +20,11 @@ import NcTopBar from "./components/NcTopBar.vue";
 import NcState from "./components/NcState.vue";
 import NcRolePicker from "./views/NcRolePicker.vue";
 import NcBusinessMap from "./views/NcBusinessMap.vue";
+import { VIEWS } from "./views/index.js";
+import { toastText } from "./load.js";
 
 const read = () => (location.hash || "").replace(/^#/, "").split("/")[0];
+const readArg = () => decodeURIComponent((location.hash || "").replace(/^#/, "").split("/").slice(1).join("/"));
 
 export default {
 	name: "NcApp",
@@ -27,11 +32,13 @@ export default {
 	setup() {
 		const boot = window.nc_boot.boot;
 		const screen = ref(read());
+		const arg = ref(readArg());
 		const go = (s) => {
 			location.hash = "#" + s;
 		};
 		const onHash = () => {
 			screen.value = read();
+			arg.value = readArg();
 			if (!screen.value) return go(start());
 			window.scrollTo(0, 0);
 		};
@@ -49,7 +56,7 @@ export default {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
 			location.href = "/login";
 		};
-		return { boot, screen, persona, allowed: computed(() => !!persona.value), logout };
+		return { boot, screen, arg, toastText, view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value), logout };
 	},
 };
 </script>
