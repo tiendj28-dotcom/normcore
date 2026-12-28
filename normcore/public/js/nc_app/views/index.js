@@ -17,6 +17,8 @@ import TimeResult from "./clinical/TimeResult.vue";
 import NcImport from "./admin/NcImport.vue";
 import NcRoles from "./admin/NcRoles.vue";
 import NcSettings from "./admin/NcSettings.vue";
+import PriceCompare from "./finance/PriceCompare.vue";
+import ExportOptions from "./finance/ExportOptions.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
 import KsAudit from "./audit/KsAudit.vue";
@@ -76,5 +78,9 @@ export const VIEWS = {
 	"tc.dv.kt": { component: NcList, props: { doctype: "NC Accounting Import", title: "Số liệu kế toán", sub: "Các lần nhập số liệu kế toán.", columns: [["fiscal_year", "Năm"], ["accounting_regime", "Chế độ"], ["status", "Trạng thái"], ["line_count", "Số dòng", "num"], ["total_amount", "Tổng", "num"], ["error_count", "Dòng lỗi", "num"]] } },
 	"qt.ai": { component: NcList, props: { doctype: "NC Prompt Template", title: "AI và mẫu lệnh", sub: "Mẫu lệnh gửi AI; khóa API không hiện ở đây.", columns: [["template_code", "Mẫu"], ["version", "Phiên bản", "num"], ["is_active", "Đang dùng", "check"]] } },
 	"qt.vt": { component: NcRoles },
+	"tc.gia.ss": { component: PriceCompare },
+	"tc.gia.xh": { component: ExportOptions },
+	"tc.dv.cls": { component: NcList, props: { doctype: "NC Test System Volume", title: "Cận lâm sàng và xuất kho", sub: "Sản lượng cận lâm sàng theo hệ thống xét nghiệm.", columns: [["fiscal_year", "Năm"], ["test_system", "Hệ thống xét nghiệm"], ["technical_service", "Dịch vụ"], ["department", "Khoa"], ["scenario", "Kịch bản"], ["patient_results", "Kết quả người bệnh", "num"], ["iqc_tests", "Nội kiểm", "num"], ["calibration_tests", "Chuẩn máy", "num"]] } },
+	"vb.ax": { component: NcList, props: { doctype: "NC Legal Document", title: "Ánh xạ hướng dẫn", sub: "Văn bản hướng dẫn quy trình; xác nhận ánh xạ từng mục làm ở Desk.", columns: [["doc_number", "Số hiệu"], ["title", "Tên văn bản"], ["is_procedure_guideline", "Hướng dẫn quy trình", "check"], ["validity_status", "Hiệu lực"]] } },
 	"ks.nk": { component: KsAudit },
 };
