@@ -106,7 +106,10 @@ export default {
 			lock: async () => (await act(() => call("normcore.api.costing.lock_run", { run: sel.value }), __("Đã khóa lần tính"))) && refresh(),
 			verify: async () => {
 				const r = await act(() => call("normcore.api.costing.verify_snapshot", { run: sel.value }));
-				if (r) msg.value = typeof r === "string" ? r : JSON.stringify(r);
+				if (r && typeof r === "object")
+					msg.value = r.diff_count
+						? __("Ảnh chụp lệch {0} chỗ so với dữ liệu hiện tại.", [r.diff_count])
+						: __("Ảnh chụp khớp: {0} dịch vụ, {1} dòng, không có khác biệt.", [r.services, r.lines]);
 			},
 			dup: async () => {
 				const r = await act(() => call("normcore.api.costing.duplicate_run", { run: sel.value }), __("Đã nhân bản"));
