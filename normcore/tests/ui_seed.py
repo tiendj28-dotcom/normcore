@@ -231,3 +231,30 @@ def seed_norm_sets(prefix="DV-UI-N", n=2):
 	frappe.db.commit()
 	print(out)
 	return out
+
+
+def seed_below_cost_proposal(run="TG-2026-003", price=280000):
+	"""Phương án Nháp có dòng DV-TEST-A giá đề xuất `price` < giá thành 287.745 (theo TC-PRICE-03).
+	Đã có ngày áp dụng và căn cứ điều chỉnh, sẵn để Gửi duyệt rồi Phê duyệt (phải tick riêng dòng dưới giá thành)."""
+	frappe.flags.in_test = True
+	frappe.set_user(user_of("finance"))
+	try:
+		name = pp_api.create_proposal(
+			run, title="UI - Phương án có dòng dưới giá thành", apply_from="2027-01-01"
+		)["name"]
+		doc = frappe.get_doc("NC Price Proposal", name)
+		row = next(i for i in doc.items if i.technical_service == "DV-TEST-A")
+		row.proposed_price = price
+		row.adjustment_basis = "Giá cạnh tranh theo vùng"
+		doc.flags.proposal_action = "Sửa"
+		doc.save()
+		doc.reload()
+		print(
+			name,
+			doc.workflow_state,
+			[(i.technical_service, i.proposed_price, i.full_cost, i.below_cost) for i in doc.items],
+		)
+	finally:
+		frappe.set_user("Administrator")
+	frappe.db.commit()
+	return name
