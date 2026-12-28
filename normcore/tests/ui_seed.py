@@ -42,9 +42,6 @@ def _users():
 		u.new_password = PASSWORD
 		u.flags.ignore_password_policy = True
 		u.save(ignore_permissions=True)
-	# Cấp trưởng khoa/bác sĩ quản lý khoa thử để màn theo khoa có dữ liệu
-	for key in ("head", "clinician", "consultant"):
-		_scope_user(user_of(key), "KHOA-TEST")
 
 
 def _scope_user(email, department):
@@ -110,6 +107,7 @@ def run():
 	params, dept, locked_sets = cf.make_golden_world()
 	imp = cf.make_golden_allocation(dept)
 	frappe.db.commit()
+	assign_departments()
 
 	# 2. Lần tính: Nháp, Đã tính, Đã khóa
 	run_draft = cf.make_golden_run(params, accounting_import=imp, title="UI - Lần tính Nháp")
@@ -202,3 +200,13 @@ def seed_time_studies():
 		).insert(ignore_permissions=True)
 	frappe.db.commit()
 	print(frappe.db.get_all("NC Time Study", pluck="name"))
+
+
+def assign_departments(department="KHOA-TEST"):
+	"""Gán khoa cho head, clinician, consultant (User Permission). Phải chạy SAU khi khoa đã tồn tại."""
+	from normcore.core import permissions as scope
+
+	frappe.set_user("Administrator")
+	for key in ("head", "clinician", "consultant"):
+		print(key, scope.assign_department(user_of(key), department))
+	frappe.db.commit()
