@@ -6,6 +6,7 @@ import TkCompare from "./clinical/TkCompare.vue";
 import TkReview from "./clinical/TkReview.vue";
 import NcHome from "./finance/NcHome.vue";
 import TcExplain from "./finance/TcExplain.vue";
+import PriceProposal from "./finance/PriceProposal.vue";
 import TcRuns from "./finance/TcRuns.vue";
 import TcNormLock from "./finance/TcNormLock.vue";
 import BsNew from "./clinical/BsNew.vue";
@@ -24,9 +25,9 @@ export const VIEWS = {
 	"dd.phieu": { component: DdSheet },
 	"bs.ds": { component: BsProcedures },
 	"gd.ds": { component: BsProcedures, props: { initial: "Đã ban hành", canWithdraw: true } },
-	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt" } },
+	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt", proposalScreen: "tk.pa" } },
 	"hd.td": { component: TkApprove, props: { titleText: "Thẩm định", approveAction: "Thông qua", waitState: "Chờ hội đồng thẩm định" } },
-	"gd.qd": { component: TkApprove, props: { titleText: "Cần quyết định", approveAction: "Ban hành", waitState: "Chờ ban hành" } },
+	"gd.qd": { component: TkApprove, props: { titleText: "Cần quyết định", approveAction: "Ban hành", waitState: "Chờ ban hành", proposalScreen: "gd.pa" } },
 	"tk.ss": { component: TkCompare },
 	"tk.rs": { component: TkReview },
 	"tc.nay": { component: NcHome, props: { title: "Hôm nay", sub: "Việc chờ và số dịch vụ theo bước của chuỗi." } },
@@ -47,6 +48,9 @@ export const VIEWS = {
 	"tc.tg.gt": { component: TcExplain, props: { screen: "tc.tg.gt" } },
 	"tk.gt": { component: TcExplain, props: { screen: "tk.gt" } },
 	"ks.gt": { component: TcExplain, props: { screen: "ks.gt" } },
+	"tc.gia.pa": { component: PriceProposal, props: { screen: "tc.gia.pa" } },
+	"tk.pa": { component: PriceProposal, props: { screen: "tk.pa" } },
+	"gd.pa": { component: PriceProposal, props: { screen: "gd.pa" } },
 	"tc.tg.kq": { component: TcRuns },
 	"tc.kh": { component: TcNormLock },
 	"dd.kq": { component: TimeResult },

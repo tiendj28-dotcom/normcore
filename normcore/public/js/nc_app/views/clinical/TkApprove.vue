@@ -1,6 +1,7 @@
 <template>
 	<NcScreen :title="title" :sub="__('Việc đang chờ bạn quyết định.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
+			<p v-if="proposalScreen"><a class="b" :href="'#' + proposalScreen">{{ __("Phương án giá chờ quyết định") }}</a></p>
 			<p v-if="note" class="note e" role="alert">{{ note }}</p>
 			<div class="tw">
 				<table class="t">
@@ -49,6 +50,7 @@ export default {
 		titleText: { type: String, default: "Cần quyết định" },
 		approveAction: { type: String, default: "Đồng ý" },
 		waitState: { type: String, default: "" },
+		proposalScreen: { type: String, default: "" },
 	},
 	setup(props) {
 		const { state, data, error, reload } = useLoad(() => call("normcore.api.procedure_hub.get_tasks"));
