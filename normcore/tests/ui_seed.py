@@ -30,6 +30,12 @@ ROLES = {
 MARK = "ui-seed-done"
 
 
+def _guard():
+	"""Chỉ cho ghi dữ liệu thử trên site `.test` (tệp này đi theo app lên staging và production)."""
+	if not frappe.local.site.endswith(".test"):
+		raise RuntimeError("ui_seed chỉ chạy trên site có tên kết thúc .test")
+
+
 def user_of(key):
 	return f"ui.{key}@normcore.test"
 
@@ -93,7 +99,7 @@ def _norm_sets(dept):
 
 
 def run():
-	assert frappe.local.site.endswith(".test"), "Chỉ chạy trên site .test"
+	_guard()
 	if frappe.db.exists("NC Price Category", "PC-GOLD") and frappe.db.exists("User", user_of("finance")):
 		if frappe.db.get_global(MARK):
 			print("Đã có dữ liệu thử; bỏ qua.")
@@ -164,6 +170,7 @@ def run():
 
 def submit_proposal(name):
 	"""Bổ sung cho site đã seed: đặt ngày áp dụng rồi gửi duyệt một phương án Nháp."""
+	_guard()
 	frappe.flags.in_test = True
 	frappe.db.set_value("NC Price Proposal", name, "apply_from", "2027-01-01")
 	frappe.set_user(user_of("finance"))
@@ -176,6 +183,7 @@ def submit_proposal(name):
 
 def seed_time_studies():
 	"""Bổ sung phiếu bấm giờ (NC Time Study) cho DV-UI-5 ở KHOA-TEST: 3 ca, mỗi ca một dòng theo bước của quy trình."""
+	_guard()
 	frappe.flags.in_test = True
 	proc = frappe.db.get_value(
 		"NC Clinical Procedure",
@@ -205,6 +213,7 @@ def seed_time_studies():
 
 def assign_departments(department="KHOA-TEST"):
 	"""Gán khoa cho head, clinician, consultant (User Permission). Phải chạy SAU khi khoa đã tồn tại."""
+	_guard()
 	from normcore.core import permissions as scope
 
 	frappe.set_user("Administrator")
@@ -216,6 +225,7 @@ def assign_departments(department="KHOA-TEST"):
 def seed_norm_sets(prefix="DV-UI-N", n=2):
 	"""Thêm n dịch vụ có quy trình Đã ban hành và bộ định mức Nháp mới (dùng lại khi bộ cũ đã bị khóa).
 	Mỗi lần gọi tạo thêm bộ mới với mã dịch vụ kế tiếp; trả danh sách tên bộ định mức."""
+	_guard()
 	from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
 	from normcore.tests.utils import publish_procedure
 
@@ -237,6 +247,7 @@ def seed_norm_sets(prefix="DV-UI-N", n=2):
 def seed_below_cost_proposal(run="TG-2026-003", price=280000, apply_from="2027-01-01"):
 	"""Phương án Nháp có dòng DV-TEST-A giá đề xuất `price` < giá thành 287.745 (theo TC-PRICE-03).
 	Đã có ngày áp dụng `apply_from` (mỗi ngày chỉ phê duyệt được một phương án cho cùng dịch vụ, nên đổi ngày khi cần phương án mới) và căn cứ điều chỉnh, sẵn để Gửi duyệt rồi Phê duyệt (phải tick riêng dòng dưới giá thành)."""
+	_guard()
 	frappe.flags.in_test = True
 	frappe.set_user(user_of("finance"))
 	try:
@@ -263,6 +274,7 @@ def seed_below_cost_proposal(run="TG-2026-003", price=280000, apply_from="2027-0
 
 def set_council_secretary():
 	"""Đặt ui.council làm thư ký hội đồng (NC Settings.council_secretary): chỉ thư ký được Thông qua/Từ chối ở cấp hội đồng."""
+	_guard()
 	frappe.set_user("Administrator")
 	frappe.db.set_single_value("NC Settings", "council_secretary", user_of("council"))
 	frappe.db.commit()
@@ -272,6 +284,7 @@ def set_council_secretary():
 def seed_qc_plan():
 	"""Dữ liệu cận lâm sàng cho xn.cl: dịch vụ GLU (khoa HS-CLS), hai hệ thống xét nghiệm.
 	GLU-A (EQ_A) CÓ kế hoạch chất lượng (nội kiểm và chuẩn máy); GLU-B (EQ_B) CHƯA CÓ, để thấy cảnh báo thiếu nội kiểm."""
+	_guard()
 	from normcore.tests.utils import make_cls_data, make_qc_items, make_qc_plan, make_test_system
 
 	frappe.flags.in_test = True
