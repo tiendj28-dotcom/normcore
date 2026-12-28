@@ -2,6 +2,7 @@
 import BsServices from "./clinical/BsServices.vue";
 import BsProcedures from "./clinical/BsProcedures.vue";
 import TkApprove from "./clinical/TkApprove.vue";
+import TkCompare from "./clinical/TkCompare.vue";
 import TkReview from "./clinical/TkReview.vue";
 import NcHome from "./finance/NcHome.vue";
 import NcReport from "../components/NcReport.vue";
@@ -11,7 +12,10 @@ export const VIEWS = {
 	"bs.viec": { component: BsServices },
 	"bs.ds": { component: BsProcedures },
 	"gd.ds": { component: BsProcedures, props: { initial: "Đã ban hành" } },
-	"tk.duyet": { component: TkApprove },
+	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt" } },
+	"hd.td": { component: TkApprove, props: { titleText: "Thẩm định", approveAction: "Thông qua", waitState: "Chờ hội đồng thẩm định" } },
+	"gd.qd": { component: TkApprove, props: { titleText: "Cần quyết định", approveAction: "Ban hành", waitState: "Chờ ban hành" } },
+	"tk.ss": { component: TkCompare },
 	"tk.rs": { component: TkReview },
 	"tc.nay": { component: NcHome, props: { title: "Hôm nay", sub: "Việc chờ và số dịch vụ theo bước của chuỗi." } },
 	"gd.tq": { component: NcHome, props: { title: "Toàn viện", sub: "Số dịch vụ theo bước của chuỗi trong toàn viện." } },
