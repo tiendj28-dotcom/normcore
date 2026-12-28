@@ -19,6 +19,7 @@ import NcRoles from "./admin/NcRoles.vue";
 import NcSettings from "./admin/NcSettings.vue";
 import PriceCompare from "./finance/PriceCompare.vue";
 import ExportOptions from "./finance/ExportOptions.vue";
+import TcSensitivity from "./finance/TcSensitivity.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
 import KsAudit from "./audit/KsAudit.vue";
@@ -82,5 +83,6 @@ export const VIEWS = {
 	"tc.gia.xh": { component: ExportOptions },
 	"tc.dv.cls": { component: NcList, props: { doctype: "NC Test System Volume", title: "Cận lâm sàng và xuất kho", sub: "Sản lượng cận lâm sàng theo hệ thống xét nghiệm.", columns: [["fiscal_year", "Năm"], ["test_system", "Hệ thống xét nghiệm"], ["technical_service", "Dịch vụ"], ["department", "Khoa"], ["scenario", "Kịch bản"], ["patient_results", "Kết quả người bệnh", "num"], ["iqc_tests", "Nội kiểm", "num"], ["calibration_tests", "Chuẩn máy", "num"]] } },
 	"vb.ax": { component: NcList, props: { doctype: "NC Legal Document", title: "Ánh xạ hướng dẫn", sub: "Văn bản hướng dẫn quy trình; xác nhận ánh xạ từng mục làm ở Desk.", columns: [["doc_number", "Số hiệu"], ["title", "Tên văn bản"], ["is_procedure_guideline", "Hướng dẫn quy trình", "check"], ["validity_status", "Hiệu lực"]] } },
+	"tc.tg.dn": { component: TcSensitivity },
 	"ks.nk": { component: KsAudit },
 };
