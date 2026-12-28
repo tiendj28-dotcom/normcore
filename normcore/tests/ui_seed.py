@@ -1,0 +1,164 @@
+"""Dữ liệu thử để kiểm giao diện /nc (NORM-114) trên site THỬ RIÊNG, không dùng cho test tự động.
+
+Dùng: bench --site normcore-ui.test execute normcore.tests.ui_seed.run
+Dựng bằng các fixture golden có sẵn (không chép số); chạy lại an toàn (bỏ qua nếu đã có dấu).
+Chỉ chạy trên site có tên kết thúc ".test" để không lẫn vào staging/production.
+"""
+
+import frappe
+
+from normcore.api import costing as costing_api
+from normcore.api import price_proposal as pp_api
+from normcore.benchmark import proposal as logic
+from normcore.tests import costing_fixtures as cf
+from normcore.tests.utils import ensure, make_base, make_procedure, make_user, to_state
+
+PASSWORD = "NcUi#2026-thu"  # tài khoản thử trên site thử; không phải bí mật
+ROLES = {
+	"clinician": "NC Clinician",
+	"head": "NC Department Head",
+	"consultant": "NC Consultant",
+	"council": "NC Council Member",
+	"director": "NC Director",
+	"finance": "NC Finance",
+	"resource": "NC Resource Manager",
+	"doccontrol": "NC Document Controller",
+	"admin": "NC Admin",
+	"auditor": "NC Auditor",
+	"norole": None,
+}
+MARK = "ui-seed-done"
+
+
+def user_of(key):
+	return f"ui.{key}@normcore.test"
+
+
+def _users():
+	for key, role in ROLES.items():
+		email = user_of(key)
+		make_user(email, *([role] if role else []))
+		u = frappe.get_doc("User", email)
+		u.new_password = PASSWORD
+		u.flags.ignore_password_policy = True
+		u.save(ignore_permissions=True)
+	# Cấp trưởng khoa/bác sĩ quản lý khoa thử để màn theo khoa có dữ liệu
+	for key in ("head", "clinician", "consultant"):
+		_scope_user(user_of(key), "KHOA-TEST")
+
+
+def _scope_user(email, department):
+	"""Gắn người dùng vào khoa nếu DocType/trường quản lý phạm vi tồn tại (thử, bỏ qua nếu khác)."""
+	try:
+		from normcore.core import permissions as scope
+
+		fn = getattr(scope, "assign_department", None)
+		if fn:
+			fn(email, department)
+	except Exception:
+		frappe.log_error(title="ui_seed scope")
+
+
+def _procedures(dept):
+	"""Quy trình ở mọi trạng thái duyệt (đặt bằng to_state; chỉ để dựng dữ liệu)."""
+	out = {}
+	for i, state in enumerate(
+		("Nháp", "Chờ trưởng khoa duyệt", "Chờ hội đồng thẩm định", "Chờ ban hành", "Đã ban hành", "Đã thu hồi")
+	):
+		svc = f"DV-UI-{i + 1}"
+		make_base(svc, dept)
+		p = make_procedure(svc, dept, minutes=10 + i)
+		if state != "Nháp":
+			kw = {"decision_no": f"QĐ-UI-{i}", "effective_date": "2026-01-01"} if state == "Đã ban hành" else {}
+			to_state(p, state, **kw)
+		out[state] = p.name
+	return out
+
+
+def _norm_sets(dept):
+	from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
+
+	out = {}
+	for svc, state in (("DV-UI-5", "Nháp"),):
+		out[state] = make_norm_set(frappe.db.get_value("NC Clinical Procedure", {"technical_service": svc}))
+	return out
+
+
+def run():
+	assert frappe.local.site.endswith(".test"), "Chỉ chạy trên site .test"
+	if frappe.db.exists("NC Price Category", "PC-GOLD") and frappe.db.exists("User", user_of("finance")):
+		if frappe.db.get_global(MARK):
+			print("Đã có dữ liệu thử; bỏ qua.")
+			return
+	# Máy này không chạy Redis queue của bench dev; in_test cho enqueue/notify chạy đồng bộ, không ra ngoài
+	frappe.flags.in_test = True
+	frappe.set_user("Administrator")
+	_users()
+
+	# 1. Dữ liệu vàng: 2 dịch vụ, bộ định mức "Đã khóa", loại giá, bộ tham số, phân bổ
+	params, dept, locked_sets = cf.make_golden_world()
+	imp = cf.make_golden_allocation(dept)
+	frappe.db.commit()
+
+	# 2. Lần tính: Nháp, Đã tính, Đã khóa
+	run_draft = cf.make_golden_run(params, accounting_import=imp, title="UI - Lần tính Nháp")
+	run_calc = cf.make_golden_run(params, accounting_import=imp, title="UI - Lần tính Đã tính")
+	run_lock = cf.make_golden_run(params, accounting_import=imp, title="UI - Lần tính Đã khóa")
+	fin = user_of("finance")
+	frappe.set_user(fin)
+	costing_api.start_costing(run_calc.name)
+	costing_api.start_costing(run_lock.name)
+	frappe.set_user("Administrator")
+	name = frappe.db.get_value(
+		"NC Reconciliation Line", {"costing_run": run_lock.name, "cost_category": "DRUG_SUPPLY"}
+	)
+	if name:
+		frappe.db.set_value("NC Reconciliation Line", name, "explanation", "Nhập thuốc chưa xuất kho")
+	frappe.set_user(fin)
+	costing_api.lock_run(run_lock.name)
+	frappe.set_user("Administrator")
+	frappe.db.commit()
+
+	# 3. Phương án giá: Nháp và "Chờ khoa xác nhận"
+	frappe.set_user(fin)
+	p1 = pp_api.create_proposal(run_lock.name, title="UI - Phương án Nháp")["name"]
+	p2 = pp_api.create_proposal(run_lock.name, title="UI - Phương án Chờ khoa xác nhận")["name"]
+	frappe.set_user("Administrator")
+	try:
+		frappe.db.set_value("NC Price Proposal", p2, "apply_from", "2027-01-01")
+		frappe.set_user(fin)
+		pp_api.apply_action(p2, logic.ACT_SUBMIT)
+	except Exception as e:
+		print("Không gửi duyệt được phương án 2:", str(e)[:200])
+	finally:
+		frappe.set_user("Administrator")
+	frappe.db.commit()
+
+	# 4. Quy trình mọi trạng thái; bộ định mức Nháp và "Đã xác nhận chuyên môn"
+	procs = _procedures(dept)
+	frappe.db.commit()
+	try:
+		ns = _norm_sets(dept)
+		print("Bộ định mức Nháp:", ns)
+	except Exception as e:
+		print("Không dựng được bộ định mức Nháp:", str(e)[:200])
+	frappe.db.commit()
+	frappe.db.set_global(MARK, "1")
+	frappe.db.commit()
+	print("OK")
+	print("Khoa:", dept, "| Quy trình:", procs)
+	print("Lần tính:", run_draft.name, run_calc.name, run_lock.name)
+	print("Phương án:", p1, p2)
+	print("Bộ định mức Đã khóa:", [s.name for s in locked_sets])
+
+
+def submit_proposal(name):
+	"""Bổ sung cho site đã seed: đặt ngày áp dụng rồi gửi duyệt một phương án Nháp."""
+	frappe.flags.in_test = True
+	frappe.db.set_value("NC Price Proposal", name, "apply_from", "2027-01-01")
+	frappe.set_user(user_of("finance"))
+	try:
+		print(pp_api.apply_action(name, logic.ACT_SUBMIT))
+	finally:
+		frappe.set_user("Administrator")
+	frappe.db.commit()
