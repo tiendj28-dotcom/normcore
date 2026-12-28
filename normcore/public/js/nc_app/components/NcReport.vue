@@ -1,5 +1,5 @@
 <template>
-	<NcScreen :title="title" :sub="sub" :state="state" :error="error" read-only @retry="reload">
+	<NcScreen :title="title" :sub="sub" :state="state" :error="error" :read-only="!writable" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<form v-if="fields.length" class="seg" @submit.prevent="applied++">
 				<label v-for="f in fields" :key="f[0]">{{ __(f[1]) }} <input v-model="values[f[0]]" :type="f[2] || 'text'" /></label>
@@ -17,6 +17,7 @@
 					</tbody>
 				</table>
 			</div>
+			<slot name="extra" />
 			<p class="mut sm"><a :href="deskUrl" target="_blank" rel="noopener">{{ __("Mở báo cáo trên Desk") }}</a></p>
 		</section>
 	</NcScreen>
@@ -41,6 +42,7 @@ export default {
 		sub: { type: String, default: "" },
 		emptyText: { type: String, default: "" },
 		fields: { type: Array, default: () => [] }, // [[khóa bộ lọc, nhãn, kiểu input]]
+		writable: { type: Boolean, default: false }, // màn hình có khối ghi riêng (slot extra): không gắn nhãn Chỉ đọc
 	},
 	setup(props) {
 		const values = reactive({});

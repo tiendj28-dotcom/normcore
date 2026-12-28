@@ -8,6 +8,7 @@ import NcHome from "./finance/NcHome.vue";
 import TcExplain from "./finance/TcExplain.vue";
 import TcRuns from "./finance/TcRuns.vue";
 import TcNormLock from "./finance/TcNormLock.vue";
+import TimeResult from "./clinical/TimeResult.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
 import KsAudit from "./audit/KsAudit.vue";
@@ -41,9 +42,9 @@ export const VIEWS = {
 	"ks.gt": { component: TcExplain, props: { screen: "ks.gt" } },
 	"tc.tg.kq": { component: TcRuns },
 	"tc.kh": { component: TcNormLock },
-	"dd.kq": { component: NcReport, props: { report: "NC Time Study Result", title: "Kết quả bấm giờ", sub: "Nhập dịch vụ và khoa để xem kết quả.", fields: [["technical_service", "Dịch vụ"], ["department", "Khoa"]] } },
-	"bs.kq": { component: NcReport, props: { report: "NC Time Study Result", title: "Kết quả bấm giờ", sub: "Nhập dịch vụ và khoa để xem kết quả.", fields: [["technical_service", "Dịch vụ"], ["department", "Khoa"]] } },
-	"tk.kq": { component: NcReport, props: { report: "NC Time Study Result", title: "Kết quả bấm giờ", sub: "Nhập dịch vụ và khoa để xem kết quả.", fields: [["technical_service", "Dịch vụ"], ["department", "Khoa"]] } },
-	"tv.bg": { component: NcReport, props: { report: "NC Time Study Result", title: "Kết quả bấm giờ", sub: "Nhập dịch vụ và khoa để xem kết quả.", fields: [["technical_service", "Dịch vụ"], ["department", "Khoa"]] } },
+	"dd.kq": { component: TimeResult },
+	"bs.kq": { component: TimeResult },
+	"tk.kq": { component: TimeResult },
+	"tv.bg": { component: TimeResult },
 	"ks.nk": { component: KsAudit },
 };
