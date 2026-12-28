@@ -173,3 +173,32 @@ def submit_proposal(name):
 	finally:
 		frappe.set_user("Administrator")
 	frappe.db.commit()
+
+
+def seed_time_studies():
+	"""Bổ sung phiếu bấm giờ (NC Time Study) cho DV-UI-5 ở KHOA-TEST: 3 ca, mỗi ca một dòng theo bước của quy trình."""
+	frappe.flags.in_test = True
+	proc = frappe.db.get_value(
+		"NC Clinical Procedure",
+		{"technical_service": "DV-UI-5", "workflow_state": "Đã ban hành"},
+	)
+	if not proc:
+		print("Chưa có quy trình Đã ban hành cho DV-UI-5; chạy run() trước.")
+		return
+	if frappe.db.exists("NC Time Study", {"technical_service": "DV-UI-5"}):
+		print("Đã có phiếu bấm giờ; bỏ qua.")
+		return
+	step = frappe.get_doc("NC Clinical Procedure", proc).steps[0].step_id
+	for day, minutes in (("2026-11-03", 9), ("2026-11-04", 11), ("2026-11-05", 10)):
+		frappe.get_doc(
+			{
+				"doctype": "NC Time Study",
+				"technical_service": "DV-UI-5",
+				"department": "KHOA-TEST",
+				"observed_on": day,
+				"observer": user_of("consultant"),
+				"lines": [{"step_id": step, "job_title": "DD", "headcount": 1, "labor_minutes": minutes}],
+			}
+		).insert(ignore_permissions=True)
+	frappe.db.commit()
+	print(frappe.db.get_all("NC Time Study", pluck="name"))
