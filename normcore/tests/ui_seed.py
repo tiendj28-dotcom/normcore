@@ -63,13 +63,24 @@ def _procedures(dept):
 	"""Quy trình ở mọi trạng thái duyệt (đặt bằng to_state; chỉ để dựng dữ liệu)."""
 	out = {}
 	for i, state in enumerate(
-		("Nháp", "Chờ trưởng khoa duyệt", "Chờ hội đồng thẩm định", "Chờ ban hành", "Đã ban hành", "Đã thu hồi")
+		(
+			"Nháp",
+			"Chờ trưởng khoa duyệt",
+			"Chờ hội đồng thẩm định",
+			"Chờ ban hành",
+			"Đã ban hành",
+			"Đã thu hồi",
+		)
 	):
 		svc = f"DV-UI-{i + 1}"
 		make_base(svc, dept)
 		p = make_procedure(svc, dept, minutes=10 + i)
 		if state != "Nháp":
-			kw = {"decision_no": f"QĐ-UI-{i}", "effective_date": "2026-01-01"} if state == "Đã ban hành" else {}
+			kw = (
+				{"decision_no": f"QĐ-UI-{i}", "effective_date": "2026-01-01"}
+				if state == "Đã ban hành"
+				else {}
+			)
 			to_state(p, state, **kw)
 		out[state] = p.name
 	return out
