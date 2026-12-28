@@ -5,6 +5,7 @@ import TkApprove from "./clinical/TkApprove.vue";
 import TkCompare from "./clinical/TkCompare.vue";
 import TkReview from "./clinical/TkReview.vue";
 import NcHome from "./finance/NcHome.vue";
+import TcRuns from "./finance/TcRuns.vue";
 import TcNormLock from "./finance/TcNormLock.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
@@ -34,6 +35,7 @@ export const VIEWS = {
 	"qt.mau": { component: NcList, props: { doctype: "NC Norm Template", title: "Mẫu định mức", sub: "Mẫu định mức cận lâm sàng.", columns: [["template_code", "Mã mẫu"], ["cls_group", "Nhóm"], ["is_active", "Đang dùng", "check"]] } },
 	"tc.dv.ts": { component: NcList, props: { doctype: "NC Costing Parameter Set", title: "Bộ tham số", sub: "Bộ tham số tính giá; sửa ở Desk (bộ đã dùng cho lần tính khóa không sửa được).", columns: [["title", "Tên bộ"], ["effective_from", "Hiệu lực từ", "date"]] } },
 	"tc.dv.sl": { component: NcList, props: { doctype: "NC Service Volume", title: "Sản lượng và phân bổ", sub: "Sản lượng theo dịch vụ, khoa, kịch bản.", columns: [["fiscal_year", "Năm"], ["technical_service", "Dịch vụ"], ["department", "Khoa"], ["scenario", "Kịch bản"], ["volume", "Sản lượng", "num"]] } },
+	"tc.tg.kq": { component: TcRuns },
 	"tc.kh": { component: TcNormLock },
 	"ks.nk": { component: KsAudit },
 };
