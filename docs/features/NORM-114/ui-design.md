@@ -107,7 +107,7 @@ Phông Be Vietnam Pro 14px/1.45, số `tabular-nums`; h1 26px, h2 18px. Bo góc 
 | `tc.ds.vc` | Đối soát vật chất và sản lượng | 038 | `costing.get_physical_reconciliation`, report `NC Physical Reconciliation` | — |
 | `tc.gia.tc`, `tv.gtc` | Giá tham chiếu | 025 | `benchmark.get_comparable_prices`, `get_adjusted_price`, `benchmark_ai.get_price_list_extraction_status` | Xác nhận/Loại/Mở lại → `confirm_prices/reject_prices/reopen_prices`; Trích bảng giá PDF → `start_price_list_extraction`; Tải phiếu khảo sát → `download_price_survey` |
 | `tc.gia.ss` | Bàn so sánh giá | 026 | `price_compare.get_comparison`, `get_service_detail`, `scenario.get_open_scenario` | Gợi ý → `generate_suggestions`; Chọn/Bỏ → `decide_suggestion`; kịch bản → `scenario.create_scenario/accept_suggestion/request_procedure_change` |
-| `tc.gia.pa` | Phương án giá | 027 | `price_proposal.get_proposal` | Tạo → `create_proposal`; **Gửi khoa xác nhận** → `apply_action`; Ghi kết quả cơ quan thẩm quyền → `record_authority_result`; Xuất so sánh → `export_price_comparison` |
+| `tc.gia.pa` | Phương án giá | 027 | `price_proposal.get_proposal` | Tạo → `create_proposal`; Ngày áp dụng → client `set_value` NC Price Proposal `apply_from` (chỉ khi Nháp; controller kiểm); **Gửi khoa xác nhận** → `apply_action`; Ghi kết quả cơ quan thẩm quyền → `record_authority_result`; Xuất so sánh → `export_price_comparison` |
 | `tc.gia.xh` | Xuất hồ sơ | 028 | `export.get_export_options` | Tải từng biểu → `export_file`; Tải bộ → `export_bundle` |
 
 ### 4.6 Nguồn lực, văn bản, quản trị, kiểm soát (task T11, T12)
