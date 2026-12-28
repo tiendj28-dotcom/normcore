@@ -33,9 +33,23 @@ def git(*args):
 	return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
 
+def merge_base():
+	"""Gốc nhánh so với origin/develop. Job CI trên site clone nông và không có origin/develop: tự lấy về."""
+	try:
+		return git("merge-base", "HEAD", "origin/develop").strip()
+	except subprocess.CalledProcessError:
+		pass
+	subprocess.run(
+		["git", "fetch", "--no-tags", "origin", "develop:refs/remotes/origin/develop"], cwd=ROOT, check=True
+	)
+	if os.path.exists(os.path.join(ROOT, ".git", "shallow")):
+		subprocess.run(["git", "fetch", "--no-tags", "--unshallow", "origin"], cwd=ROOT, check=False)
+	return git("merge-base", "HEAD", "origin/develop").strip()
+
+
 class TestNoOverride(unittest.TestCase):
 	def test_chi_them_tep_trong_pham_vi(self):
-		base = git("merge-base", "HEAD", "origin/develop").strip()
+		base = merge_base()
 		changed = [f for f in git("diff", "--name-only", base).splitlines() if f]
 		bad = [f for f in changed if not any(fnmatch.fnmatch(f, pat) for pat in ALLOWED)]
 		self.assertEqual(bad, [], "tệp ngoài phạm vi NORM-114 (không ghi đè Desk)")
