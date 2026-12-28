@@ -11,6 +11,8 @@
 
 Giao diện làm việc trung tính của Desk. **[1.2]** Tối giản thay cho mật độ cao: mỗi màn hình một việc chính và một nút chính, nhiều khoảng trống, tối đa một màu nhấn (màu nút chính của Desk); màu khác chỉ dùng cho trạng thái và luôn kèm chữ. Normcore không thêm màu hay bo góc riêng; phông chữ là Be Vietnam Pro (mục 2). Mục tiêu là người dùng Frappe không thấy khác biệt giữa form chuẩn và các trang tùy biến (ba trang ở bản 1.0; **[1.1]** thêm trang nhẹ phân tích độ nhạy).
 
+**[NORM-114]** Quy tắc màu, bo góc riêng của bề mặt `/nc` ở `docs/features/NORM-114/ui-design.md` mục 2; các mục khác của tệp này (tiếp cận, câu chữ, định dạng số) vẫn áp cho `/nc`.
+
 ## 2. Giá trị thiết kế
 
 Chỉ dùng biến CSS của Desk trong mã giao diện tùy biến; không viết mã màu cứng. **[QTKT-UI]** Riêng trình soạn quy trình dùng biến `--nc-*` khai một chỗ ở `normcore/public/css/normcore.css`, có giá trị cho giao diện sáng và tối; thành phần Vue vẫn không viết mã màu.

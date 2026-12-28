@@ -1,0 +1,67 @@
+<template>
+	<NcScreen :title="__('Quy trình')" :sub="__('Danh sách quy trình theo trạng thái.')" :state="state" :error="error" @retry="reload">
+		<section class="card" style="flex:1 1 560px">
+			<div class="seg" role="group" :aria-label="__('Trạng thái')">
+				<button v-for="s in STATES" :key="s[0]" type="button" :class="{ on: filter === s[0] }" :aria-pressed="filter === s[0]" @click="filter = s[0]">{{ __(s[1]) }}</button>
+			</div>
+			<div class="tw">
+				<table class="t">
+					<thead><tr><th>{{ __("Quy trình") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Phiên bản") }}</th><th>{{ __("Trạng thái") }}</th><th></th></tr></thead>
+					<tbody>
+						<tr v-for="r in rows" :key="r.name">
+							<td>{{ r.name }}</td><td>{{ r.department }}</td><td class="num">{{ r.version_no }}</td>
+							<td><span class="tag" :class="r.needs_review ? 'w' : ''">{{ r.workflow_state }}{{ r.needs_review ? " · " + __("Cần rà soát") : "" }}</span></td>
+							<td class="nw"><a class="b" :href="'#bs.soan/' + r.name">{{ __("Mở") }}</a>
+								<button v-if="canWithdraw && !readOnly && r.workflow_state === 'Đã ban hành'" type="button" class="b" @click="ask(r)">{{ __("Thu hồi") }}</button></td>
+						</tr>
+						<tr v-if="!rows.length"><td colspan="5" class="mut">{{ __("Không có quy trình ở trạng thái này.") }}</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+		<NcDialog v-if="withdrawing" :title="__('Thu hồi quy trình')" :ok-label="__('Thu hồi')" :valid="!!reason.trim()" :busy="busy" :error="err" @close="withdrawing = null" @ok="withdraw">
+			<label>{{ __("Lý do (bắt buộc)") }}<textarea v-model="reason" rows="3"></textarea></label>
+		</NcDialog>
+	</NcScreen>
+</template>
+
+<script>
+import { computed, ref } from "vue";
+import NcScreen from "../../components/NcScreen.vue";
+import NcDialog from "../../components/NcDialog.vue";
+import { call } from "../../api.js";
+import { useLoad, toast } from "../../load.js";
+import { __ } from "../../i18n.js";
+
+// bs.ds / gd.ds (SCR-DSK-007): procedure.list_procedures.
+const STATES = [["", "Tất cả"], ["Nháp", "Nháp"], ["Chờ trưởng khoa duyệt", "Chờ trưởng khoa"], ["Đã ban hành", "Đã ban hành"]];
+export default {
+	name: "BsProcedures",
+	components: { NcScreen, NcDialog },
+	props: { initial: { type: String, default: "" }, canWithdraw: Boolean, readOnly: Boolean },
+	setup(props) {
+		const filter = ref(props.initial);
+		const { state, data, error, reload } = useLoad(() => call("normcore.api.procedure.list_procedures", { state: filter.value || null }), [filter]);
+		const withdrawing = ref(null);
+		const reason = ref("");
+		const err = ref("");
+		const busy = ref(false);
+		async function withdraw() {
+			busy.value = true;
+			err.value = "";
+			try {
+				await call("normcore.api.procedure_workflow.apply_action", { procedure: withdrawing.value.name, action: "Thu hồi", reason: reason.value });
+				toast(__("Đã thu hồi {0}", [withdrawing.value.name]));
+				withdrawing.value = null;
+				reason.value = "";
+				await reload();
+			} catch (e) {
+				err.value = e.message;
+			} finally {
+				busy.value = false;
+			}
+		}
+		return { withdrawing, reason, err, busy, withdraw, ask: (r) => ((withdrawing.value = r), (reason.value = "")), STATES, filter, rows: computed(() => data.value || []), state, error, reload, __ };
+	},
+};
+</script>

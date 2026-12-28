@@ -223,6 +223,8 @@ flowchart LR
 
 Kiểu: **L** danh sách chuẩn, **F** form chuẩn, **P** trang tùy biến, **R** báo cáo, **W** workspace.
 
+**[NORM-114]** Mỗi SCR-DSK có thêm một màn hình tương ứng trên `/nc`, bảng đối chiếu ở `docs/features/NORM-114/ui-design.md` mục 4.
+
 | ID | Màn hình | Kiểu | Mục đích | Trạng thái và điểm chính |
 | :-- | :-- | :-- | :-- | :-- |
 | SCR-DSK-001 | Trang chủ Normcore | W | Việc chờ xử lý; số dịch vụ theo tình trạng chuỗi; lối tắt theo vai trò | Trống (chưa có việc); lọc theo khoa |

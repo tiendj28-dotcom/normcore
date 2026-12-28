@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>NormCore</title>
+	{{ include_style('nc_app.bundle.css') }}
+</head>
+<body class="nc">
+	<div id="nc-app" aria-live="polite"></div>
+	<script>window.nc_boot = {{ nc_boot }};</script>
+	{{ include_script('nc_app.bundle.js') }}
+</body>
+</html>
