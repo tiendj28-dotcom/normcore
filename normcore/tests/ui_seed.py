@@ -267,3 +267,27 @@ def set_council_secretary():
 	frappe.db.set_single_value("NC Settings", "council_secretary", user_of("council"))
 	frappe.db.commit()
 	print("council_secretary =", frappe.db.get_single_value("NC Settings", "council_secretary"))
+
+
+def seed_qc_plan():
+	"""Dữ liệu cận lâm sàng cho xn.cl: dịch vụ GLU (khoa HS-CLS), hai hệ thống xét nghiệm.
+	GLU-A (EQ_A) CÓ kế hoạch chất lượng (nội kiểm và chuẩn máy); GLU-B (EQ_B) CHƯA CÓ, để thấy cảnh báo thiếu nội kiểm."""
+	from normcore.tests.utils import make_cls_data, make_qc_items, make_qc_plan, make_test_system
+
+	frappe.flags.in_test = True
+	frappe.set_user("Administrator")
+	service, dept, _ = make_cls_data()
+	make_qc_items()
+	if not frappe.db.exists("NC Test System", "GLU-A"):
+		make_test_system("GLU-A", service, dept, "EQ_A", 60)
+	if not frappe.db.exists("NC Test System", "GLU-B"):
+		make_test_system("GLU-B", service, dept, "EQ_B", 40)
+	if not frappe.db.exists("NC QC Plan", {"test_system": "GLU-A"}):
+		make_qc_plan("GLU-A")
+	frappe.db.commit()
+	print(
+		service,
+		dept,
+		frappe.get_all("NC Test System", pluck="name"),
+		frappe.get_all("NC QC Plan", pluck="name"),
+	)
