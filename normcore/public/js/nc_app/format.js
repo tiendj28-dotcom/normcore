@@ -1,6 +1,6 @@
 // Định dạng hiển thị (NFR-LOC-001). Chỉ định dạng, không tính toán giá.
 const vi = (n, d) =>
-	Number(n).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+	new Intl.NumberFormat("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }).format(Number(n));
 
 export const n0 = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(Math.round(n), 0));
 export const n2 = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(n, 2));
