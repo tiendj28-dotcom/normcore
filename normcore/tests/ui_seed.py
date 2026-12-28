@@ -210,3 +210,24 @@ def assign_departments(department="KHOA-TEST"):
 	for key in ("head", "clinician", "consultant"):
 		print(key, scope.assign_department(user_of(key), department))
 	frappe.db.commit()
+
+
+def seed_norm_sets(prefix="DV-UI-N", n=2):
+	"""Thêm n dịch vụ có quy trình Đã ban hành và bộ định mức Nháp mới (dùng lại khi bộ cũ đã bị khóa).
+	Mỗi lần gọi tạo thêm bộ mới với mã dịch vụ kế tiếp; trả danh sách tên bộ định mức."""
+	from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
+	from normcore.tests.utils import publish_procedure
+
+	frappe.flags.in_test = True
+	frappe.set_user("Administrator")
+	start = frappe.db.count("NC Technical Service", {"service_code": ["like", f"{prefix}%"]})
+	out = []
+	for i in range(start + 1, start + n + 1):
+		svc = f"{prefix}{i}"
+		make_base(svc, "KHOA-TEST")
+		proc = make_procedure(svc, "KHOA-TEST", minutes=10)
+		publish_procedure(proc, f"QĐ-N{i}", "2026-01-01")
+		out.append(make_norm_set(proc.name))
+	frappe.db.commit()
+	print(out)
+	return out
