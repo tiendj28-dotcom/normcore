@@ -14,6 +14,9 @@ import BsDraft from "./clinical/BsDraft.vue";
 import DdSheet from "./clinical/DdSheet.vue";
 import NormSet from "./clinical/NormSet.vue";
 import TimeResult from "./clinical/TimeResult.vue";
+import NcImport from "./admin/NcImport.vue";
+import NcRoles from "./admin/NcRoles.vue";
+import NcSettings from "./admin/NcSettings.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
 import KsAudit from "./audit/KsAudit.vue";
@@ -60,5 +63,18 @@ export const VIEWS = {
 	"bs.dm": { component: NormSet, props: { screen: "bs.dm" } },
 	"xn.dm": { component: NormSet, props: { screen: "xn.dm" } },
 	"tk.dm": { component: NormSet, props: { screen: "tk.dm", confirmMode: true } },
+	"qt.xl": { component: NcImport },
+	"nl.xl": { component: NcImport },
+	"vb.xl": { component: NcImport },
+	"qt.ts": { component: NcSettings },
+	"vb.tv": { component: NcList, props: { doctype: "NC Legal Document", title: "Thư viện văn bản", sub: "Văn bản pháp lý và hướng dẫn chuyên môn.", columns: [["doc_number", "Số hiệu"], ["title", "Tên văn bản"], ["doc_type", "Loại"], ["issue_date", "Ngày ban hành", "date"], ["validity_status", "Hiệu lực"]] } },
+	"xn.cl": { component: NcList, props: { doctype: "NC QC Plan", title: "Kế hoạch chất lượng", sub: "Kế hoạch nội kiểm, chuẩn máy theo hệ thống xét nghiệm.", columns: [["test_system", "Hệ thống xét nghiệm"], ["run_days_per_year", "Ngày chạy mỗi năm", "num"]] } },
+	"xn.nk": { component: NcList, props: { doctype: "NC EQA Program", title: "Chương trình ngoại kiểm", sub: "Chương trình ngoại kiểm theo khoa.", columns: [["eqa_code", "Mã"], ["program_name", "Chương trình"], ["provider", "Đơn vị tổ chức"], ["department", "Khoa"], ["rounds_per_year", "Số vòng mỗi năm", "num"], ["annual_fee", "Phí mỗi năm", "num"]] } },
+	"tc.gia.tc": { component: NcList, props: { doctype: "NC Benchmark Price", title: "Giá tham chiếu", sub: "Giá của cơ sở khác dùng để so sánh.", columns: [["service_name_raw", "Tên dịch vụ ghi nhận"], ["technical_service", "Dịch vụ"], ["facility", "Cơ sở"], ["price", "Giá", "num"], ["status", "Trạng thái"], ["effective_date", "Hiệu lực", "date"]] } },
+	"tv.gtc": { component: NcList, props: { doctype: "NC Benchmark Price", title: "Giá tham chiếu", sub: "Giá của cơ sở khác dùng để so sánh.", columns: [["service_name_raw", "Tên dịch vụ ghi nhận"], ["technical_service", "Dịch vụ"], ["facility", "Cơ sở"], ["price", "Giá", "num"], ["status", "Trạng thái"], ["effective_date", "Hiệu lực", "date"]] } },
+	"qt.nd": { component: NcList, props: { doctype: "NC Department", title: "Khoa và người dùng", sub: "Khoa, trưởng khoa; gán người dùng ở Desk.", columns: [["department_code", "Mã"], ["department_name", "Khoa"], ["department_type", "Loại"], ["head_user", "Trưởng khoa"], ["is_active", "Đang dùng", "check"]] } },
+	"tc.dv.kt": { component: NcList, props: { doctype: "NC Accounting Import", title: "Số liệu kế toán", sub: "Các lần nhập số liệu kế toán.", columns: [["fiscal_year", "Năm"], ["accounting_regime", "Chế độ"], ["status", "Trạng thái"], ["line_count", "Số dòng", "num"], ["total_amount", "Tổng", "num"], ["error_count", "Dòng lỗi", "num"]] } },
+	"qt.ai": { component: NcList, props: { doctype: "NC Prompt Template", title: "AI và mẫu lệnh", sub: "Mẫu lệnh gửi AI; khóa API không hiện ở đây.", columns: [["template_code", "Mẫu"], ["version", "Phiên bản", "num"], ["is_active", "Đang dùng", "check"]] } },
+	"qt.vt": { component: NcRoles },
 	"ks.nk": { component: KsAudit },
 };
