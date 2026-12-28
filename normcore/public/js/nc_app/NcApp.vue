@@ -4,9 +4,9 @@
 		<NcBusinessMap v-else-if="screen === 'ban-do'" />
 		<template v-else>
 			<NcTopBar :persona="persona" :screen="screen" :boot="boot" />
-			<main class="cols">
+			<component :is="view.component" v-if="allowed && view" :key="screen + arg" v-bind="{ ...(view.props || {}), readOnly: boot.read_only, arg }" />
+			<main v-else class="cols">
 				<NcState v-if="!allowed" state="perm" />
-				<component :is="view.component" v-else-if="view" :key="screen + arg" v-bind="{ ...(view.props || {}), readOnly: boot.read_only, arg }" />
 				<NcState v-else state="wip" :desk-url="'/app'" />
 			</main>
 			<div v-if="toastText" class="toast on" role="status">{{ toastText }}</div>
