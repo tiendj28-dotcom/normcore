@@ -22,3 +22,6 @@ TD 2.5/UI mục 5 nói chuỗi gốc tiếng Anh qua `__()`. Bản mẫu đã l�
 
 ## ASM-NORM114-12 — Test canh phạm vi diff chỉ kiểm khi có `origin/develop`
 TD/T13 (a) so `git diff` với gốc nhánh và nói "không dùng skip". Job "Test trên site Frappe" của CI cài app từ bản clone cục bộ, không có remote `develop` (`git fetch` thoát 128) và không sửa được `.github/`. Test thử lấy `origin/develop`; không lấy được thì bỏ qua riêng bước (a) trong job đó. Bước (a) vẫn chạy thật ở job "Tài liệu, golden, unit test" (`fetch-depth: 0`) và trên máy dev. Các kiểm (b), (c), (d) luôn chạy. Chờ Lead xác nhận.
+
+## ASM-NORM114-13 — Kiểm phạm vi diff là kiểm một lần, không phải test (thay ASM-NORM114-12)
+Quyết định BA (trả lời Lead trên NORM-114, 28/12/2026). Không chấp nhận `skipTest` có điều kiện của ASM-NORM114-12. Lý do: bước (a) so diff với `origin/develop` chỉ có nghĩa trên nhánh NORM-114. Sau khi merge, test này nằm trong bộ test chung và sẽ đỏ ở PR của mọi FEAT sau, vì các PR đó sửa tệp ngoài danh sách NORM-114. Đây là lỗi thiết kế của T13 (BA), không phải lỗi môi trường. Cách làm: xóa bước (a) khỏi `test_norm114_no_override.py`, không skip. Chạy `git diff --name-only origin/develop...HEAD` một lần, ghi vào implementation-log và mô tả PR; Reviewer và QA chạy lại. Các kiểm (b), (c), (d) giữ là test thường trực, không skip. ASM-NORM114-12 hết hiệu lực.
