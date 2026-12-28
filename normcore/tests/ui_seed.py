@@ -108,6 +108,7 @@ def run():
 	imp = cf.make_golden_allocation(dept)
 	frappe.db.commit()
 	assign_departments()
+	set_council_secretary()
 
 	# 2. Lần tính: Nháp, Đã tính, Đã khóa
 	run_draft = cf.make_golden_run(params, accounting_import=imp, title="UI - Lần tính Nháp")
@@ -233,14 +234,14 @@ def seed_norm_sets(prefix="DV-UI-N", n=2):
 	return out
 
 
-def seed_below_cost_proposal(run="TG-2026-003", price=280000):
+def seed_below_cost_proposal(run="TG-2026-003", price=280000, apply_from="2027-01-01"):
 	"""Phương án Nháp có dòng DV-TEST-A giá đề xuất `price` < giá thành 287.745 (theo TC-PRICE-03).
-	Đã có ngày áp dụng và căn cứ điều chỉnh, sẵn để Gửi duyệt rồi Phê duyệt (phải tick riêng dòng dưới giá thành)."""
+	Đã có ngày áp dụng `apply_from` (mỗi ngày chỉ phê duyệt được một phương án cho cùng dịch vụ, nên đổi ngày khi cần phương án mới) và căn cứ điều chỉnh, sẵn để Gửi duyệt rồi Phê duyệt (phải tick riêng dòng dưới giá thành)."""
 	frappe.flags.in_test = True
 	frappe.set_user(user_of("finance"))
 	try:
 		name = pp_api.create_proposal(
-			run, title="UI - Phương án có dòng dưới giá thành", apply_from="2027-01-01"
+			run, title="UI - Phương án có dòng dưới giá thành", apply_from=apply_from
 		)["name"]
 		doc = frappe.get_doc("NC Price Proposal", name)
 		row = next(i for i in doc.items if i.technical_service == "DV-TEST-A")
@@ -258,3 +259,11 @@ def seed_below_cost_proposal(run="TG-2026-003", price=280000):
 		frappe.set_user("Administrator")
 	frappe.db.commit()
 	return name
+
+
+def set_council_secretary():
+	"""Đặt ui.council làm thư ký hội đồng (NC Settings.council_secretary): chỉ thư ký được Thông qua/Từ chối ở cấp hội đồng."""
+	frappe.set_user("Administrator")
+	frappe.db.set_single_value("NC Settings", "council_secretary", user_of("council"))
+	frappe.db.commit()
+	print("council_secretary =", frappe.db.get_single_value("NC Settings", "council_secretary"))
