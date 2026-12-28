@@ -20,6 +20,7 @@ import NcSettings from "./admin/NcSettings.vue";
 import PriceCompare from "./finance/PriceCompare.vue";
 import ExportOptions from "./finance/ExportOptions.vue";
 import TcSensitivity from "./finance/TcSensitivity.vue";
+import XnQcPlan from "./clinical/XnQcPlan.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
 import KsAudit from "./audit/KsAudit.vue";
@@ -71,7 +72,7 @@ export const VIEWS = {
 	"vb.xl": { component: NcImport },
 	"qt.ts": { component: NcSettings },
 	"vb.tv": { component: NcList, props: { doctype: "NC Legal Document", title: "Thư viện văn bản", sub: "Văn bản pháp lý và hướng dẫn chuyên môn.", columns: [["doc_number", "Số hiệu"], ["title", "Tên văn bản"], ["doc_type", "Loại"], ["issue_date", "Ngày ban hành", "date"], ["validity_status", "Hiệu lực"]] } },
-	"xn.cl": { component: NcList, props: { doctype: "NC QC Plan", title: "Kế hoạch chất lượng", sub: "Kế hoạch nội kiểm, chuẩn máy theo hệ thống xét nghiệm.", columns: [["test_system", "Hệ thống xét nghiệm"], ["run_days_per_year", "Ngày chạy mỗi năm", "num"]] } },
+	"xn.cl": { component: XnQcPlan },
 	"xn.nk": { component: NcList, props: { doctype: "NC EQA Program", title: "Chương trình ngoại kiểm", sub: "Chương trình ngoại kiểm theo khoa.", columns: [["eqa_code", "Mã"], ["program_name", "Chương trình"], ["provider", "Đơn vị tổ chức"], ["department", "Khoa"], ["rounds_per_year", "Số vòng mỗi năm", "num"], ["annual_fee", "Phí mỗi năm", "num"]] } },
 	"tc.gia.tc": { component: NcList, props: { doctype: "NC Benchmark Price", title: "Giá tham chiếu", sub: "Giá của cơ sở khác dùng để so sánh.", columns: [["service_name_raw", "Tên dịch vụ ghi nhận"], ["technical_service", "Dịch vụ"], ["facility", "Cơ sở"], ["price", "Giá", "num"], ["status", "Trạng thái"], ["effective_date", "Hiệu lực", "date"]] } },
 	"tv.gtc": { component: NcList, props: { doctype: "NC Benchmark Price", title: "Giá tham chiếu", sub: "Giá của cơ sở khác dùng để so sánh.", columns: [["service_name_raw", "Tên dịch vụ ghi nhận"], ["technical_service", "Dịch vụ"], ["facility", "Cơ sở"], ["price", "Giá", "num"], ["status", "Trạng thái"], ["effective_date", "Hiệu lực", "date"]] } },

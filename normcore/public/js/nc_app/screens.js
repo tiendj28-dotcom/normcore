@@ -15,3 +15,44 @@ export const BANDO = [
   ['Cận lâm sàng', [['032', 'Hệ thống xét nghiệm', 'xn.ht'], ['033', 'Kế hoạch chất lượng', 'xn.cl'], ['034', 'Chương trình ngoại kiểm', 'xn.nk'], ['035', 'Hồ sơ tuân thủ thiết bị', 'nl.hs'], ['036', 'Báo cáo hạn hồ sơ', 'nl.hs'], ['037', 'Sản lượng cận lâm sàng, xuất kho', 'tc.dv.cls'], ['038', 'Đối soát vật chất và sản lượng', 'tc.ds.vc'], ['039', 'Báo cáo thiếu dữ liệu', 'tc.tg.thieu'], ['040', 'Phân tích độ nhạy', 'tc.tg.dn'], ['041', 'Mẫu định mức', 'qt.mau']]],
   ['Trang chủ và quản trị', [['001', 'Trang chủ, việc cần làm', 'tc.nay'], ['029', 'Cấu hình AI và mẫu lệnh', 'qt.ai'], ['030', 'Nhật ký', 'ks.nk'], ['031', 'Khoa, người dùng, tham số', 'qt.nd'], ['', 'Nhập dữ liệu từ Excel', 'qt.xl'], ['', 'Vai trò và quyền', 'qt.vt'], ['', 'Định mức một kết quả xét nghiệm', 'xn.dm'], ['', 'So hai lần tính giá', 'tc.tg.ss'], ['', 'Thu hồi quy trình', 'gd.ds'], ['', 'Tổng quan toàn viện', 'gd.tq']]]
 ];
+
+// Hành động chưa làm trong /nc: mỗi màn hình có nút "Mở trên Desk" tới đúng form/trang (ASM-NORM114-14).
+// `{arg}` là phần sau dấu / của hash; không có thì dùng danh sách của DocType.
+const D = (slug) => ["/app/" + slug + "/{arg}", "/app/" + slug];
+export const DESK = {
+	"bs.moi": [["Nhờ AI soạn", "", "/app/nc-clinical-procedure", "new"]],
+	"bs.soan": [["Sửa bước, nguồn lực, trích dẫn, gợi ý AI, kiểm nhất quán", ...D("nc-clinical-procedure")]],
+	"bs.ds": [["Tạo phiên bản mới, sao chép, tải PDF/DOCX", "", "/app/nc-clinical-procedure"]],
+	"bs.dm": [["Tạo bộ, sao chép, phiên bản mới, xuất, gợi ý liên kết", ...D("nc-norm-set")]],
+	"tk.dm": [["Xem đầy đủ bộ định mức", ...D("nc-norm-set")]],
+	"dd.kq": [["Lọc theo phiếu", "", "/app/nc-time-study"]],
+	"bs.kq": [["Lọc theo phiếu", "", "/app/nc-time-study"]],
+	"tk.kq": [["Lọc theo phiếu", "", "/app/nc-time-study"]],
+	"xn.dm": [["Gợi ý định mức AI", ...D("nc-norm-set")]],
+	"xn.ht": [["Sửa hệ thống xét nghiệm", "", "/app/nc-test-system"]],
+	"xn.nk": [["Sửa chương trình ngoại kiểm", "", "/app/nc-eqa-program"]],
+	"hd.td": [["Ý kiến theo bước", "", "/app/nc-clinical-procedure"]],
+	"tc.dv.ts": [["Sửa bộ tham số", "", "/app/nc-costing-parameter-set"]],
+	"tc.dv.sl": [["Sửa sản lượng, phân bổ", "", "/app/nc-service-volume"]],
+	"tc.dv.kt": [["Sửa dòng, ánh xạ lại, nạp lại, Chốt", ...D("nc-accounting-import")]],
+	"tc.dv.cls": [["Nạp, sửa sản lượng cận lâm sàng", "", "/app/nc-test-system-volume"]],
+	"tc.tg.gt": [["Ghi giải trình", ...D("nc-service-cost")]],
+	"tc.gia.tc": [["Xác nhận, loại, mở lại giá; trích bảng giá PDF", "", "/app/nc-benchmark-price"]],
+	"tv.gtc": [["Xác nhận, loại, mở lại giá", "", "/app/nc-benchmark-price"]],
+	"tc.gia.ss": [["Gợi ý, chọn, kịch bản", "", "/app/price-compare"]],
+	"tc.gia.pa": [["Ghi kết quả cơ quan thẩm quyền, xuất so sánh", ...D("nc-price-proposal")]],
+	"nl.mh": [["Thêm, sửa mặt hàng; xác minh đơn giá", "", "/app/nc-item"]],
+	"nl.tb": [["Thêm, sửa thiết bị, phòng", "", "/app/nc-equipment"]],
+	"nl.hs": [["Thêm hồ sơ tuân thủ, kiểm ngay", "", "/app/nc-equipment-compliance"]],
+	"vb.tv": [["Thêm văn bản, khai báo thay thế, lập chỉ mục lại", "", "/app/nc-legal-document"]],
+	"vb.dm": [["Gán khoa cho dịch vụ", "", "/app/nc-technical-service"]],
+	"vb.ax": [["Xác nhận ánh xạ", "", "/app/nc-legal-document"]],
+	"qt.nd": [["Gán khoa cho người dùng, tạo người dùng", "", "/app/user"]],
+	"qt.mau": [["Sửa mẫu định mức", "", "/app/nc-norm-template"]],
+	"qt.ai": [["Thử kết nối AI, phiên bản mẫu lệnh mới", "", "/app/nc-prompt-template"]],
+	"qt.ts": [["Sửa tham số vận hành", "", "/app/nc-settings"]],
+	"qt.vt": [["Ma trận quyền", "", "/app/permission-manager"]],
+	"tc.tg.dn": [["Thử giả định", "", "/app/sensitivity"]],
+};
+export const deskLinks = (screen, arg) =>
+	(DESK[screen] || []).map(([label, withArg, plain, suffix]) => [label, arg && withArg ? withArg.replace("{arg}", encodeURIComponent(arg)) : suffix ? plain + "/" + suffix : plain || withArg.replace("/{arg}", "")]);

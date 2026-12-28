@@ -12,7 +12,7 @@
 							<td>{{ r.name }}</td><td>{{ r.department }}</td><td class="num">{{ r.version_no }}</td>
 							<td><span class="tag" :class="r.needs_review ? 'w' : ''">{{ r.workflow_state }}{{ r.needs_review ? " · " + __("Cần rà soát") : "" }}</span></td>
 							<td class="nw"><a class="b" :href="'#bs.soan/' + r.name">{{ __("Mở") }}</a>
-								<button v-if="canWithdraw && r.workflow_state === 'Đã ban hành'" type="button" class="b" @click="ask(r)">{{ __("Thu hồi") }}</button></td>
+								<button v-if="canWithdraw && !readOnly && r.workflow_state === 'Đã ban hành'" type="button" class="b" @click="ask(r)">{{ __("Thu hồi") }}</button></td>
 						</tr>
 						<tr v-if="!rows.length"><td colspan="5" class="mut">{{ __("Không có quy trình ở trạng thái này.") }}</td></tr>
 					</tbody>
@@ -38,7 +38,7 @@ const STATES = [["", "Tất cả"], ["Nháp", "Nháp"], ["Chờ trưởng khoa d
 export default {
 	name: "BsProcedures",
 	components: { NcScreen, NcDialog },
-	props: { initial: { type: String, default: "" }, canWithdraw: Boolean },
+	props: { initial: { type: String, default: "" }, canWithdraw: Boolean, readOnly: Boolean },
 	setup(props) {
 		const filter = ref(props.initial);
 		const { state, data, error, reload } = useLoad(() => call("normcore.api.procedure.list_procedures", { state: filter.value || null }), [filter]);

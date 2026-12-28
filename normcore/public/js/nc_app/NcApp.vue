@@ -9,6 +9,10 @@
 				<NcState v-if="!allowed" state="perm" />
 				<NcState v-else state="wip" :desk-url="'/app'" />
 			</main>
+			<section v-if="allowed && desk.length" class="card nc-desk" style="margin:12px 24px">
+				<h2>{{ __("Làm trên Desk") }}</h2>
+				<ul><li v-for="d in desk" :key="d[0]">{{ __(d[0]) }}: <a :href="d[1]" target="_blank" rel="noopener">{{ __("Mở trên Desk") }}</a></li></ul>
+			</section>
 			<div v-if="toastText" class="toast on" role="status">{{ toastText }}</div>
 		</template>
 	</div>
@@ -22,6 +26,8 @@ import NcRolePicker from "./views/NcRolePicker.vue";
 import NcBusinessMap from "./views/NcBusinessMap.vue";
 import { VIEWS } from "./views/index.js";
 import { toastText } from "./load.js";
+import { deskLinks } from "./screens.js";
+import { __ } from "./i18n.js";
 
 const read = () => (location.hash || "").replace(/^#/, "").split("/")[0];
 const readArg = () => decodeURIComponent((location.hash || "").replace(/^#/, "").split("/").slice(1).join("/"));
@@ -56,7 +62,7 @@ export default {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
 			location.href = "/login";
 		};
-		return { boot, screen, arg, toastText, view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value), logout };
+		return { boot, screen, arg, toastText, __, desk: computed(() => deskLinks(screen.value, arg.value)), view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value || boot.read_only), logout };
 	},
 };
 </script>

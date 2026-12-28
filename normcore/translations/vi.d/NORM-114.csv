@@ -41,11 +41,13 @@ Chưa có,Chưa có
 Chưa có bước nào.,Chưa có bước nào.
 Chưa có bản ghi nào.,Chưa có bản ghi nào.
 Chưa có bộ định mức nào.,Chưa có bộ định mức nào.
+Chưa có kế hoạch chất lượng nào.,Chưa có kế hoạch chất lượng nào.
 Chưa có kết quả tính giá nào.,Chưa có kết quả tính giá nào.
 Chưa có lần tính giá nào.,Chưa có lần tính giá nào.
 Chưa có phiếu bấm giờ nào.,Chưa có phiếu bấm giờ nào.
 Chưa có phương án giá nào.,Chưa có phương án giá nào.
 Chưa xác nhận,Chưa xác nhận
+Chưa đủ dữ liệu,Chưa đủ dữ liệu
 Chương trình,Chương trình
 Chương trình ngoại kiểm,Chương trình ngoại kiểm
 Chương trình ngoại kiểm theo khoa.,Chương trình ngoại kiểm theo khoa.
@@ -113,6 +115,8 @@ Dừng,Dừng
 Dữ liệu còn thiếu,Dữ liệu còn thiếu
 Ghi ca,Ghi ca
 Ghi chú,Ghi chú
+Ghi giải trình,Ghi giải trình
+"Ghi kết quả cơ quan thẩm quyền, xuất so sánh","Ghi kết quả cơ quan thẩm quyền, xuất so sánh"
 "Ghi ý kiến theo bước, kết luận","Ghi ý kiến theo bước, kết luận"
 Giai đoạn,Giai đoạn
 Giá,Giá
@@ -126,6 +130,10 @@ Giá tính của từng dịch vụ so với giá tham chiếu. Số do server t
 Giá đề xuất,Giá đề xuất
 Giám đốc,Giám đốc
 Giải trình,Giải trình
+Gán khoa cho dịch vụ,Gán khoa cho dịch vụ
+"Gán khoa cho người dùng, tạo người dùng","Gán khoa cho người dùng, tạo người dùng"
+Gợi ý định mức AI,Gợi ý định mức AI
+"Gợi ý, chọn, kịch bản","Gợi ý, chọn, kịch bản"
 "Gợi ý, chọn, kịch bản: làm ở Desk (trang so sánh giá).","Gợi ý, chọn, kịch bản: làm ở Desk (trang so sánh giá)."
 Gửi trưởng khoa,Gửi trưởng khoa
 Gửi trưởng khoa khi đã đủ các bước.,Gửi trưởng khoa khi đã đủ các bước.
@@ -168,13 +176,13 @@ Không tải được tệp lên,Không tải được tệp lên
 Kiểm soát nội bộ,Kiểm soát nội bộ
 Kiểm ảnh chụp,Kiểm ảnh chụp
 Kế hoạch chất lượng,Kế hoạch chất lượng
-"Kế hoạch nội kiểm, chuẩn máy theo hệ thống xét nghiệm.","Kế hoạch nội kiểm, chuẩn máy theo hệ thống xét nghiệm."
 Kết quả bấm giờ,Kết quả bấm giờ
 Kết quả người bệnh,Kết quả người bệnh
 Kịch bản,Kịch bản
 Kỹ thuật viên trưởng,Kỹ thuật viên trưởng
 Loại,Loại
 Loại bản ghi,Loại bản ghi
+Làm trên Desk,Làm trên Desk
 Lý do (bắt buộc),Lý do (bắt buộc)
 Lưu các phần,Lưu các phần
 "Lưới định mức, xác nhận và khóa","Lưới định mức, xác nhận và khóa"
@@ -188,6 +196,8 @@ Lần tính so,Lần tính so
 Lập phiếu mới,Lập phiếu mới
 Lệch (%),Lệch (%)
 Lọc,Lọc
+Lọc theo phiếu,Lọc theo phiếu
+Ma trận quyền,Ma trận quyền
 Màn hình này đang hoàn thiện.,Màn hình này đang hoàn thiện.
 Máy chính,Máy chính
 Máy và hệ thống xét nghiệm của khoa.,Máy và hệ thống xét nghiệm của khoa.
@@ -230,9 +240,11 @@ Nhập từ Excel,Nhập từ Excel
 Nhập: {0},Nhập: {0}
 Nhật ký,Nhật ký
 Nhật ký và truy vết,Nhật ký và truy vết
+Nhờ AI soạn,Nhờ AI soạn
 Những gì còn thiếu trước khi tính giá.,Những gì còn thiếu trước khi tính giá.
 Năm,Năm
 Nạp thử (không ghi),Nạp thử (không ghi)
+"Nạp, sửa sản lượng cận lâm sàng","Nạp, sửa sản lượng cận lâm sàng"
 Nội kiểm,Nội kiểm
 "Nội kiểm, chuẩn máy, ngoại kiểm","Nội kiểm, chuẩn máy, ngoại kiểm"
 Phiên bản,Phiên bản
@@ -280,12 +292,23 @@ Số liệu kế toán,Số liệu kế toán
 Số người,Số người
 Số quyết định,Số quyết định
 Số quyết định ban hành,Số quyết định ban hành
+"Số test nội kiểm và chuẩn máy ước tính mỗi năm, tính ở server.","Số test nội kiểm và chuẩn máy ước tính mỗi năm, tính ở server."
 Số tiền,Số tiền
 Số vòng mỗi năm,Số vòng mỗi năm
+"Sửa bước, nguồn lực, trích dẫn, gợi ý AI, kiểm nhất quán","Sửa bước, nguồn lực, trích dẫn, gợi ý AI, kiểm nhất quán"
+Sửa bộ tham số,Sửa bộ tham số
+Sửa chương trình ngoại kiểm,Sửa chương trình ngoại kiểm
+"Sửa dòng, ánh xạ lại, nạp lại, Chốt","Sửa dòng, ánh xạ lại, nạp lại, Chốt"
+Sửa hệ thống xét nghiệm,Sửa hệ thống xét nghiệm
+Sửa mẫu định mức,Sửa mẫu định mức
+"Sửa sản lượng, phân bổ","Sửa sản lượng, phân bổ"
+Sửa tham số vận hành,Sửa tham số vận hành
 Sửa trên Desk,Sửa trên Desk
 Sửa định mức từng dòng ở bộ Nháp.,Sửa định mức từng dòng ở bộ Nháp.
 Sự kiện,Sự kiện
 "Sự kiện hệ thống, chỉ đọc. Lọc theo người, loại bản ghi, khoảng ngày.","Sự kiện hệ thống, chỉ đọc. Lọc theo người, loại bản ghi, khoảng ngày."
+Test chuẩn máy / năm,Test chuẩn máy / năm
+Test nội kiểm / năm,Test nội kiểm / năm
 Tham số vận hành,Tham số vận hành
 Thiết bị,Thiết bị
 Thiết bị của khoa; đơn giá tham khảo tính ở server.,Thiết bị của khoa; đơn giá tham khảo tính ở server.
@@ -296,6 +319,10 @@ Thu riêng,Thu riêng
 Thành phần,Thành phần
 Thành tiền,Thành tiền
 Thêm bước,Thêm bước
+"Thêm hồ sơ tuân thủ, kiểm ngay","Thêm hồ sơ tuân thủ, kiểm ngay"
+"Thêm văn bản, khai báo thay thế, lập chỉ mục lại","Thêm văn bản, khai báo thay thế, lập chỉ mục lại"
+"Thêm, sửa mặt hàng; xác minh đơn giá","Thêm, sửa mặt hàng; xác minh đơn giá"
+"Thêm, sửa thiết bị, phòng","Thêm, sửa thiết bị, phòng"
 Thông qua,Thông qua
 Thư viện văn bản,Thư viện văn bản
 "Thư viện, danh mục, ánh xạ","Thư viện, danh mục, ánh xạ"
@@ -305,6 +332,7 @@ Thẩm định và ban hành,Thẩm định và ban hành
 "Thẩm định, duyệt, ban hành","Thẩm định, duyệt, ban hành"
 Thời điểm,Thời điểm
 Thử giả định,Thử giả định
+"Thử kết nối AI, phiên bản mẫu lệnh mới","Thử kết nối AI, phiên bản mẫu lệnh mới"
 Thử lại,Thử lại
 Toàn viện,Toàn viện
 Trang chủ và quản trị,Trang chủ và quản trị
@@ -338,6 +366,8 @@ Tôi đã xem dòng này,Tôi đã xem dòng này
 Tư vấn triển khai,Tư vấn triển khai
 Tạo bản nháp,Tạo bản nháp
 Tạo bản nháp phiên bản mới với 8 phần cố định.,Tạo bản nháp phiên bản mới với 8 phần cố định.
+"Tạo bộ, sao chép, phiên bản mới, xuất, gợi ý liên kết","Tạo bộ, sao chép, phiên bản mới, xuất, gợi ý liên kết"
+"Tạo phiên bản mới, sao chép, tải PDF/DOCX","Tạo phiên bản mới, sao chép, tải PDF/DOCX"
 Tải,Tải
 Tải mẫu,Tải mẫu
 "Tải mẫu, nạp thử để xem lỗi, rồi mới ghi. Dòng lỗi không được lưu.","Tải mẫu, nạp thử để xem lỗi, rồi mới ghi. Dòng lỗi không được lưu."
@@ -372,6 +402,7 @@ Văn bản và quy trình,Văn bản và quy trình
 Xem,Xem
 Xem danh sách quy trình,Xem danh sách quy trình
 Xem trên Desk,Xem trên Desk
+Xem đầy đủ bộ định mức,Xem đầy đủ bộ định mức
 Xuất cả bộ hồ sơ,Xuất cả bộ hồ sơ
 Xuất hồ sơ,Xuất hồ sơ
 Xác nhận,Xác nhận
@@ -379,8 +410,11 @@ Xác nhận chuyên môn,Xác nhận chuyên môn
 Xác nhận dòng,Xác nhận dòng
 Xác nhận ghi,Xác nhận ghi
 Xác nhận từng dòng rồi xác nhận chuyên môn cả bộ.,Xác nhận từng dòng rồi xác nhận chuyên môn cả bộ.
+Xác nhận ánh xạ,Xác nhận ánh xạ
 Xác nhận áp dù chưa đủ số ca,Xác nhận áp dù chưa đủ số ca
 Xác nhận định mức,Xác nhận định mức
+"Xác nhận, loại, mở lại giá","Xác nhận, loại, mở lại giá"
+"Xác nhận, loại, mở lại giá; trích bảng giá PDF","Xác nhận, loại, mở lại giá; trích bảng giá PDF"
 Xóa,Xóa
 Yêu cầu,Yêu cầu
 Yêu cầu của bác sĩ (không bắt buộc),Yêu cầu của bác sĩ (không bắt buộc)
@@ -399,6 +433,7 @@ phần,phần
 Áp dụng từ,Áp dụng từ
 Áp vào bộ định mức,Áp vào bộ định mức
 Áp vào định mức,Áp vào định mức
+Ý kiến theo bước,Ý kiến theo bước
 Đang dùng,Đang dùng
 Đang tải…,Đang tải…
 Điều dưỡng trưởng,Điều dưỡng trưởng
