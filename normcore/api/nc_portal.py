@@ -3,9 +3,8 @@
 import frappe
 from frappe import _
 
-from normcore.core import nc_personas
 from normcore.core import permissions as scope
-from normcore.core.nc_personas import PERSONAS, is_read_only, personas_for  # noqa: F401 (xuất lại)
+from normcore.core.nc_personas import PERSONAS, is_read_only, personas_for
 
 PROCEDURE = "NC Clinical Procedure"
 
