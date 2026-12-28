@@ -8,6 +8,7 @@ import NcHome from "./finance/NcHome.vue";
 import TcExplain from "./finance/TcExplain.vue";
 import TcRuns from "./finance/TcRuns.vue";
 import TcNormLock from "./finance/TcNormLock.vue";
+import NormSet from "./clinical/NormSet.vue";
 import TimeResult from "./clinical/TimeResult.vue";
 import NcList from "../components/NcList.vue";
 import NcReport from "../components/NcReport.vue";
@@ -46,5 +47,8 @@ export const VIEWS = {
 	"bs.kq": { component: TimeResult },
 	"tk.kq": { component: TimeResult },
 	"tv.bg": { component: TimeResult },
+	"bs.dm": { component: NormSet, props: { screen: "bs.dm" } },
+	"xn.dm": { component: NormSet, props: { screen: "xn.dm" } },
+	"tk.dm": { component: NormSet, props: { screen: "tk.dm", confirmMode: true } },
 	"ks.nk": { component: KsAudit },
 };
