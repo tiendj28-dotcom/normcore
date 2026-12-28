@@ -8,6 +8,8 @@ import NcHome from "./finance/NcHome.vue";
 import TcExplain from "./finance/TcExplain.vue";
 import TcRuns from "./finance/TcRuns.vue";
 import TcNormLock from "./finance/TcNormLock.vue";
+import BsNew from "./clinical/BsNew.vue";
+import BsDraft from "./clinical/BsDraft.vue";
 import NormSet from "./clinical/NormSet.vue";
 import TimeResult from "./clinical/TimeResult.vue";
 import NcList from "../components/NcList.vue";
@@ -16,6 +18,8 @@ import KsAudit from "./audit/KsAudit.vue";
 
 export const VIEWS = {
 	"bs.viec": { component: BsServices },
+	"bs.moi": { component: BsNew },
+	"bs.soan": { component: BsDraft },
 	"bs.ds": { component: BsProcedures },
 	"gd.ds": { component: BsProcedures, props: { initial: "Đã ban hành" } },
 	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt" } },
