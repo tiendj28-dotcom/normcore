@@ -19,3 +19,6 @@ TD 2.2 đặt `PERSONAS`, `personas_for` trong `api/nc_portal.py`. `frappe` khô
 
 ## ASM-NORM114-11 — Chuỗi giao diện viết tiếng Việt trong mã
 TD 2.5/UI mục 5 nói chuỗi gốc tiếng Anh qua `__()`. Bản mẫu đã là tiếng Việt và NFR-USE-001 yêu cầu nhãn tiếng Việt, nên mã giữ chuỗi tiếng Việt gốc, `__()` cho phép ghi đè bằng `vi.d/NORM-114.csv`. Chờ Lead xác nhận nếu muốn đổi sang khóa tiếng Anh.
+
+## ASM-NORM114-12 — Test canh phạm vi diff chỉ kiểm khi có `origin/develop`
+TD/T13 (a) so `git diff` với gốc nhánh và nói "không dùng skip". Job "Test trên site Frappe" của CI cài app từ bản clone cục bộ, không có remote `develop` (`git fetch` thoát 128) và không sửa được `.github/`. Test thử lấy `origin/develop`; không lấy được thì bỏ qua riêng bước (a) trong job đó. Bước (a) vẫn chạy thật ở job "Tài liệu, golden, unit test" (`fetch-depth: 0`) và trên máy dev. Các kiểm (b), (c), (d) luôn chạy. Chờ Lead xác nhận.
