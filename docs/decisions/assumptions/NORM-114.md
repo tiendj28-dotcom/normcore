@@ -13,3 +13,9 @@ Quyết định của BA khi thiết kế (CLAUDE.md mục 2, mục 6; "câu h�
 | ASM-NORM114-07 | — | NORM-114 | Số liệu mẫu trong bản mẫu (Bệnh viện Minh An, giá 405.000 đ…) **không** đưa vào app; mọi con số trên `/nc` lấy từ API. Bản mẫu chỉ là chuẩn bố cục, câu chữ và luồng thao tác. | — | Quyết định BA |
 | ASM-NORM114-08 | — | NORM-114 | Làm cả 61 màn hình trong một issue, chia task theo nhóm vai (mỗi task một commit, một PR), vì mô tả issue yêu cầu một giao diện trọn vẹn và mọi màn hình chỉ là lớp trình bày trên API có sẵn. Nếu Lead muốn giao từng phần, các task T04–T12 tách được thành issue con mà không đổi thiết kế. | `tasks.md` | Quyết định BA |
 | ASM-NORM114-09 | — | NFR-USE-004 | Kích thước kiểm chính 1366 × 768 (máy bàn) và 1024 × 768 dọc/ngang (máy tính bảng, riêng "Phiếu bấm giờ" theo bản mẫu lớp `.tab`, nút ≥ 48px). Dưới 640px dùng luật thu gọn của bản mẫu; không cam kết điện thoại. | `nc_app.bundle.css` | Quyết định BA |
+
+## ASM-NORM114-10 — Hàm thuần vai ở `core/nc_personas.py`
+TD 2.2 đặt `PERSONAS`, `personas_for` trong `api/nc_portal.py`. `frappe` không import được trong môi trường pytest thuần (CLAUDE.md mục 4), nên hàm thuần nằm ở `normcore/core/nc_personas.py`, `nc_portal` xuất lại. Danh sách tệp được phép của test canh (T13) thêm tệp này. Không đổi hành vi.
+
+## ASM-NORM114-11 — Chuỗi giao diện viết tiếng Việt trong mã
+TD 2.5/UI mục 5 nói chuỗi gốc tiếng Anh qua `__()`. Bản mẫu đã là tiếng Việt và NFR-USE-001 yêu cầu nhãn tiếng Việt, nên mã giữ chuỗi tiếng Việt gốc, `__()` cho phép ghi đè bằng `vi.d/NORM-114.csv`. Chờ Lead xác nhận nếu muốn đổi sang khóa tiếng Anh.
