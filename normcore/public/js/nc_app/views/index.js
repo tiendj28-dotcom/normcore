@@ -23,7 +23,7 @@ export const VIEWS = {
 	"bs.soan": { component: BsDraft },
 	"dd.phieu": { component: DdSheet },
 	"bs.ds": { component: BsProcedures },
-	"gd.ds": { component: BsProcedures, props: { initial: "Đã ban hành" } },
+	"gd.ds": { component: BsProcedures, props: { initial: "Đã ban hành", canWithdraw: true } },
 	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt" } },
 	"hd.td": { component: TkApprove, props: { titleText: "Thẩm định", approveAction: "Thông qua", waitState: "Chờ hội đồng thẩm định" } },
 	"gd.qd": { component: TkApprove, props: { titleText: "Cần quyết định", approveAction: "Ban hành", waitState: "Chờ ban hành" } },
