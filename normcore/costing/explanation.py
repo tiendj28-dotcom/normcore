@@ -19,7 +19,7 @@ BASIS_LABEL = {
 
 
 def basis_label(rate_source):
-	""""Cấp 2 · LABOR_MIN" → "Cấp 2 · Phút nhân công"; chuỗi lạ giữ nguyên."""
+	""" "Cấp 2 · LABOR_MIN" → "Cấp 2 · Phút nhân công"; chuỗi lạ giữ nguyên."""
 	if not rate_source or "·" not in rate_source:
 		return rate_source
 	level, _sep, driver = (x.strip() for x in rate_source.partition("·"))

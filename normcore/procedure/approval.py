@@ -93,6 +93,11 @@ def return_history(events):
 			submits += 1
 		elif to == DRAFT and frm in _LEVELS:
 			returns.append(
-				{"level": _LEVELS[frm], "by": e.get("user"), "at": e.get("event_time"), "reason": e.get("detail")}
+				{
+					"level": _LEVELS[frm],
+					"by": e.get("user"),
+					"at": e.get("event_time"),
+					"reason": e.get("detail"),
+				}
 			)
 	return {"returns": returns, "submit_count": submits, "last_return": returns[-1] if returns else None}

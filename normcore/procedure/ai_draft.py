@@ -414,6 +414,8 @@ def split_table_rows(chunk):
 	if cur:
 		rows.append(cur)
 	return opening, [chunk[a:b].rstrip() for a, b in rows]
+
+
 TARGET_STEP = re.compile(r"^step:(\d+)$")
 
 

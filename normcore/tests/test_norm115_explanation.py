@@ -22,12 +22,15 @@ class TestNorm115Explanation(FrappeTestCase):
 
 	def test_L6_structure_cong_du_100_va_nhan_tieng_viet(self):
 		frappe.set_user(FIN)
-		sc = frappe.get_value("NC Service Cost", {"costing_run": self.run.name, "technical_service": "DV-TEST-A"})
+		sc = frappe.get_value(
+			"NC Service Cost", {"costing_run": self.run.name, "technical_service": "DV-TEST-A"}
+		)
 		e = costing_api.get_explanation(sc)
 		self.assertEqual(round(sum(x["share_pct"] for x in e["structure"]), 1), 100.0)
-		self.assertEqual(round(sum(x["amount"] for x in e["structure"]), 2), round(float(e["header"]["full_cost"]), 2))
+		self.assertEqual(
+			round(sum(x["amount"] for x in e["structure"]), 2), round(float(e["header"]["full_cost"]), 2)
+		)
 		for x in e["structure"]:
 			self.assertNotIn(x["label"], ("LABOR", "DRUG_SUPPLY", "ALLOCATION"))
 		for ln in e["allocation_lines"]:
 			self.assertNotEqual(ln["component_label"], "")
-

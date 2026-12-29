@@ -72,7 +72,12 @@ def below_cost_reason(item):
 	if not is_below_cost(proposed, full):
 		return None
 	calc, rounded = item.get("calculated_price"), item.get("rounded_price")
-	if calc is not None and rounded is not None and _dec(proposed) == _dec(rounded) and _dec(calc) >= _dec(full):
+	if (
+		calc is not None
+		and rounded is not None
+		and _dec(proposed) == _dec(rounded)
+		and _dec(calc) >= _dec(full)
+	):
 		return "rounding"
 	return "price"
 
