@@ -9,7 +9,7 @@
 							<td>{{ r.test_system }}</td><td class="num">{{ n0(r.run_days_per_year) }}</td>
 							<td class="num">{{ r.est ? n0(r.est.iqc_tests) : "—" }}</td><td class="num">{{ r.est ? n0(r.est.calibration_tests) : "—" }}</td>
 							<td><span v-if="r.est && !r.est.complete" class="tag w">{{ __("Chưa đủ dữ liệu") }}</span><span v-if="r.warn" class="tag e">{{ r.warn }}</span></td>
-							<td><a class="b" :href="'/app/nc-qc-plan/' + encodeURIComponent(r.name)" target="_blank" rel="noopener">{{ readOnly ? __("Xem trên Desk") : __("Sửa trên Desk") }}</a></td>
+							<td><a class="b" :href="desk('nc-qc-plan', r.name)" target="_blank" rel="noopener">{{ readOnly ? __("Xem trên Desk") : __("Sửa trên Desk") }}</a></td>
 						</tr>
 						<tr v-if="!rows.length"><td colspan="6" class="mut">{{ __("Chưa có kế hoạch chất lượng nào.") }}</td></tr>
 					</tbody>
@@ -26,6 +26,7 @@ import { call, getDoc, getList } from "../../api.js";
 import { useLoad } from "../../load.js";
 import { n0 } from "../../format.js";
 import { __ } from "../../i18n.js";
+import { deskUrlFromSlug } from "../../desk.js";
 
 // xn.cl (SCR-DSK-033): đọc NC QC Plan; số test ước tính từ qc_plan.estimate_tests và cảnh báo từ qc_plan.missing_iqc_warning (server tính).
 export default {
@@ -48,7 +49,7 @@ export default {
 				})
 			);
 		});
-		return { state, error, reload, rows: computed(() => data.value || []), n0, __ };
+		return { state, error, reload, rows: computed(() => data.value || []), n0, desk: deskUrlFromSlug, __ };
 	},
 };
 </script>

@@ -30,6 +30,7 @@ import { runReport } from "../api.js";
 import { useLoad } from "../load.js";
 import { n0, n2, ngay } from "../format.js";
 import { __ } from "../i18n.js";
+import { deskUrlFromSlug } from "../desk.js";
 
 // Màn hình báo cáo chỉ đọc: frappe.desk.query_report.run; số liệu nguyên từ server, client chỉ định dạng.
 const NUM = new Set(["Currency", "Float", "Int", "Percent"]);
@@ -65,7 +66,7 @@ export default {
 			if (c.fieldtype === "Date") return ngay(v);
 			return v;
 		};
-		const deskUrl = "/app/query-report/" + encodeURIComponent(props.report);
+		const deskUrl = deskUrlFromSlug("query-report", props.report);
 		return { values, applied, state, error, reload, cols, rows, show, deskUrl, message: computed(() => (data.value && data.value.message) || ""), __ };
 	},
 };

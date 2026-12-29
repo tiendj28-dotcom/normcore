@@ -19,7 +19,7 @@
 					</tbody>
 				</table>
 			</div>
-			<p class="mut sm">{{ __("Gợi ý, chọn, kịch bản: làm ở Desk (trang so sánh giá).") }} <a href="/app/price-compare" target="_blank" rel="noopener">{{ __("Mở trên Desk") }}</a></p>
+			<p class="mut sm">{{ __("Gợi ý, chọn, kịch bản: làm ở Desk (trang so sánh giá).") }} <a :href="desk('price-compare')" target="_blank" rel="noopener">{{ __("Mở trên Desk") }}</a></p>
 		</section>
 	</NcScreen>
 </template>
@@ -31,6 +31,7 @@ import { call, getList } from "../../api.js";
 import { useLoad } from "../../load.js";
 import { dg, n0, n2 } from "../../format.js";
 import { __ } from "../../i18n.js";
+import { deskUrlFromSlug } from "../../desk.js";
 
 // tc.gia.ss (SCR-DSK-026), mức đọc: price_compare.get_comparison. Gợi ý và kịch bản chưa làm trên /nc (mở Desk).
 export default {
@@ -51,7 +52,7 @@ export default {
 				note.value = e.message;
 			}
 		});
-		return { state, error, reload, run, cmp, note, runs: computed(() => data.value || []), dg, n0, n2, __ };
+		return { state, error, reload, run, cmp, note, runs: computed(() => data.value || []), dg, n0, n2, desk: deskUrlFromSlug, __ };
 	},
 };
 </script>

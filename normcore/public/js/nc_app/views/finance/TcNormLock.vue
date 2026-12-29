@@ -9,7 +9,7 @@
 						<tr v-for="r in rows" :key="r.name">
 							<td><NcName :name="r.technical_service_name" :code="r.name" /></td><td>{{ r.technical_service_name }}</td><td>{{ r.department }}</td><td class="num">{{ r.version_no }}</td>
 							<td class="nw">
-								<a class="b" :href="'/app/nc-norm-set/' + encodeURIComponent(r.name)" target="_blank" rel="noopener">{{ __("Xem trên Desk") }}</a>
+								<a class="b" :href="desk('nc-norm-set', r.name)" target="_blank" rel="noopener">{{ __("Xem trên Desk") }}</a>
 								<template v-if="!readOnly">
 									<button type="button" class="b p" :disabled="busy" @click="lock(r)">{{ __("Khóa") }}</button>
 									<button type="button" class="b" :disabled="busy" @click="ask(r)">{{ __("Trả lại") }}</button>
@@ -38,6 +38,7 @@ import { lockWarningLines } from "../../warnings.js";
 import { call, getList } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { __ } from "../../i18n.js";
+import { deskUrlFromSlug } from "../../desk.js";
 
 // tc.kh (SCR-DSK-014): đọc NC Norm Set "Đã xác nhận chuyên môn"; Khóa → norm.lock_set, Trả lại → norm.return_set (lý do bắt buộc).
 export default {
@@ -75,7 +76,7 @@ export default {
 		}
 		const rows = computed(() => data.value || []);
 		return {
-			state, error, reload, rows, busy, note, dlgError, returning, reason,
+			desk: deskUrlFromSlug, state, error, reload, rows, busy, note, dlgError, returning, reason,
 			title: computed(() => (rows.value.length ? __("{0} bộ định mức chờ khóa", [rows.value.length]) : __("Khóa định mức"))),
 			locking,
 			lock: async (r) => {

@@ -2,7 +2,7 @@
 const slugOf = (doctype) => String(doctype).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export function deskBase() {
-	const base = (window.nc_boot && window.nc_boot.desk_base) || "/app";
+	const base = (window.nc_boot && window.nc_boot.boot && window.nc_boot.boot.desk_base) || "/app";
 	return base.replace(/\/+$/, "");
 }
 
@@ -12,7 +12,7 @@ export function deskUrl(doctype, name) {
 	return name ? path + "/" + encodeURIComponent(name) : path;
 }
 
-// Từ slug dựng sẵn ("nc-service-cost") hoặc đường dẫn cũ "/app/...".
+// Từ slug dựng sẵn ("nc-service-cost").
 export function deskUrlFromSlug(slug, name) {
 	const path = deskBase() + "/" + slug;
 	return name ? path + "/" + encodeURIComponent(name) : path;

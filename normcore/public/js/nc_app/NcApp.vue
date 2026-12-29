@@ -7,7 +7,7 @@
 			<component :is="view.component" v-if="allowed && view" :key="screen + arg" v-bind="{ ...(view.props || {}), readOnly: boot.read_only, arg }" />
 			<main v-else class="cols">
 				<NcState v-if="!allowed" state="perm" />
-				<NcState v-else state="wip" :desk-url="'/app'" />
+				<NcState v-else state="wip" :desk-url="deskBase()" />
 			</main>
 			<section v-if="allowed && desk.length" class="card nc-desk" style="margin:12px 24px">
 				<h2>{{ __("Làm trên Desk") }}</h2>
@@ -28,6 +28,7 @@ import { VIEWS } from "./views/index.js";
 import { toastText } from "./load.js";
 import { deskLinks } from "./screens.js";
 import { __ } from "./i18n.js";
+import { deskBase } from "./desk.js";
 
 const read = () => (location.hash || "").replace(/^#/, "").split("/")[0];
 const readArg = () => decodeURIComponent((location.hash || "").replace(/^#/, "").split("/").slice(1).join("/"));
@@ -62,7 +63,7 @@ export default {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
 			location.href = "/login";
 		};
-		return { boot, screen, arg, toastText, __, desk: computed(() => deskLinks(screen.value, arg.value)), view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value || boot.read_only), logout };
+		return { boot, screen, arg, toastText, deskBase, __, desk: computed(() => deskLinks(screen.value, arg.value)), view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value || boot.read_only), logout };
 	},
 };
 </script>
