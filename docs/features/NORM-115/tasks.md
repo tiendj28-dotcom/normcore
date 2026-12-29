@@ -27,7 +27,7 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 - [x] T16 Menu con Tài chính, So sánh phiên bản (UI 2.1, 3.5; T8, L1) — done-when: trên site dev mười màn hình T8 mở được từ menu con; `#tk.ss` hiện câu chữ và danh sách khác nhau, không có `{`; ghi log
 - [x] T17 Liên kết Desk (TD 4.7; G26) — done-when: `grep -rn "\"/app/\|'/app/" normcore/public/js/nc_app/` không có kết quả; trên site dev mọi nút "Mở trên trang quản trị" mở đúng bản ghi; tái hiện trên site rà soát (hoặc ghi lý do không truy cập được) và ghi kết luận nguyên nhân vào log (ASM-12)
 - [x] T18 AI tách bước theo bảng (TD 4.6, sửa 29/12/2026; G48): chép `docs/features/NORM-115/mau-g48-2633-qt10-steps.txt` sang `normcore/tests/unit/data/norm115_2633_qt10_steps.txt`; `split_table_rows`, sửa `split_steps` — done-when: `pytest normcore/tests/unit/test_norm115_ai_split.py` xanh (đủ 6 ý a–f ở TD 4.6) và `pytest normcore/tests/unit -k "split_steps or ai_draft"` xanh
-- [ ] T19 **Điểm dừng Đợt 1** — done-when: chạy các lệnh của T60, đẩy nhánh, mở hoặc cập nhật PR; bình luận trên issue: mã đã xong (22), mã chưa xong kèm lý do, bằng chứng; chờ chủ dự án rà soát trên site rồi mới làm T20
+- [x] T19 **Điểm dừng Đợt 1** — done-when: chạy các lệnh của T60, đẩy nhánh, mở hoặc cập nhật PR; bình luận trên issue: mã đã xong (22), mã chưa xong kèm lý do, bằng chứng; chờ chủ dự án rà soát trên site rồi mới làm T20
 
 ## Đợt 2 — dễ dùng trên các màn hình đang có (49 việc)
 
