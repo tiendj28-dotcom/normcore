@@ -56,3 +56,11 @@ export const DESK = {
 };
 export const deskLinks = (screen, arg) =>
 	(DESK[screen] || []).map(([label, withArg, plain, suffix]) => [label, arg && withArg ? withArg.replace("{arg}", encodeURIComponent(arg)) : suffix ? plain + "/" + suffix : plain || withArg.replace("/{arg}", "")]);
+
+// Nhãn mục con của menu Tài chính kế toán (NORM-115 T8).
+export const SUB_LABEL = {
+  "tc.dv.ts": "Bộ tham số", "tc.dv.kt": "Số liệu kế toán", "tc.dv.sl": "Sản lượng và phân bổ", "tc.dv.cls": "Sản lượng cận lâm sàng",
+  "tc.tg.thieu": "Dữ liệu còn thiếu", "tc.kh": "Khóa định mức", "tc.tg.kq": "Các lần tính giá", "tc.tg.gt": "Bảng giải trình",
+  "tc.tg.dn": "Phân tích độ nhạy", "tc.tg.ss": "So hai lần tính", "tc.ds.cp": "Đối soát chi phí", "tc.ds.vc": "Đối soát vật chất",
+  "tc.gia.tc": "Giá tham chiếu", "tc.gia.ss": "Bàn so sánh giá", "tc.gia.pa": "Phương án giá", "tc.gia.xh": "Xuất hồ sơ",
+};

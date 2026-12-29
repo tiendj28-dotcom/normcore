@@ -296,7 +296,12 @@ def compare_versions(base, target):
 	if a.name == b.name or (a.technical_service, a.department) != (b.technical_service, b.department):
 		frappe.throw(_("Chỉ so sánh hai phiên bản của cùng một quy trình (dịch vụ, khoa)"))
 	result = diff.diff_procedures(_diff_input(a), _diff_input(b), SECTIONS)
-	return {"base": _header(a), "target": _header(b), **result}
+	service_name = frappe.db.get_value("NC Technical Service", a.technical_service, "service_name")
+	return {
+		"base": dict(_header(a), service_name=service_name),
+		"target": dict(_header(b), service_name=service_name),
+		**result,
+	}
 
 
 def _relations(citations):
