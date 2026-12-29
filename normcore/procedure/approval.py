@@ -82,3 +82,17 @@ def effective_procedure(published, service, department, on_date):
 def overdue(pending, today, days):
 	"""Các mục chờ duyệt quá hạn: (today - entered_on).days >= days (FR-WF-013)."""
 	return [p for p in pending if (today - p["entered_on"]).days >= days]
+
+
+def return_history(events):
+	"""Lịch sử trả lại và gửi lại từ các sự kiện chuyển trạng thái, theo thời gian (NORM-115 G9, G24, G41, G42)."""
+	returns, submits = [], 0
+	for e in events:
+		frm, to = e.get("from_state"), e.get("to_state")
+		if frm == DRAFT and to == WAIT_HEAD:
+			submits += 1
+		elif to == DRAFT and frm in _LEVELS:
+			returns.append(
+				{"level": _LEVELS[frm], "by": e.get("user"), "at": e.get("event_time"), "reason": e.get("detail")}
+			)
+	return {"returns": returns, "submit_count": submits, "last_return": returns[-1] if returns else None}

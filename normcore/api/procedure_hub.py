@@ -112,9 +112,13 @@ def get_tasks():
 	cards += [{"kind": "review", "name": r["name"], "state": r["workflow_state"]} for r in review]
 	total = len(cards)
 	cards = cards[:MAX_CARDS]
+	history = workflow.history_for([c["name"] for c in cards if c["kind"] == "approve"])
 	for card in cards:
 		service, version = frappe.db.get_value(DT, card["name"], ["technical_service", "version_no"])
 		card.update(service=service, service_name=services.get(service) or service, version_no=version)
+		if card["kind"] == "approve":
+			h = history.get(card["name"]) or {}
+			card.update(submit_count=h.get("submit_count", 0), last_return=h.get("last_return"))
 		if card["kind"] == "draft":
 			reject = workflow._last_reject(card["name"])
 			card["returned"] = {"at": reject["at"], "reason": reject["reason"]} if reject else None

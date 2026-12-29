@@ -48,3 +48,56 @@ class TestNorm115SubmitCheck(FrappeTestCase):
 			frappe.db.get_value("NC Clinical Procedure", self.proc.name, "workflow_state"),
 			"Chờ hội đồng thẩm định",
 		)
+
+
+class TestNorm115CouncilAndHistory(FrappeTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		service, department, _job = make_base()
+		self.proc = make_procedure(service, department)
+		self.secretary = make_user("n115.sec@example.com", "NC Council Member")
+		self.member = make_user("n115.member@example.com", "NC Council Member")
+		self.clinician = make_user("n115.clin@example.com", "NC Clinician")
+		settings = frappe.get_single("NC Settings")
+		settings.council_secretary = self.secretary
+		settings.save(ignore_permissions=True)
+		to_state(self.proc, "Chờ hội đồng thẩm định")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _item(self):
+		return next(i for i in wf.council_queue()["items"] if i["name"] == self.proc.name)
+
+	def test_thanh_vien_khong_phai_thu_ky_thay_hang_cho_khong_co_hanh_dong(self):
+		frappe.set_user(self.member)
+		out = wf.council_queue()
+		self.assertFalse(out["is_secretary"])
+		self.assertEqual(self._item()["actions"], [])
+		wf.add_review_comment(self.proc.name, "Ý kiến của thành viên")
+		self.assertEqual(self._item()["comment_count"], 1)
+
+	def test_thu_ky_co_thong_qua_va_tu_choi(self):
+		frappe.set_user(self.secretary)
+		self.assertTrue(wf.council_queue()["is_secretary"])
+		self.assertEqual(sorted(self._item()["actions"]), sorted(["Thông qua", "Từ chối"]))
+
+	def test_nguoi_chi_giu_clinician_bi_chan(self):
+		frappe.set_user(self.clinician)
+		with self.assertRaises(frappe.PermissionError):
+			wf.council_queue()
+
+	def test_hai_lan_tu_choi_hai_cap(self):
+		to_state(self.proc, "Chờ trưởng khoa duyệt")
+		wf.apply_action(self.proc.name, "Từ chối", reason="thiếu bước")
+		to_state(self.proc, "Chờ hội đồng thẩm định")
+		frappe.set_user(self.secretary)
+		wf.apply_action(self.proc.name, "Từ chối", reason="sai liều")
+		frappe.set_user("Administrator")
+		review = wf.get_review(self.proc.name)
+		self.assertEqual([r["level"] for r in review["returns"]], ["trưởng khoa", "hội đồng"])
+		self.assertEqual(review["last_return"]["level"], "hội đồng")
+		self.assertEqual(review["last_return"]["reason"], "sai liều")
+		self.assertEqual(review["secretary"]["user"], self.secretary)
+		self.assertEqual(review["identity"]["version_no"], 1)

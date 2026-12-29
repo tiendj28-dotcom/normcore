@@ -380,8 +380,90 @@ def get_review(procedure):
 		"decision_no": doc.decision_no,
 		"effective_date": doc.effective_date,
 	}
+	history = history_for([doc.name]).get(doc.name) or approval.return_history([])
+	last_return = history["last_return"]
+	if last_return:
+		last_return = dict(last_return, by_name=frappe.utils.get_fullname(last_return["by"]))
+	out.update(
+		returns=history["returns"],
+		submit_count=history["submit_count"],
+		last_return=last_return,
+		secretary=_secretary_info(),
+		identity=_identity(doc),
+	)
 	out.update(_comments_block(doc))
 	return out
+
+
+def _secretary_info():
+	user = _secretary()
+	return {"user": user, "full_name": frappe.utils.get_fullname(user) if user else None}
+
+
+def history_for(names):
+	"""Lịch sử trả lại, gửi lại của nhiều quy trình bằng một truy vấn (NORM-115 TD 4.3)."""
+	if not names:
+		return {}
+	rows = frappe.get_all(
+		audit.EVENT,
+		{"ref_doctype": DT, "ref_name": ["in", list(names)], "event_type": "Chuyển trạng thái"},
+		["ref_name", "user", "event_time", "from_state", "to_state", "detail"],
+		order_by="event_time asc, creation asc",
+	)
+	grouped = {}
+	for r in rows:
+		grouped.setdefault(r.ref_name, []).append(r)
+	return {name: approval.return_history(grouped.get(name, [])) for name in names}
+
+
+@frappe.whitelist()
+def council_queue():
+	"""Hàng chờ hội đồng: thành viên (kể cả không phải thư ký) và NC Auditor xem được (G13)."""
+	user = frappe.session.user
+	roles = set(frappe.get_roles(user))
+	if user != "Administrator" and not roles & {ROLE_COUNCIL, "NC Auditor"}:
+		_deny(_("Bạn không có quyền xem hàng chờ hội đồng"))
+	secretary = _secretary()
+	rows = frappe.get_all(
+		DT,
+		{"workflow_state": approval.WAIT_COUNCIL},
+		["name", "technical_service", "department", "version_no", "modified"],
+		order_by="modified asc",
+	)
+	names = [r.name for r in rows]
+	history = history_for(names)
+	counts = dict(
+		frappe.db.sql(
+			"select ref_name, count(*) from `tabNC Review Comment` where ref_doctype=%s and ref_name in %s group by ref_name",
+			(DT, names or [""]),
+		)
+	)
+	items = []
+	for r in rows:
+		doc = frappe.get_doc(DT, r.name)
+		h = history[r.name]
+		identity = _identity(doc)
+		items.append(
+			{
+				"name": r.name,
+				"service": r.technical_service,
+				"service_name": identity["service_name"],
+				"department": r.department,
+				"department_name": identity["department_name"],
+				"version_no": r.version_no,
+				"since": _entered_on(r.name, approval.WAIT_COUNCIL, r.modified).isoformat(),
+				"submit_count": h["submit_count"],
+				"last_return": h["last_return"],
+				"comment_count": counts.get(r.name, 0),
+				"actions": _available_actions(doc, user),
+			}
+		)
+	return {
+		"secretary": _secretary_info(),
+		"is_secretary": bool(user) and user == secretary,
+		"can_change_secretary": "NC Admin" in roles,
+		"items": items,
+	}
 
 
 def _comments_block(doc):
