@@ -41,6 +41,26 @@ class TestNcPortal(FrappeTestCase):
 			nc_page.get_context(frappe._dict())
 		self.assertEqual(frappe.local.flags.redirect_location, "/login?redirect-to=/nc")
 
+	def test_normcore_home_dan_toi_trang_nc(self):
+		from frappe.website.path_resolver import resolve_path
+
+		self.assertEqual(resolve_path("normcore/home"), "nc")
+
+	def test_normcore_home_khach_quay_lai_dung_dia_chi(self):
+		old = getattr(frappe.local, "request", None)
+		self.addCleanup(setattr, frappe.local, "request", old)
+		frappe.set_user("Guest")
+		for path, target in (
+			("/normcore/home", "/normcore/home"),
+			("/normcore/home/", "/normcore/home"),
+			("/nc", "/nc"),
+			("//evil.example/x", "/nc"),
+		):
+			frappe.local.request = frappe._dict(path=path)
+			with self.assertRaises(frappe.Redirect):
+				nc_page.get_context(frappe._dict())
+			self.assertEqual(frappe.local.flags.redirect_location, "/login?redirect-to=" + target)
+
 	def test_trang_nc_da_dang_nhap(self):
 		ctx = nc_page.get_context(frappe._dict())
 		self.assertIn('"personas"', ctx.nc_boot)
