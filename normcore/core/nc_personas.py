@@ -3,8 +3,11 @@
 ADMIN_ROLES = ("Administrator", "System Manager")
 
 
-def _p(key, label, required, nav):
-	return {"key": key, "label": label, "required": required, "home": nav[0][0], "nav": nav}
+def _p(key, label, required, nav, subnav=None):
+	out = {"key": key, "label": label, "required": required, "home": nav[0][0], "nav": nav}
+	if subnav:
+		out["subnav"] = subnav
+	return out
 
 
 PERSONAS = [
@@ -68,6 +71,12 @@ PERSONAS = [
 			["tc.ds.cp", "Đối soát"],
 			["tc.gia.ss", "So sánh và giá"],
 		],
+		{  # NORM-115 T8: mười màn hình trước chỉ vào được qua Bản đồ
+			"Đầu vào": ["tc.dv.ts", "tc.dv.kt", "tc.dv.sl", "tc.dv.cls", "tc.tg.thieu"],
+			"Tính giá": ["tc.kh", "tc.tg.kq", "tc.tg.gt", "tc.tg.dn", "tc.tg.ss"],
+			"Đối soát": ["tc.ds.cp", "tc.ds.vc"],
+			"So sánh và giá": ["tc.gia.tc", "tc.gia.ss", "tc.gia.pa", "tc.gia.xh"],
+		},
 	),
 	_p(
 		"nl",
@@ -114,3 +123,21 @@ def is_read_only(roles):
 	"""Chỉ giữ NC Auditor trong các vai NC."""
 	nc = {r for r in (roles or []) if r.startswith("NC ")}
 	return nc == {"NC Auditor"}
+
+
+def desk_base(major, override=None):
+	"""Địa chỉ gốc của Desk để dựng liên kết từ /nc (AMD-NORM115-02 mục 3, G26)."""
+	if override:
+		return override
+	return "/desk" if major >= 16 else "/app"
+
+
+def persona_cards(personas):
+	"""Mỗi vai một thẻ trên màn chọn vai (C13); không lặp khóa."""
+	seen, cards = set(), []
+	for x in personas:
+		if x["key"] in seen:
+			continue
+		seen.add(x["key"])
+		cards.append({"key": x["key"], "label": x["label"], "home": x["home"]})
+	return cards
