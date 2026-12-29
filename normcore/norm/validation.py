@@ -272,3 +272,21 @@ def effective_parameter_set(rows, today: date):
 	if not ok:
 		return None
 	return max(ok, key=lambda r: (r["effective_from"], r.get("name") or ""))
+
+
+def lock_warnings(lines, steps):
+	"""Cảnh báo không chặn khi xác nhận, khóa bộ định mức (NORM-115 G34, ASM-NORM115-14).
+
+	`lines`: dict có `line_id`, `item_label`, `step_id`, `missing_price`, `is_excluded`.
+	"""
+	live = [x for x in lines if not x.get("is_excluded")]
+	missing = [
+		{"line_id": x.get("line_id"), "item_label": x.get("item_label")}
+		for x in live
+		if x.get("missing_price")
+	]
+	covered = {x.get("step_id") for x in lines}
+	uncovered = [
+		{"step_id": s["step_id"], "step_title": s["step_title"]} for s in steps if s["step_id"] not in covered
+	]
+	return {"lines_missing_price": missing, "steps_without_resources": uncovered}

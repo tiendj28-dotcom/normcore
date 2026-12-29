@@ -285,7 +285,7 @@ def get_norm_set(name):
 	cap, cap_src = ctl.effective_wastage_cap()
 	prices = _Prices()
 	labels = {}
-	lines, summary_rows = [], []
+	lines, summary_rows, warn_rows = [], [], []
 	for r in ns.lines:
 		d = _dict(r)
 		deferred = _deferred(d)
@@ -308,6 +308,15 @@ def get_norm_set(name):
 			}
 		)
 		lines.append(d)
+		warn_rows.append(
+			{
+				"line_id": d["line_id"],
+				"item_label": d["resource_label"] or d.get("resource_text") or d["line_id"],
+				"step_id": d["step_id"],
+				"missing_price": cost is None and not deferred,
+				"is_excluded": bool(d["is_excluded"]),
+			}
+		)
 		d["step_removed"] = bool(d.get("step_removed"))
 		key = "service" if d["service_level"] else (d["step_id"] or "service")
 		summary_rows.append(
@@ -352,6 +361,7 @@ def get_norm_set(name):
 	missing = steps_without_lines(step_keys, [x for x in lines]) if ns.status == DRAFT else []
 	step_title = {s["step_id"]: s["step_title"] for s in steps}
 	return {
+		"lock_warnings": validation.lock_warnings(warn_rows, steps),
 		"steps_without_lines": [{"step_id": m, "step_title": step_title.get(m)} for m in missing],
 		"doc": {
 			"newer_procedure": _newer_procedure(ns) if ns.status != REPLACED_STATUS else None,
