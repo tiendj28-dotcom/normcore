@@ -10,7 +10,7 @@ from frappe.utils import getdate, nowdate
 
 from normcore.core import audit, notify, settings
 from normcore.core import permissions as scope
-from normcore.procedure import approval, diff, printing, validation
+from normcore.procedure import ai_draft, approval, diff, printing, validation
 
 DT = "NC Clinical Procedure"
 COMMENT = "NC Review Comment"
@@ -148,6 +148,45 @@ def pending_for(user):
 # ---- hành động -------------------------------------------------------------------------------------------
 
 
+CONTENT_CHECKED_ACTIONS = ("Đồng ý", "Thông qua", "Ban hành")
+
+
+def _content_errors(doc):
+	return validation.submit_errors(_rows(doc, "steps"), _rows(doc, "resources"), _rows(doc, "citations"))
+
+
+def _identity(doc):
+	service_name, department_name = None, None
+	if doc.technical_service:
+		service_name = frappe.db.get_value("NC Technical Service", doc.technical_service, "service_name")
+	if doc.department:
+		department_name = frappe.db.get_value("NC Department", doc.department, "department_name")
+	return {
+		"name": doc.name,
+		"service": doc.technical_service,
+		"service_name": service_name,
+		"department": doc.department,
+		"department_name": department_name,
+		"version_no": doc.version_no,
+	}
+
+
+@frappe.whitelist()
+def get_submit_check(procedure):
+	"""Lỗi chặn, cảnh báo không chặn và khối nhận diện cho hộp xác nhận (NORM-115 TD 4.1; G1, G35)."""
+	if not frappe.has_permission(DT, "read", doc=procedure):
+		_deny(_("Bạn không có quyền xem quy trình này"))
+	doc = frappe.get_doc(DT, procedure)
+	sections = {key: doc.get(key) for key in ai_draft.SECTION_KEYS}
+	return {
+		"errors": _content_errors(doc),
+		"warnings": validation.submit_warnings(
+			sections, _rows(doc, "steps"), _rows(doc, "resources"), ai_draft.SECTION_KEYS
+		),
+		"identity": _identity(doc),
+	}
+
+
 def _rows(doc, table):
 	return [row.as_dict() for row in doc.get(table) or []]
 
@@ -170,20 +209,22 @@ def apply_action(procedure, action, reason=None, decision_no=None, effective_dat
 
 	reason = (reason or "").strip()
 	if action == "Gửi duyệt":
-		errors = validation.submit_errors(
-			_rows(doc, "steps"), _rows(doc, "resources"), _rows(doc, "citations")
-		)
+		errors = _content_errors(doc)
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Chưa gửi duyệt được"))
-	elif action == "Thông qua" and not _secretary():
-		frappe.throw(_("Chưa cấu hình thư ký hội đồng ở Cài đặt Normcore"))
-	elif action == "Ban hành":
-		decision_no = (decision_no or "").strip()
-		if not decision_no or not effective_date:
-			frappe.throw(_("Cần nhập số quyết định ban hành và ngày hiệu lực"))
-		doc.decision_no = decision_no
-		doc.effective_date = getdate(effective_date)
-		doc.needs_review = 0  # FR-LIB-009: ban hành xong là đã rà soát (ASM-021-06)
+	elif action in CONTENT_CHECKED_ACTIONS:
+		errors = _content_errors(doc)  # NORM-115 G1, G35: lỗi nội dung chặn cả Đồng ý, Thông qua, Ban hành
+		if errors:
+			frappe.throw("<br>".join(errors), title=_("Quy trình còn lỗi, chưa duyệt được"))
+		if action == "Thông qua" and not _secretary():
+			frappe.throw(_("Chưa cấu hình thư ký hội đồng ở Cài đặt Normcore"))
+		if action == "Ban hành":
+			decision_no = (decision_no or "").strip()
+			if not decision_no or not effective_date:
+				frappe.throw(_("Cần nhập số quyết định ban hành và ngày hiệu lực"))
+			doc.decision_no = decision_no
+			doc.effective_date = getdate(effective_date)
+			doc.needs_review = 0  # FR-LIB-009: ban hành xong là đã rà soát (ASM-021-06)
 	elif action == "Từ chối" and not reason:
 		frappe.throw(_("Cần nhập lý do từ chối"))
 	elif action == "Thu hồi":

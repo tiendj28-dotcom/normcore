@@ -3,6 +3,9 @@
 Đầu vào là danh sách dict có khóa như trường của DocType con. Liệt kê hết lỗi một lần, thứ tự cố định.
 """
 
+import html
+import re
+
 
 def _blank(value):
 	return value is None or not str(value).strip()
@@ -38,3 +41,27 @@ def submit_errors(steps, resources, citations):
 		if r.get("ai_suggested"):
 			errors.append(f"Dòng nguồn lực {r.get('resource_row_id')} còn là đề xuất AI chưa xử lý")
 	return errors
+
+
+def _html_blank(value):
+	"""Trống = None, chỉ khoảng trắng, hoặc HTML không có chữ."""
+	if value is None:
+		return True
+	text = re.sub(r"<[^>]*>", " ", str(value))
+	text = html.unescape(text).replace("\xa0", " ")
+	return not text.strip()
+
+
+def submit_warnings(sections, steps, resources, labels=None):
+	"""Cảnh báo (không chặn) trước khi duyệt (NORM-115 G1, G35, ASM-NORM115-03)."""
+	labels = labels or {}
+	empty = [
+		{"key": key, "label": labels.get(key, key)} for key, value in sections.items() if _html_blank(value)
+	]
+	with_resources = {r.get("step_id") for r in resources if r.get("step_id")}
+	missing = [
+		{"step_id": s.get("step_id"), "step_title": s.get("step_title")}
+		for s in steps
+		if s.get("step_id") not in with_resources
+	]
+	return {"empty_sections": empty, "steps_without_resources": missing}
