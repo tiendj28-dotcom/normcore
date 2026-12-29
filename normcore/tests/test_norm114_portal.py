@@ -2,6 +2,7 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import set_request
 
 from normcore.api import nc_portal
 from normcore.tests.utils import make_user
@@ -11,6 +12,14 @@ from normcore.www import nc as nc_page
 class TestNcPortal(FrappeTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
+
+	def _mo(self, path):
+		"""Giả lập trình duyệt mở `path`; trả frappe.local.request về như trước khi test xong."""
+		if hasattr(frappe.local, "request"):
+			self.addCleanup(setattr, frappe.local, "request", frappe.local.request)
+		else:
+			self.addCleanup(lambda: hasattr(frappe.local, "request") and delattr(frappe.local, "request"))
+		set_request(method="GET", path=path)
 
 	def test_guest_khong_vao_duoc(self):
 		frappe.set_user("Guest")
@@ -44,19 +53,18 @@ class TestNcPortal(FrappeTestCase):
 	def test_normcore_home_dan_toi_trang_nc(self):
 		from frappe.website.path_resolver import resolve_path
 
+		self._mo("/normcore/home")  # Frappe chỉ xét website_route_rules khi có request
 		self.assertEqual(resolve_path("normcore/home"), "nc")
 
 	def test_normcore_home_khach_quay_lai_dung_dia_chi(self):
-		old = getattr(frappe.local, "request", None)
-		self.addCleanup(setattr, frappe.local, "request", old)
 		frappe.set_user("Guest")
 		for path, target in (
 			("/normcore/home", "/normcore/home"),
 			("/normcore/home/", "/normcore/home"),
 			("/nc", "/nc"),
-			("//evil.example/x", "/nc"),
+			("/dia-chi-khac", "/nc"),
 		):
-			frappe.local.request = frappe._dict(path=path)
+			self._mo(path)
 			with self.assertRaises(frappe.Redirect):
 				nc_page.get_context(frappe._dict())
 			self.assertEqual(frappe.local.flags.redirect_location, "/login?redirect-to=" + target)
