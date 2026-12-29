@@ -492,6 +492,8 @@ Người dùng thấy hai kiểu giao diện; ba trang tùy biến phải theo p
 
 **[NORM-114]** Thêm bề mặt thứ hai `/nc` theo AMD-NORM114-01; Desk vẫn là bề mặt chính, đủ chức năng.
 
+**[NORM-115]** Bề mặt `/nc` được gọi API ghi sẵn có và API mới trong `normcore/api/` theo AMD-NORM115-01 mục 2; liên kết sang Desk dựng từ `desk_base` (AMD-NORM115-02 mục 3).
+
 **[1.1]** Phân hệ E thêm một trang tùy biến nhẹ, `sensitivity` (SCR-DSK-040), theo cùng quy tắc: chỉ đọc qua API whitelisted và không ghi dữ liệu. Lưới định mức `norm-grid` thêm cột cấp phát sinh và ô chọn nhân k.
 
 ### ADR-011: Phê duyệt bằng Frappe Workflow cộng bản ghi ý kiến

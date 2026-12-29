@@ -123,7 +123,7 @@ erDiagram
 | :-- | :-- | :-- | :-- |
 | event_time | Thời điểm | Datetime | |
 | user | Người thực hiện | Link User | |
-| event_type | Loại sự kiện | Select | Chuyển trạng thái / Khóa / Xuất tệp / Đổi cấu hình / Gọi AI / Nhập tệp / Xóa **[AMD-006]** |
+| event_type | Loại sự kiện | Select | Chuyển trạng thái / Khóa / Xuất tệp / Đổi cấu hình / Gọi AI / Nhập tệp / Xóa **[AMD-006]** / Sửa nội dung **[AMD-NORM115-02]** |
 | ref_doctype, ref_name | Bản ghi | Link DocType, Dynamic Link | |
 | from_state, to_state | Trạng thái trước, sau | Data | |
 | detail | Chi tiết | Small Text | Lý do từ chối, tên tệp xuất |
