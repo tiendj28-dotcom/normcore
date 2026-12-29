@@ -98,13 +98,24 @@ Test: `test_norm115_norm_warnings.py` (thuần), `test_norm115_time_study.py` (s
 
 Test: `test_norm115_below_cost.py` (thuần: 91.942 → 91.900 với giá tính ≥ giá thành → "rounding"; giá đề xuất 280.000 < 287.745,46 → "price"); `test_norm115_home_price.py` (site: tạo phương án "Đã duyệt" cho một dịch vụ test → mức "price_approved" của dịch vụ đó; không đụng dữ liệu test FEAT-002); `test_norm115_explanation.py` (site: tổng `structure.amount` = `full_cost` trên một lần tính có phân bổ; nhãn không còn mã `LABOR`, `DRUG_SUPPLY`…).
 
-### 4.6 AI tách bước (G48; ASM-07)
+### 4.6 AI tách bước (G48; ASM-07) — **[sửa 29/12/2026, quyết định BA cho câu hỏi T18 của Dev]**
 
-- `procedure/ai_draft.py::split_table_steps(text)` (thuần): nhận phần "Các bước" của mục nguồn. Nhận dạng bảng hai cột "Các bước | Nội dung" theo cách `library/sections.py` lưu bảng (Dev xác định từ văn bản thật của 2633/QĐ-BYT quy trình 10 trên site, lưu làm tệp mẫu `normcore/tests/unit/data/norm115_2633_qt10_steps.txt`). Mỗi dòng dữ liệu → `(tên = cột "Các bước", mô tả = chuỗi con nguyên văn của dòng, "Thực hiện")`; bỏ mọi dòng tiêu đề "Các bước Nội dung". Không nhận ra bảng → `None`.
-- `split_steps` gọi `split_table_steps` trước; có kết quả thì dùng, không thì cách cũ. Phần "Nhận định kết quả" của mục nguồn (nếu `_parts_of` có) thêm một bước "Nhận định kết quả", giai đoạn "Kết thúc".
-- DI-08 giữ: mô tả là chuỗi con của phần nguồn.
+**Tệp mẫu (có sẵn, không cần site):** `docs/features/NORM-115/mau-g48-2633-qt10-steps.txt` là phần `steps` của mục "10 Plasmodium (Ký sinh trùng sốt rét) nhuộm soi định tính", sinh từ PDF có trong kho mã `normcore/procedure/data/qtkt/QD-2633-BYT-Vi-sinh-Tap-1.pdf` qua đúng đường nạp của hệ thống (`library.extract.extract_pages` → `library.sections.split_sections(pages, True)` → `Section.parts["steps"]`). Mục 10 có mẫu xét nghiệm (`layout_of` = LAB). Dev chép nguyên tệp sang `normcore/tests/unit/data/norm115_2633_qt10_steps.txt`. Lệnh sinh lại (bench python có `pypdf`, không chạm CSDL):
 
-Test: `test_norm115_ai_split.py`: tệp mẫu cho đúng 6 bước "Thực hiện" theo thứ tự (làm tiêu bản, cố định, pha Giemsa, nhuộm, rửa, soi kính) cộng một bước "Nhận định kết quả"; không bước nào chứa "Các bước Nội dung"; văn bản kiểu `6.1`, `6.2` cũ cho kết quả như trước (test cũ của `split_steps` vẫn xanh). Không gọi AI thật.
+```
+~/frappe-bench/env/bin/python -c "import sys;sys.path.insert(0,'.');from normcore.library import extract,sections;p=extract.extract_pages(open('normcore/procedure/data/qtkt/QD-2633-BYT-Vi-sinh-Tap-1.pdf','rb').read(),'x.pdf');s=[x for x in sections.split_sections(p,True) if x.section_no=='10' and 'Plasmodium' in x.heading][0];print(s.parts['steps'],end='')"
+```
+
+**Cấu trúc thật của phần (khác giả định ban đầu):** bảng không phải một phần riêng; nó nằm trong mục `4.1. Các bước thực hiện`, mỗi dòng bảng là một dòng chữ `<số> <nội dung>`, dòng tiêu đề `Các bước Nội dung` lặp lại sau mỗi lần sang trang (kèm dòng trống). "Nhận định kết quả" là mục `4.2`, "Trả kết quả và lưu trữ hồ sơ" là mục `4.3`, cùng phần `steps`. Cách cũ cắt theo `4.n` nên cho 3 bước, bước 4.1 chứa cả 6 thao tác và hai dòng tiêu đề bảng (đúng hiện tượng G48).
+
+**Cách tách mới** (hàm thuần trong `procedure/ai_draft.py`):
+
+- `split_table_rows(chunk)`: trong một đoạn bước (đoạn đã cắt theo `6.n`/`4.n`), nếu có ít nhất một dòng khớp `^\s*Các bước\s+Nội dung\s*$` thì: dòng trước tiêu đề bảng đầu tiên (bỏ dòng đầu mục, ví dụ `4.1. Các bước thực hiện`) là phần mở đầu; mỗi dòng khớp `^\s*(\d{1,2})\s+(\S.*)$` sau tiêu đề bảng mở một dòng bảng; dòng không trống, không khớp số và không phải tiêu đề bảng nối vào dòng bảng đang mở (nội dung ngắt dòng); bỏ dòng trống và mọi dòng tiêu đề bảng. Không có tiêu đề bảng → `None`.
+- `split_steps` (sửa): với đoạn có `split_table_rows` khác `None`: phần mở đầu (nếu có chữ) thành một bước giai đoạn "Chuẩn bị", tên = dòng đầu của phần mở đầu bỏ số mục (ví dụ "Xử lý bệnh phẩm: theo quy trình của phòng xét nghiệm."), cắt 140 ký tự; mỗi dòng bảng thành một bước giai đoạn "Thực hiện", tên = nội dung dòng đã gộp khoảng trắng (cắt 140), mô tả = chuỗi con nguyên văn của dòng (có thể gồm dòng nối). Đoạn không có bảng giữ nguyên cách cũ. Đoạn có tiêu đề bắt đầu "Nhận định kết quả" lấy giai đoạn "Kết thúc" (ASM-NORM115-07); quy tắc "kết thúc", "vô cảm" cũ giữ nguyên.
+- Kết quả với tệp mẫu (thứ tự): 1 "Xử lý bệnh phẩm…" (Chuẩn bị); 2–7 sáu thao tác "Làm tiêu bản giọt máu đặc và giọt máu đàn để khô.", "Cố định giọt máu đàn bằng cồn 96°.", "Pha dung dịch Giemsa…", "Nhuộm lam…", "Rửa nước, để khô.", "Quan sát kính hiển vi vật kính 100X." (Thực hiện); 8 "Nhận định kết quả" (Kết thúc); 9 "Trả kết quả và lưu trữ hồ sơ" (giai đoạn theo quy tắc cũ, "Thực hiện"). Đạt tiêu chí phiếu: 6 bước thực hiện riêng đúng thứ tự và một bước nhận định kết quả; bước 1 và 9 là nội dung có thật của hướng dẫn, giữ để không mất chữ.
+- DI-08 giữ: mọi mô tả là chuỗi con của phần nguồn (`reflow` áp sau như hiện nay).
+
+Test: `normcore/tests/unit/test_norm115_ai_split.py` đọc tệp mẫu: (a) đúng 9 bước theo thứ tự và giai đoạn trên; (b) đúng 6 bước "Thực hiện" và tên của chúng; (c) không tên, mô tả nào chứa "Các bước Nội dung" hay "Các bước thực hiện"; (d) mỗi mô tả là chuỗi con của tệp mẫu; (e) một đoạn tự viết có dòng bảng ngắt sang dòng thứ hai được nối vào đúng dòng; (f) văn bản kiểu `6.1`, `6.2` không bảng cho kết quả như cũ (test cũ của `split_steps`, `ai_draft` vẫn xanh). Không gọi AI thật, không cần site.
 
 ### 4.7 Khởi động `/nc` (G26, T8, C13; AMD-NORM115-02 mục 3, ASM-12, ASM-13)
 
@@ -143,7 +154,7 @@ Cột "Tệp chính": `nc_app/` viết tắt cho `normcore/public/js/nc_app/`. "
 | T8 | Thanh mục con từ `boot.personas[tc].subnav` | 4.7; `NcTopBar.vue` | T09, T16 | `test_norm115_boot.py` |
 | L1 | `tk.ss` in câu "Phần: thêm 0, bỏ 0, sửa 0 · Bước: … · Nguồn lực: …" và danh sách khác nhau từ `compare_versions` | `TkCompare.vue` | T16 | tay |
 | G26 | `desk.js::deskUrl(target, name)` dùng `boot.desk_base`; thay mọi `/app/` trong `nc_app/`; tái hiện trên site rà soát, nguyên nhân ngoài mã ghi vào log (ASM-12) | 4.7; `screens.js`, `NcList.vue`, các màn hình | T09, T17 | `test_norm115_boot.py`; `grep -rn "\"/app/" nc_app/` rỗng |
-| G48 | Tách bước theo bảng | 4.6 | T18 | `test_norm115_ai_split.py` |
+| G48 | Tách dòng bảng "Các bước / Nội dung" thành bước | 4.6 | T18 | `test_norm115_ai_split.py` |
 
 ### Đợt 2
 
@@ -241,7 +252,7 @@ Năm việc G27–G30, G49 sửa tệp Desk: phiếu cho phép (mục 2); NORM-1
 | 9 | "Đã duyệt giá" đếm dịch vụ có phương án đã duyệt (ASM-05) | L5 |
 | 10 | Giải trình: tổng cơ cấu = giá thành toàn bộ (100%), không còn mã tiếng Anh, chi phí trực tiếp chia theo bước | L6 |
 | 11 | `grep -rn "\"/app/\|'/app/" normcore/public/js/nc_app/` rỗng; liên kết Desk dựng từ `desk_base`; trên site rà soát mở đúng bản ghi hoặc có kết luận nguyên nhân ngoài mã | G26 |
-| 12 | Dự thảo AI cho 28.10 (tệp mẫu 2633 quy trình 10): 6 bước "Thực hiện" đúng thứ tự + 1 bước "Nhận định kết quả", không còn "Các bước Nội dung" | G48 |
+| 12 | Tách bước từ tệp mẫu 2633 quy trình 10 (mục 4.6): 6 bước "Thực hiện" đúng thứ tự + 1 bước "Nhận định kết quả" (tổng 9 bước), không còn "Các bước Nội dung" | G48 |
 | 13 | Kịch bản đầu cuối phiếu mục 7 chạy được trên dữ liệu THU, Khoa K01 ở site dev (tạo nháp → … → khóa lần tính), ghi vào `implementation-log.md` | phiếu mục 7 |
 | 14 | 1366 × 768 không cuộn ngang ở khung chính; 500px dùng được ở `tk.dm`, `tc.gia.ss`, `gd.tq`; bàn phím, tương phản như NORM-114 | G23, NFR-USE-004 |
 | 15 | Không con số tiền nào tính ở client (`diff_vs_cost`, cơ cấu, tổng tạm tính đều do API trả) | CLAUDE.md mục 3 luật 2 |
@@ -251,5 +262,5 @@ Năm việc G27–G30, G49 sửa tệp Desk: phiếu cho phép (mục 2); NORM-1
 - **Khối lượng lớn (93 việc).** Giảm: làm theo đợt, điểm dừng sau mỗi đợt; dùng chung `NcConfirm`, `NcPicker`, `NcName`, `NcPager`, `desk.js` để một sửa áp nhiều màn hình.
 - **Test cũ đếm theo dữ liệu site** (`api/test_home.py` khẳng định `price_approved == 0` trên toàn site): test L5 phải tự dọn phương án đã duyệt nó tạo (`tearDown` xóa trong giao dịch test); nếu test cũ đỏ vì dữ liệu của test khác, sửa cách dọn của test mới, không sửa test cũ.
 - **G26 có thể nằm ngoài kho mã** (nginx của site rà soát). Mã chỉ bảo đảm địa chỉ đúng theo `desk_base`; việc cấu hình máy chủ ghi rõ cho người vận hành (ASM-12).
-- **Văn bản nguồn G48** phụ thuộc cách `library/sections.py` lưu bảng; Dev lấy văn bản thật làm tệp mẫu trước khi viết `split_table_steps`.
+- **Văn bản nguồn G48**: tệp mẫu sinh từ PDF trong kho mã (mục 4.6); văn bản của tập khác có thể trình bày bảng khác, nên cách tách chỉ bật khi thấy dòng tiêu đề "Các bước Nội dung", còn lại giữ cách cũ.
 - **Đợt 3 phụ thuộc Q1.** Không bắt đầu khi chưa chốt; nếu chủ dự án chọn Desk là bề mặt chính, Đợt 3 đổi thành sửa trình soạn Desk (AMD mới).
