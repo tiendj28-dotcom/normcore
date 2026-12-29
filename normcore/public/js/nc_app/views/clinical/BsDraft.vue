@@ -6,10 +6,19 @@
 		<template v-else-if="p">
 			<section class="card" style="flex:2 1 560px">
 				<p v-if="note" class="note e" role="alert">{{ note }}</p>
+				<div v-if="review && review.last_return && p.workflow_state === 'Nháp'" class="note w">
+					<strong>{{ __("Bị trả lại ở cấp {0}", [review.last_return.level]) }}</strong>
+					<p>{{ review.last_return.by_name || review.last_return.by }} · {{ ngayGio(review.last_return.at) }}</p>
+					<p class="pre">{{ review.last_return.reason || "—" }}</p>
+					<p v-if="review.returns.length > 1" class="mut">{{ __("Các lần trả lại trước: {0}", [review.returns.length - 1]) }}</p>
+					<ul v-if="review.returns.length > 1"><li v-for="(r, i) in review.returns.slice(0, -1)" :key="i">{{ r.level }} · {{ ngayGio(r.at) }} · {{ r.reason || "—" }}</li></ul>
+				</div>
 				<div v-for="s in textSections" :key="s.key">
 					<h2>{{ s.title }}</h2>
 					<textarea v-if="p.can_edit && !readOnly" v-model="draft[s.key]" rows="3" :aria-label="s.title"></textarea>
-					<p v-else class="pre">{{ s.value || "—" }}</p>
+					<p v-if="p.can_edit && !readOnly && hasHtml(s.value)" class="mut">{{ __("Phần này có định dạng từ trang quản trị; lưu ở đây sẽ chuyển thành chữ thuần.") }}</p>
+					<div v-else-if="p.sections_html && p.sections_html[s.key]" class="rich" v-html="p.sections_html[s.key]"></div>
+					<p v-else class="pre">—</p>
 				</div>
 				<div v-if="p.can_edit && !readOnly"><button type="button" class="b" :disabled="busy" @click="saveText">{{ __("Lưu các phần") }}</button></div>
 				<h2>{{ __("Các bước tiến hành") }}</h2>
@@ -84,6 +93,7 @@ import NcConfirm from "../../components/NcConfirm.vue";
 import { call } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { __ } from "../../i18n.js";
+import { ngayGio } from "../../format.js";
 
 const PHASES = ["Chuẩn bị", "Thực hiện", "Theo dõi", "Kết thúc"];
 
@@ -96,13 +106,32 @@ export default {
 		const { state, data, error, reload: hardReload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : Promise.resolve(null)));
 		const draft = reactive({});
 		const p = computed(() => (props.arg ? data.value : null));
-		watch(p, (v) => v && v.sections.forEach((s) => s.key !== "steps" && (draft[s.key] = s.value || "")), { immediate: true });
+		// Phần có HTML từ trang quản trị: ô nhập hiện chữ thuần, giữ xuống dòng (ASM-NORM115-11).
+		const plain = (v) => {
+			if (!/<[a-z][\s\S]*>/i.test(v || "")) return v || "";
+			const doc = new DOMParser().parseFromString(String(v).replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>/gi, "\n"), "text/html");
+			doc.querySelectorAll("script,style").forEach((n) => n.remove());
+			return (doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+		};
+		const original = {};
+		watch(p, (v) => v && v.sections.forEach((s) => s.key !== "steps" && ((original[s.key] = plain(s.value)), (draft[s.key] = original[s.key]))), { immediate: true });
 		// Làm mới nhẹ: thay dữ liệu tại chỗ, không về trạng thái "đang tải", giữ vị trí cuộn (NORM-115 nguyên tắc 5).
 		const reload = hardReload;
 		async function refresh() {
 			if (props.arg) data.value = await call("normcore.api.procedure.get_procedure", { name: props.arg });
 		}
 		const busy = ref(false);
+		const review = ref(null);
+		watch(p, async (v) => {
+			if (v && v.workflow_state === "Nháp") {
+				try {
+					review.value = await call("normcore.api.procedure_workflow.get_review", { procedure: props.arg });
+				} catch (e) {
+					review.value = null;
+				}
+			} else review.value = null;
+		}, { immediate: true });
+		const hasHtml = (v) => /<[a-z][\s\S]*>/i.test(v || "");
 		const editing = ref("");
 		const edit = reactive({ phase: "Thực hiện", title: "", desc: "" });
 		const submitErrors = ref([]);
@@ -186,12 +215,12 @@ export default {
 		}
 		const proc = () => props.arg;
 		return {
-			state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
+			review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
 			title: computed(() => (p.value ? p.value.name : "")),
 			sub: computed(() => (p.value ? p.value.workflow_state : "")),
-			saveText: () => run(() => call("normcore.api.procedure.save_sections", { procedure: proc(), sections: { ...draft } }), __("Đã lưu các phần")),
+			saveText: () => run(() => call("normcore.api.procedure.save_sections", { procedure: proc(), sections: Object.fromEntries(Object.entries(draft).filter(([k, v]) => v !== original[k])) }), __("Đã lưu các phần")),
 			addStep: () => run(async () => {
 				await call("normcore.api.procedure.add_step", { procedure: proc(), phase: nstep.phase, step_title: nstep.title, description: nstep.desc });
 				nstep.title = nstep.desc = "";

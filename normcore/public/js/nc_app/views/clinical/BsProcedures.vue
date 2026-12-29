@@ -2,15 +2,17 @@
 	<NcScreen :title="__('Quy trình')" :sub="__('Danh sách quy trình theo trạng thái.')" :state="state" :error="error" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<div class="seg" role="group" :aria-label="__('Trạng thái')">
-				<button v-for="s in STATES" :key="s[0]" type="button" :class="{ on: filter === s[0] }" :aria-pressed="filter === s[0]" @click="filter = s[0]">{{ __(s[1]) }}</button>
+				<button v-for="s in STATES" :key="s[0]" type="button" :class="{ on: filter === s[0] }" :aria-pressed="filter === s[0]" @click="filter = s[0]">{{ __(s[1]) }} <small>({{ count(s[0]) }})</small></button>
 			</div>
 			<div class="tw">
 				<table class="t">
 					<thead><tr><th>{{ __("Quy trình") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Phiên bản") }}</th><th>{{ __("Trạng thái") }}</th><th></th></tr></thead>
 					<tbody>
 						<tr v-for="r in rows" :key="r.name">
-							<td>{{ r.name }}</td><td>{{ r.department }}</td><td class="num">{{ r.version_no }}</td>
-							<td><span class="tag" :class="r.needs_review ? 'w' : ''">{{ r.workflow_state }}{{ r.needs_review ? " · " + __("Cần rà soát") : "" }}</span></td>
+							<td><NcName :name="r.service_name" :code="r.name" /></td><td>{{ r.department_name }}</td><td class="num">{{ r.version_no }}</td>
+							<td><span class="tag" :class="r.needs_review ? 'w' : ''">{{ r.workflow_state }}{{ r.needs_review ? " · " + __("Cần rà soát") : "" }}</span>
+								<span v-if="r.last_return" class="tag e">{{ __("Bị trả lại") }}</span>
+								<small v-if="r.last_return" class="mut">{{ __("Cấp {0}: {1}", [r.last_return.level, r.last_return.reason || "—"]) }}</small></td>
 							<td class="nw"><a class="b" :href="'#bs.soan/' + r.name">{{ __("Mở") }}</a>
 								<button v-if="canWithdraw && !readOnly && r.workflow_state === 'Đã ban hành'" type="button" class="b" @click="ask(r)">{{ __("Thu hồi") }}</button></td>
 						</tr>
@@ -29,19 +31,28 @@
 import { computed, ref } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcDialog from "../../components/NcDialog.vue";
+import NcName from "../../components/NcName.vue";
 import { call } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { __ } from "../../i18n.js";
 
 // bs.ds / gd.ds (SCR-DSK-007): procedure.list_procedures.
-const STATES = [["", "Tất cả"], ["Nháp", "Nháp"], ["Chờ trưởng khoa duyệt", "Chờ trưởng khoa"], ["Đã ban hành", "Đã ban hành"]];
+const PENDING = ["Chờ trưởng khoa duyệt", "Chờ hội đồng thẩm định", "Chờ ban hành"];
+const STATES = [["", "Tất cả"], ["Nháp", "Nháp"], ["returned", "Bị trả lại"], ["pending", "Đang duyệt"], ["Đã ban hành", "Đã ban hành"], ["closed", "Đã thu hồi"]];
+const MATCH = {
+	"": () => true,
+	returned: (r) => r.workflow_state === "Nháp" && !!r.last_return,
+	pending: (r) => PENDING.includes(r.workflow_state),
+	closed: (r) => !["Nháp", "Đã ban hành", ...PENDING].includes(r.workflow_state),
+};
+const matches = (key, r) => (MATCH[key] ? MATCH[key](r) : r.workflow_state === key);
 export default {
 	name: "BsProcedures",
-	components: { NcScreen, NcDialog },
+	components: { NcScreen, NcDialog, NcName },
 	props: { initial: { type: String, default: "" }, canWithdraw: Boolean, readOnly: Boolean },
 	setup(props) {
 		const filter = ref(props.initial);
-		const { state, data, error, reload } = useLoad(() => call("normcore.api.procedure.list_procedures", { state: filter.value || null }), [filter]);
+		const { state, data, error, reload } = useLoad(() => call("normcore.api.procedure.list_procedures", {}));
 		const withdrawing = ref(null);
 		const reason = ref("");
 		const err = ref("");
@@ -61,7 +72,7 @@ export default {
 				busy.value = false;
 			}
 		}
-		return { withdrawing, reason, err, busy, withdraw, ask: (r) => ((withdrawing.value = r), (reason.value = "")), STATES, filter, rows: computed(() => data.value || []), state, error, reload, __ };
+		return { withdrawing, reason, err, busy, withdraw, ask: (r) => ((withdrawing.value = r), (reason.value = "")), STATES, filter, rows: computed(() => (data.value || []).filter((r) => matches(filter.value, r))), count: (key) => (data.value || []).filter((r) => matches(key, r)).length, state, error, reload, __ };
 	},
 };
 </script>

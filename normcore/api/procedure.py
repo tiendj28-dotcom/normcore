@@ -184,13 +184,34 @@ def list_procedures(state=None, department=None, needs_review=None):
 		filters["department"] = department
 	if needs_review not in (None, "", "0", 0, False):
 		filters["needs_review"] = 1
-	return frappe.get_list(
+	rows = frappe.get_list(
 		DT,
 		filters=filters,
 		fields=["name", "technical_service", "department", "version_no", "workflow_state", "needs_review"],
 		order_by="modified desc",
 		limit_page_length=100,
 	)
+	_decorate_list(rows)
+	return rows
+
+
+def _decorate_list(rows):
+	"""Tên dịch vụ, khoa và lần trả lại gần nhất của bản Nháp (NORM-115 G9, G41); mỗi loại một truy vấn."""
+	from normcore.api import procedure_workflow as workflow
+
+	def names(doctype, field, codes):
+		if not codes:
+			return {}
+		found = frappe.get_all(doctype, {"name": ["in", list(codes)]}, ["name", field])
+		return {r["name"]: r[field] for r in found}
+
+	services = names("NC Technical Service", "service_name", {r["technical_service"] for r in rows})
+	depts = names("NC Department", "department_name", {r["department"] for r in rows})
+	history = workflow.history_for([r["name"] for r in rows if r["workflow_state"] == DRAFT])
+	for r in rows:
+		r["service_name"] = services.get(r["technical_service"]) or r["technical_service"]
+		r["department_name"] = depts.get(r["department"]) or r["department"]
+		r["last_return"] = (history.get(r["name"]) or {}).get("last_return")
 
 
 @frappe.whitelist()
