@@ -58,6 +58,13 @@ def _layout_sections(doc):
 	return rows
 
 
+def _sections_html(doc):
+	"""HTML đã làm sạch của từng phần văn bản để /nc hiện đúng định dạng từ Desk (ASM-NORM115-11, L3)."""
+	from frappe.utils.html_utils import sanitize_html
+
+	return {key: sanitize_html(doc.get(key) or "") for key in TEXT_FIELDS}
+
+
 STEP_FIELDS = ("step_id", "phase", "step_title", "description", "reference_minutes")
 RESOURCE_FIELDS = (
 	"resource_row_id",
@@ -316,6 +323,7 @@ def get_procedure(name, step_id=None, section=None):
 		"can_edit": bool(frappe.has_permission(DT, "write", doc=doc)) and doc.workflow_state == DRAFT,
 		"qtkt_layout": doc.qtkt_layout or ai_draft.CLINICAL,
 		"sections": _layout_sections(doc),
+		"sections_html": _sections_html(doc),
 		"steps": [dict(_dump(s, STEP_FIELDS), ai_suggested=s.ai_suggested) for s in doc.steps],
 		"resources": [dict(_dump(r, RESOURCE_FIELDS), ai_suggested=r.ai_suggested) for r in doc.resources],
 		"citations": citations,

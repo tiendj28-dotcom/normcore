@@ -101,3 +101,21 @@ class TestNorm115CouncilAndHistory(FrappeTestCase):
 		self.assertEqual(review["last_return"]["reason"], "sai liều")
 		self.assertEqual(review["secretary"]["user"], self.secretary)
 		self.assertEqual(review["identity"]["version_no"], 1)
+
+
+class TestNorm115SectionsHtml(FrappeTestCase):
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def test_L3_sections_html_da_lam_sach(self):
+		from normcore.api import procedure as proc_api
+
+		service, department, _job = make_base()
+		proc = make_procedure(service, department)
+		proc.overview = "<p>a</p><script>x</script>"
+		proc.save(ignore_permissions=True)
+		out = proc_api.get_procedure(proc.name)
+		self.assertIn("<p>a</p>", out["sections_html"]["overview"])
+		self.assertNotIn("<script", out["sections_html"]["overview"])
+		self.assertEqual(out["sections_html"]["indications"], "")
