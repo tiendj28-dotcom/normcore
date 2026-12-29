@@ -14,18 +14,47 @@
 				<div v-if="p.can_edit && !readOnly"><button type="button" class="b" :disabled="busy" @click="saveText">{{ __("Lưu các phần") }}</button></div>
 				<h2>{{ __("Các bước tiến hành") }}</h2>
 				<table class="t">
-					<thead><tr><th>{{ __("Mã") }}</th><th>{{ __("Giai đoạn") }}</th><th>{{ __("Tên bước") }}</th><th>{{ __("Mô tả") }}</th><th></th></tr></thead>
-					<tbody>
-						<tr v-for="st in p.steps" :key="st.step_id"><td>{{ st.step_id }}</td><td>{{ st.phase }}</td><td>{{ st.step_title }}</td><td>{{ st.description }}</td>
-							<td><button v-if="p.can_edit && !readOnly" type="button" class="b" :disabled="busy" @click="delStep(st)">{{ __("Xóa") }}</button></td></tr>
-						<tr v-if="!p.steps.length"><td colspan="5" class="mut">{{ __("Chưa có bước nào.") }}</td></tr>
+					<thead><tr><th>{{ __("Mã") }}</th><th>{{ __("Tên bước") }}</th><th>{{ __("Mô tả") }}</th><th>{{ __("Nguồn lực") }}</th><th></th></tr></thead>
+					<tbody v-for="g in groups" :key="g.phase">
+						<tr class="grp"><th colspan="5">{{ g.phase }}</th></tr>
+						<template v-for="(st, i) in g.steps" :key="st.step_id">
+							<tr v-if="editing !== st.step_id">
+								<td class="mut">{{ st.step_id }}</td><td>{{ st.step_title }}</td><td>{{ st.description }}</td>
+								<td><span v-if="!resCount[st.step_id]" class="tag w">{{ __("Chưa có nguồn lực") }}</span><span v-else>{{ resCount[st.step_id] }}</span></td>
+								<td v-if="p.can_edit && !readOnly" class="num">
+									<button type="button" class="b" :disabled="busy" @click="startEdit(st)">{{ __("Sửa") }}</button>
+									<button type="button" class="b" :disabled="busy || i === 0" :aria-label="__('Đưa bước {0} lên', [st.step_id])" @click="move(g, i, -1)">↑</button>
+									<button type="button" class="b" :disabled="busy || i === g.steps.length - 1" :aria-label="__('Đưa bước {0} xuống', [st.step_id])" @click="move(g, i, 1)">↓</button>
+									<button type="button" class="b" :disabled="busy" @click="delStep(st)">{{ __("Xóa") }}</button>
+								</td>
+								<td v-else></td>
+							</tr>
+							<tr v-else>
+								<td class="mut">{{ st.step_id }}</td>
+								<td colspan="4">
+									<form class="form-grid" @submit.prevent="saveEdit(st)">
+										<label>{{ __("Giai đoạn") }} <select v-model="edit.phase"><option v-for="ph in PHASES" :key="ph" :value="ph">{{ ph }}</option></select></label>
+										<label style="grid-column:1/-1">{{ __("Tên bước") }} * <input v-model="edit.title" type="text" /></label>
+										<label style="grid-column:1/-1">{{ __("Mô tả") }} * <textarea v-model="edit.desc" rows="4"></textarea></label>
+										<div class="bs">
+											<button type="button" class="b" @click="editing = ''">{{ __("Hủy") }}</button>
+											<button type="submit" class="b p" :disabled="busy || !edit.title.trim() || !edit.desc.trim()">{{ __("Lưu bước") }}</button>
+										</div>
+									</form>
+								</td>
+							</tr>
+						</template>
 					</tbody>
+					<tbody v-if="!p.steps.length"><tr><td colspan="5" class="mut">{{ __("Chưa có bước nào.") }}</td></tr></tbody>
 				</table>
-				<form v-if="p.can_edit && !readOnly" class="seg" @submit.prevent="addStep">
+				<form v-if="p.can_edit && !readOnly" class="form-grid" @submit.prevent="addStep">
 					<label>{{ __("Giai đoạn") }} <select v-model="nstep.phase"><option v-for="ph in PHASES" :key="ph" :value="ph">{{ ph }}</option></select></label>
-					<label>{{ __("Tên bước") }} <input v-model="nstep.title" type="text" /></label>
-					<label>{{ __("Mô tả") }} <input v-model="nstep.desc" type="text" /></label>
-					<button type="submit" class="b" :disabled="busy || !nstep.title.trim() || !nstep.desc.trim()">{{ __("Thêm bước") }}</button>
+					<label style="grid-column:1/-1">{{ __("Tên bước") }} * <input v-model="nstep.title" type="text" /></label>
+					<label style="grid-column:1/-1">{{ __("Mô tả") }} * <textarea v-model="nstep.desc" rows="4"></textarea></label>
+					<div class="bs">
+						<span v-if="missingNew" class="mut">{{ __("Còn thiếu: {0}", [missingNew]) }}</span>
+						<button type="submit" class="b" :disabled="busy || !!missingNew">{{ __("Thêm bước") }}</button>
+					</div>
 				</form>
 			</section>
 			<section class="card" style="flex:1 1 280px">
@@ -36,15 +65,22 @@
 			</section>
 		</template>
 		<template #act>
+			<div v-if="submitErrors.length" ref="errBox" class="note e" role="alert">
+				<strong>{{ __("Chưa gửi trưởng khoa được:") }}</strong>
+				<ul><li v-for="(e, i) in submitErrors" :key="i">{{ e }}</li></ul>
+			</div>
 			<p>{{ p && p.can_edit ? __("Gửi trưởng khoa khi đã đủ các bước.") : __("Quy trình không còn sửa được.") }}</p>
-			<div class="bs"><button type="button" class="b p" :disabled="busy || !p || !p.can_edit" @click="submit">{{ __("Gửi trưởng khoa") }}</button></div>
+			<div class="bs"><button type="button" class="b p" :disabled="busy || !p || !p.can_edit || submitErrors.length > 0" @click="submit">{{ __("Gửi trưởng khoa") }}</button>
+				<button v-if="submitErrors.length" type="button" class="b" @click="submitErrors = []">{{ __("Kiểm tra lại") }}</button></div>
 		</template>
+		<NcConfirm v-if="confirm" :title="__('Gửi trưởng khoa duyệt')" :ok-label="__('Gửi trưởng khoa')" :identity="confirm.identity" :consequence="__('Quy trình chuyển sang Chờ trưởng khoa duyệt. Bạn không sửa được cho tới khi được trả lại.')" :warnings="confirm.warnings" :busy="busy" :error="confirmError" @close="confirm = null" @ok="doSubmit" />
 	</NcScreen>
 </template>
 
 <script>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
+import NcConfirm from "../../components/NcConfirm.vue";
 import { call } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { __ } from "../../i18n.js";
@@ -54,14 +90,25 @@ const PHASES = ["Chuẩn bị", "Thực hiện", "Theo dõi", "Kết thúc"];
 // bs.soan (SCR-DSK-009), mức tối thiểu: lưu 7 phần, thêm/xóa bước, Gửi trưởng khoa. Nguồn lực, trích dẫn, AI: chưa làm.
 export default {
 	name: "BsDraft",
-	components: { NcScreen },
+	components: { NcScreen, NcConfirm },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
-		const { state, data, error, reload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : Promise.resolve(null)));
+		const { state, data, error, reload: hardReload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : Promise.resolve(null)));
 		const draft = reactive({});
 		const p = computed(() => (props.arg ? data.value : null));
 		watch(p, (v) => v && v.sections.forEach((s) => s.key !== "steps" && (draft[s.key] = s.value || "")), { immediate: true });
+		// Làm mới nhẹ: thay dữ liệu tại chỗ, không về trạng thái "đang tải", giữ vị trí cuộn (NORM-115 nguyên tắc 5).
+		const reload = hardReload;
+		async function refresh() {
+			if (props.arg) data.value = await call("normcore.api.procedure.get_procedure", { name: props.arg });
+		}
 		const busy = ref(false);
+		const editing = ref("");
+		const edit = reactive({ phase: "Thực hiện", title: "", desc: "" });
+		const submitErrors = ref([]);
+		const errBox = ref(null);
+		const confirm = ref(null);
+		const confirmError = ref("");
 		const note = ref("");
 		const nstep = reactive({ phase: "Thực hiện", title: "", desc: "" });
 		async function run(fn, done) {
@@ -70,16 +117,77 @@ export default {
 			try {
 				await fn();
 				if (done) toast(done);
-				await reload();
+				await refresh();
 			} catch (e) {
 				note.value = e.message;
 			} finally {
 				busy.value = false;
 			}
 		}
+		const groups = computed(() => {
+			const steps = p.value ? p.value.steps : [];
+			return PHASES.map((phase) => ({ phase, steps: steps.filter((x) => x.phase === phase) })).filter((g) => g.steps.length);
+		});
+		const resCount = computed(() => {
+			const out = {};
+			((p.value && p.value.resources) || []).forEach((r) => (out[r.step_id] = (out[r.step_id] || 0) + 1));
+			return out;
+		});
+		const missingNew = computed(() => [!nstep.title.trim() && __("tên bước"), !nstep.desc.trim() && __("mô tả")].filter(Boolean).join(", "));
+		function startEdit(st) {
+			editing.value = st.step_id;
+			Object.assign(edit, { phase: st.phase, title: st.step_title, desc: st.description });
+		}
+		function move(g, i, delta) {
+			const ids = p.value.steps.map((x) => x.step_id);
+			const a = ids.indexOf(g.steps[i].step_id);
+			const b = ids.indexOf(g.steps[i + delta].step_id);
+			[ids[a], ids[b]] = [ids[b], ids[a]];
+			return run(() => call("normcore.api.procedure.reorder_steps", { procedure: props.arg, order: JSON.stringify(ids) }), __("Đã đổi thứ tự bước"));
+		}
+		async function submit() {
+			busy.value = true;
+			note.value = "";
+			try {
+				const chk = await call("normcore.api.procedure_workflow.get_submit_check", { procedure: props.arg });
+				if (chk.errors.length) {
+					submitErrors.value = chk.errors;
+					await nextTick();
+					if (errBox.value && errBox.value.scrollIntoView) errBox.value.scrollIntoView({ block: "center" });
+					return;
+				}
+				submitErrors.value = [];
+				const w = chk.warnings;
+				const warnings = [];
+				if (w.empty_sections.length) warnings.push(__("{0} phần văn bản còn trống: {1}", [w.empty_sections.length, w.empty_sections.map((x) => x.label).join(", ")]));
+				if (w.steps_without_resources.length) warnings.push(__("{0} bước chưa có nguồn lực: {1}", [w.steps_without_resources.length, w.steps_without_resources.map((x) => x.step_id).join(", ")]));
+				const id = chk.identity;
+				confirm.value = { warnings, identity: { name: id.service_name || id.service, code: id.name, sub: [id.department_name, "v" + id.version_no].filter(Boolean).join(" · ") } };
+			} catch (e) {
+				note.value = e.message;
+			} finally {
+				busy.value = false;
+			}
+		}
+		async function doSubmit() {
+			busy.value = true;
+			confirmError.value = "";
+			try {
+				await call("normcore.api.procedure_workflow.apply_action", { procedure: props.arg, action: "Gửi duyệt" });
+				const id = confirm.value.identity;
+				confirm.value = null;
+				toast(__("Đã gửi trưởng khoa: {0} · {1}", [id.name, id.code]));
+				await refresh();
+			} catch (e) {
+				confirmError.value = (e.messages && e.messages.join(" · ")) || e.message;
+			} finally {
+				busy.value = false;
+			}
+		}
 		const proc = () => props.arg;
 		return {
-			state, error, reload, p, draft, busy, note, nstep, PHASES,
+			state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
+			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
 			title: computed(() => (p.value ? p.value.name : "")),
 			sub: computed(() => (p.value ? p.value.workflow_state : "")),
@@ -88,8 +196,12 @@ export default {
 				await call("normcore.api.procedure.add_step", { procedure: proc(), phase: nstep.phase, step_title: nstep.title, description: nstep.desc });
 				nstep.title = nstep.desc = "";
 			}, __("Đã thêm bước")),
+			saveEdit: (st) => run(async () => {
+				await call("normcore.api.procedure.update_step", { procedure: proc(), step_id: st.step_id, phase: edit.phase, step_title: edit.title, description: edit.desc });
+				editing.value = "";
+			}, __("Đã lưu bước {0}", [st.step_id])),
 			delStep: (st) => run(() => call("normcore.api.procedure.delete_step", { procedure: proc(), step_id: st.step_id }), __("Đã xóa bước {0}", [st.step_id])),
-			submit: () => run(() => call("normcore.api.procedure_workflow.apply_action", { procedure: proc(), action: "Gửi duyệt" }), __("Đã gửi trưởng khoa")),
+			submit,
 			__,
 		};
 	},
