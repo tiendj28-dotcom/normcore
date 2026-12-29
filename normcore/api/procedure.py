@@ -118,6 +118,13 @@ def _editable(procedure):
 	return doc
 
 
+def _log_edit(doc, detail):
+	"""NORM-115 G3: một sự kiện "Sửa nội dung" mỗi lần gọi API nội dung, sau khi lưu thành công."""
+	from normcore.core import audit
+
+	audit.log_event("Sửa nội dung", DT, doc.name, detail=detail)
+
+
 def _save(doc):
 	# FR-PROC-009: luôn ghi lịch sử. Frappe mặc định tắt Version khi chạy test (flags.in_test), nên chỉ rõ.
 	doc.save(ignore_version=False)
@@ -338,9 +345,13 @@ def save_sections(procedure, sections):
 	unknown = [k for k in sections if k not in TEXT_FIELDS]
 	if unknown:
 		frappe.throw(_("Phần không hợp lệ: {0}").format(", ".join(unknown)))
+	labels = dict(SECTIONS)
+	changed = [labels[k] for k, v in sections.items() if (doc.get(k) or "") != (v or "")]
 	for key, value in sections.items():
 		doc.set(key, value)
 	_save(doc)
+	if changed:
+		_log_edit(doc, "Lưu phần: " + ", ".join(changed))
 	return {k: doc.get(k) for k in sections}
 
 
@@ -363,6 +374,7 @@ def add_step(procedure, phase, step_title, description):
 		"steps", {"phase": phase, "step_title": step_title.strip(), "description": description.strip()}
 	)
 	_save(doc)
+	_log_edit(doc, f"Thêm bước {row.step_id} — {row.step_title}")
 	return _dump(row, STEP_FIELDS[:4])
 
 
@@ -373,6 +385,7 @@ def update_step(procedure, step_id, phase, step_title, description):
 	row = _row(doc, "steps", "step_id", step_id, _("bước"))
 	row.phase, row.step_title, row.description = phase, step_title.strip(), description.strip()
 	_save(doc)
+	_log_edit(doc, f"Sửa bước {row.step_id} — {row.step_title}")
 	return _dump(row, STEP_FIELDS[:4])
 
 
@@ -387,8 +400,10 @@ def delete_step(procedure, step_id):
 		frappe.throw(
 			_("Bước {0} còn {1} nguồn lực và {2} trích dẫn; xóa chúng trước").format(step_id, n_res, n_cit)
 		)
+	title = row.step_title
 	doc.remove(row)
 	_save(doc)
+	_log_edit(doc, f"Xóa bước {step_id} — {title}")
 	return {"deleted": step_id}
 
 
@@ -405,7 +420,12 @@ def reorder_steps(procedure, order):
 	for i, row in enumerate(doc.steps, 1):
 		row.idx = i
 	_save(doc)
+	_log_edit(doc, "Sắp lại bước: " + ", ".join(s.step_id for s in doc.steps))
 	return [s.step_id for s in doc.steps]
+
+
+def _resource_detail(verb, row):
+	return f"{verb} nguồn lực {row.resource_row_id} — {row.resource_text} (bước {row.step_id})"
 
 
 def _apply_resource(doc, row, values):
@@ -468,6 +488,7 @@ def add_resource(
 		},
 	)
 	_save(doc)
+	_log_edit(doc, _resource_detail("Thêm", row))
 	return _dump(row, RESOURCE_FIELDS)
 
 
@@ -498,14 +519,18 @@ def update_resource(
 		},
 	)
 	_save(doc)
+	_log_edit(doc, _resource_detail("Sửa", row))
 	return _dump(row, RESOURCE_FIELDS)
 
 
 @frappe.whitelist()
 def delete_resource(procedure, resource_row_id):
 	doc = _editable(procedure)
-	doc.remove(_row(doc, "resources", "resource_row_id", resource_row_id, _("dòng nguồn lực")))
+	row = _row(doc, "resources", "resource_row_id", resource_row_id, _("dòng nguồn lực"))
+	detail = _resource_detail("Xóa", row)
+	doc.remove(row)
 	_save(doc)
+	_log_edit(doc, detail)
 	return {"deleted": resource_row_id}
 
 
@@ -1101,6 +1126,8 @@ def accept_suggestions(procedure, step_ids=None, resource_row_ids=None, all=0):
 			r.ai_suggested = 0
 			accepted_rows.append(rid)
 	_save(doc)
+	if accepted_steps or accepted_rows:
+		_log_edit(doc, "Chấp nhận đề xuất AI " + ", ".join(accepted_steps + accepted_rows))
 	remaining = sum(1 for s in doc.steps if s.ai_suggested) + sum(1 for r in doc.resources if r.ai_suggested)
 	return {"accepted_steps": accepted_steps, "accepted_resources": accepted_rows, "remaining": remaining}
 
@@ -1120,6 +1147,7 @@ def reject_suggestion(procedure, step_id):
 		doc.remove(c)
 	doc.remove(row)
 	_save(doc)
+	_log_edit(doc, f"Bỏ đề xuất AI {step_id}")
 	return {"deleted": step_id, "resources": len(res), "citations": len(cits)}
 
 

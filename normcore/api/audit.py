@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate
 
+from normcore.core.audit_labels import event_label
+
 FIELDS = [
 	"name",
 	"event_time",
@@ -18,10 +20,7 @@ FIELDS = [
 MAX_LIMIT = 1000
 
 
-@frappe.whitelist()
-def get_events(ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None, limit=200):
-	if not frappe.has_permission("NC Audit Event", "read"):
-		frappe.throw(_("Không có quyền xem nhật ký"), frappe.PermissionError)
+def _filters(ref_doctype, ref_name, user, from_time, to_time):
 	filters = []
 	for key, value in (("ref_doctype", ref_doctype), ("ref_name", ref_name), ("user", user)):
 		if value:
@@ -33,11 +32,45 @@ def get_events(ref_doctype=None, ref_name=None, user=None, from_time=None, to_ti
 			filters.append(["event_time", "<", add_days(getdate(to_time), 1)])
 		else:
 			filters.append(["event_time", "<=", to_time])
+	return filters
+
+
+def _require_read():
+	if not frappe.has_permission("NC Audit Event", "read"):
+		frappe.throw(_("Không có quyền xem nhật ký"), frappe.PermissionError)
+
+
+@frappe.whitelist()
+def get_events(
+	ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None, limit=200, order="asc", start=0
+):
+	_require_read()
+	order = (order or "asc").lower()
+	if order not in ("asc", "desc"):
+		frappe.throw(_("Thứ tự phải là asc hoặc desc"), frappe.ValidationError)
+	start = int(start or 0)
+	if start < 0:
+		frappe.throw(_("Vị trí bắt đầu phải từ 0"), frappe.ValidationError)
 	limit = max(1, min(int(limit or 200), MAX_LIMIT))
-	return frappe.get_list(
+	rows = frappe.get_list(
 		"NC Audit Event",
-		filters=filters,
+		filters=_filters(ref_doctype, ref_name, user, from_time, to_time),
 		fields=FIELDS,
-		order_by="event_time asc, creation asc",
+		order_by=f"event_time {order}, creation {order}",
+		limit_start=start,
 		limit_page_length=limit,
 	)
+	for row in rows:
+		row["event_label"] = event_label(row)
+	return rows
+
+
+@frappe.whitelist()
+def count_events(ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None):
+	_require_read()
+	rows = frappe.get_list(
+		"NC Audit Event",
+		filters=_filters(ref_doctype, ref_name, user, from_time, to_time),
+		fields=["count(name) as total"],
+	)
+	return int(rows[0].total) if rows else 0
