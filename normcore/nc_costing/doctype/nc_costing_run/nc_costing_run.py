@@ -301,7 +301,7 @@ class NCCostingRun(Document):
 		}
 
 	@frappe.whitelist()
-	def duplicate_run(self):
+	def duplicate_run(self, new_title=None):
 		"""FR-COST-012: lần tính mới ở "Nháp", cùng đầu vào và phạm vi, không mang kết quả, đối soát, ảnh chụp."""
 		if self.is_scenario:
 			frappe.throw(_(SCENARIO_NO_RUN))
@@ -310,7 +310,7 @@ class NCCostingRun(Document):
 		if self.status == CALCULATING:
 			frappe.throw(_("Lần tính giá đang tính, chưa nhân bản được"))
 		new = frappe.copy_doc(self)
-		new.title = _("{0} (bản sao)").format(self.title)
+		new.title = (new_title or "").strip() or _("{0} (bản sao)").format(self.title)
 		new.status, new.progress = DRAFT, 0
 		for f in ("snapshot_file", "snapshot_hash", "allocation_warnings", "run_warnings", "based_on_run"):
 			if new.meta.has_field(f):

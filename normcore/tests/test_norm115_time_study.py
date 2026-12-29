@@ -3,7 +3,7 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from normcore.api import norm as norm_api
+from normcore.api import norm_warnings
 from normcore.api import time_study as api
 from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
 from normcore.nc_costing.doctype.nc_time_study.test_nc_time_study import make_four_step_procedure
@@ -32,8 +32,10 @@ class TestNorm115TimeStudy(FrappeTestCase):
 		self.assertEqual(by_step[s3], [])
 		self.assertIn("BS", [t["value"] for t in r["all_job_titles"]])
 
-	def test_G34_get_norm_set_co_canh_bao(self):
+	def test_G34_get_lock_warnings(self):
 		ns = make_norm_set(self.proc.name)
-		out = norm_api.get_norm_set(ns.name if hasattr(ns, "name") else ns)
-		self.assertIn("lines_missing_price", out["lock_warnings"])
-		self.assertIn("steps_without_resources", out["lock_warnings"])
+		out = norm_warnings.get_lock_warnings(ns.name if hasattr(ns, "name") else ns)
+		self.assertIn("lines_missing_price", out)
+		self.assertIn("steps_without_resources", out)
+		for line in out["lines_missing_price"]:
+			self.assertTrue(line["line_id"])

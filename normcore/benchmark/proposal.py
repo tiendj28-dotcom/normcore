@@ -62,6 +62,35 @@ def is_below_cost(proposed, full_cost) -> bool:
 	return _dec(proposed) < _dec(full_cost)
 
 
+def below_cost_reason(item):
+	"""Lý do hiển thị của cờ "Dưới giá thành" (NORM-115 L4; chỉ để hiển thị, không đổi cờ, CF-NORM115-01).
+
+	None: không dưới giá thành. "rounding": dưới giá thành chỉ do làm tròn (giá đề xuất = giá làm tròn và
+	giá tính toán không thấp hơn giá thành toàn bộ). "price": các trường hợp còn lại.
+	"""
+	full, proposed = item.get("full_cost"), item.get("proposed_price")
+	if not is_below_cost(proposed, full):
+		return None
+	calc, rounded = item.get("calculated_price"), item.get("rounded_price")
+	if calc is not None and rounded is not None and _dec(proposed) == _dec(rounded) and _dec(calc) >= _dec(full):
+		return "rounding"
+	return "price"
+
+
+def cost_gap(item):
+	"""Chênh lệch giá đề xuất so với giá thành (đ và %), chỉ để hiển thị (NORM-115 G45)."""
+	full, proposed = item.get("full_cost"), item.get("proposed_price")
+	if full is None or proposed is None or _dec(full) == 0:
+		return {"below_cost_gap": None, "diff_vs_cost": None, "diff_vs_cost_pct": None}
+	full, proposed = _dec(full), _dec(proposed)
+	diff = proposed - full
+	return {
+		"below_cost_gap": max(full - proposed, Decimal(0)),
+		"diff_vs_cost": diff,
+		"diff_vs_cost_pct": (diff / full * 100).quantize(Decimal("0.01")),
+	}
+
+
 def build_items(costs, bench) -> list[dict]:
 	"""FR-PRICE-001: mỗi NC Service Cost không lỗi một dòng; giá đề xuất mặc định = giá làm tròn."""
 	items = []

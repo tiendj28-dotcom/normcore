@@ -6,7 +6,17 @@ from decimal import Decimal
 import frappe
 from frappe import _
 
-from normcore.costing import allocation, cls, compare, engine, reconcile, resources, sensitivity, snapshot
+from normcore.costing import (
+	allocation,
+	cls,
+	compare,
+	engine,
+	explanation,
+	reconcile,
+	resources,
+	sensitivity,
+	snapshot,
+)
 
 RUN, COST, RECON = "NC Costing Run", "NC Service Cost", "NC Reconciliation Line"
 CALCULATED, LOCKED = "Đã tính", "Đã khóa"
@@ -161,6 +171,7 @@ def get_run_results(run):
 			)
 		)
 		r["has_volume_warning"] = allocation.VOLUME_WARNING in (r.get("calc_message") or "")
+		r["warnings"] = [x for x in (r.get("calc_message") or "").split("\n") if x.strip()]  # NORM-115 T11
 		counts[r["calc_status"]] = counts.get(r["calc_status"], 0) + 1
 	return {
 		"results": rows,
@@ -178,6 +189,11 @@ def get_run_results(run):
 		"can_duplicate": bool(frappe.has_permission(RUN, "create")),
 		"can_verify": run_doc.status == LOCKED and bool(run_doc.get("snapshot_file")),
 		"run": {
+			"name": run_doc.name,
+			"title": run_doc.title,
+			"creation": str(run_doc.creation),
+			"owner": run_doc.owner,
+			"owner_name": frappe.utils.get_fullname(run_doc.owner),
 			"volume_scenario": run_doc.get("volume_scenario"),
 			"compliance_allocation_mode": run_doc.get("compliance_allocation_mode"),
 			"run_warnings": [x for x in (run_doc.get("run_warnings") or "").split("\n") if x],
@@ -338,26 +354,25 @@ def get_explanation(service_cost):
 		paraclinical
 	):  # tổng dịch vụ là bình quân gia quyền các hệ thống (BR-CLS-013), không phải cộng mọi dòng
 		direct_total = Decimal(str(paraclinical["direct_total"]))
-	structure = []
-	for field, name in (
-		("direct_labor", "LABOR"),
-		("direct_drug", "DRUG"),
-		("direct_supply", "SUPPLY"),
-		("direct_equipment", "EQUIPMENT"),
-		("direct_infra", "INFRA"),
-		("direct_utility", "UTILITY"),
-	):
-		amount = sc.get(field) or 0
-		if amount:
-			structure.append(
-				{
-					"component": name,
-					"label": engine.COMPONENT_LABEL[name],
-					"amount": amount,
-					"share_pct": round(float(amount) / float(sc.full_cost) * 100, 2) if sc.full_cost else 0,
-				}
+	structure = explanation.structure_rows(
+		[
+			(name, sc.get(field) or 0)
+			for field, name in (
+				("direct_labor", "LABOR"),
+				("direct_drug", "DRUG"),
+				("direct_supply", "SUPPLY"),
+				("direct_equipment", "EQUIPMENT"),
+				("direct_infra", "INFRA"),
+				("direct_utility", "UTILITY"),
 			)
+		],
+		alloc_total,
+		sc.full_cost,
+	)
 	allocation_lines = [_line_dict(c) for c in lines if c.line_type == engine.LINE_ALLOC]
+	for ln in allocation_lines:  # NORM-115 L6: nhãn tiếng Việt thay mã
+		ln["component_label"] = explanation.component_label(ln["component"])
+		ln["basis_label"] = explanation.basis_label(ln["rate_source"])
 	notes = []
 	for marker, text in (
 		(cls.EXPIRED_ZERO_NOTE, "Khấu hao thiết bị hết thời gian sử dụng: ZERO"),
@@ -597,9 +612,10 @@ def verify_snapshot(run):
 
 
 @frappe.whitelist()
-def duplicate_run(run):
-	"""FR-COST-012: nhân bản lần tính (kể cả đã khóa) thành lần tính mới ở "Nháp"."""
-	return {"name": _run(run, "read").duplicate_run()}
+def duplicate_run(run, new_title=None):
+	"""FR-COST-012: nhân bản lần tính (kể cả đã khóa) thành lần tính mới ở "Nháp". `new_title` (NORM-115 G20)
+	thay tên "(bản sao)" mặc định."""
+	return {"name": _run(run, "read").duplicate_run(new_title)}
 
 
 def run_meta(doc) -> dict:

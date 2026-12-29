@@ -68,9 +68,4 @@ def get_events(
 @frappe.whitelist()
 def count_events(ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None):
 	_require_read()
-	rows = frappe.get_list(
-		"NC Audit Event",
-		filters=_filters(ref_doctype, ref_name, user, from_time, to_time),
-		fields=["count(name) as total"],
-	)
-	return int(rows[0].total) if rows else 0
+	return frappe.db.count("NC Audit Event", _filters(ref_doctype, ref_name, user, from_time, to_time))
