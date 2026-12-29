@@ -490,7 +490,7 @@ Dùng form, list view, report của Desk cho mọi DocType. Xây ba Desk Page b�
 **Consequences**
 Người dùng thấy hai kiểu giao diện; ba trang tùy biến phải theo phong cách Desk (`docs/design.md`).
 
-**[NORM-114]** Thêm bề mặt thứ hai `/nc` theo AMD-NORM114-01; Desk vẫn là bề mặt chính, đủ chức năng.
+**[NORM-114]** Thêm bề mặt thứ hai `/nc` theo AMD-NORM114-01; Desk vẫn là bề mặt chính, đủ chức năng. Địa chỉ chính là `/normcore/home`, `/nc` giữ làm địa chỉ cũ (AMD-NORM114-02).
 
 **[1.1]** Phân hệ E thêm một trang tùy biến nhẹ, `sensitivity` (SCR-DSK-040), theo cùng quy tắc: chỉ đọc qua API whitelisted và không ghi dữ liệu. Lưới định mức `norm-grid` thêm cột cấp phát sinh và ô chọn nhân k.
 

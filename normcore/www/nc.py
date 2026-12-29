@@ -1,4 +1,4 @@
-"""Trang /nc: ứng dụng giao diện theo vai trò (NORM-114, AMD-NORM114-01)."""
+"""Trang /normcore/home (tên cũ /nc): giao diện theo vai trò (NORM-114, AMD-NORM114-01, -02)."""
 
 import json
 
@@ -8,10 +8,20 @@ from normcore.api import nc_portal
 
 no_cache = 1
 
+HOME_PATH = "/normcore/home"  # khai báo ở hooks.website_route_rules
+OLD_PATH = "/nc"
+
+
+def _login_url():
+	"""Đăng nhập xong quay lại đúng địa chỉ người dùng đã mở (chỉ hai giá trị cố định)."""
+	request = getattr(frappe.local, "request", None)
+	path = (getattr(request, "path", None) or "").rstrip("/")
+	return "/login?redirect-to=" + (HOME_PATH if path == HOME_PATH else OLD_PATH)
+
 
 def get_context(context):
 	if frappe.session.user == "Guest":
-		frappe.local.flags.redirect_location = "/login?redirect-to=/nc"
+		frappe.local.flags.redirect_location = _login_url()
 		raise frappe.Redirect
 	context.no_cache = 1
 	context.no_breadcrumbs = True

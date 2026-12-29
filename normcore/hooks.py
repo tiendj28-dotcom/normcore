@@ -105,6 +105,9 @@ doctype_js = {
 # 	"Role": "home_page"
 # }
 
+# AMD-NORM114-02: địa chỉ chính của giao diện theo vai trò; /nc vẫn mở được
+website_route_rules = [{"from_route": "/normcore/home", "to_route": "nc"}]
+
 # Generators
 # ----------
 
