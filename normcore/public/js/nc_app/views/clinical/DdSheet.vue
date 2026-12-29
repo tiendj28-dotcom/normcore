@@ -29,7 +29,9 @@
 					<li v-for="l in linesOf(s)" :key="l.name">{{ l.job_title_label || l.job_title }} · {{ l.headcount }} {{ __("người") }} · {{ n2(l.labor_minutes) }} {{ __("phút") }}</li>
 				</ul>
 				<form v-if="e.can_write && !readOnly" class="seg" @submit.prevent="addLine(s)">
-					<label>{{ __("Chức danh") }} <input v-model="row(s).job" type="text" /></label>
+					<label>{{ __("Chức danh") }}
+						<select v-model="row(s).job" :aria-label="__('Chức danh')"><option value="">{{ __("Chọn chức danh") }}</option>
+							<option v-for="o in jobOptions(s)" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
 					<label>{{ __("Số người") }} <input v-model.number="row(s).n" type="number" min="1" /></label>
 					<span class="clk" role="timer" aria-live="off">{{ mmss(row(s).sec) }}</span>
 					<button type="button" class="b" style="min-height:48px" @click="toggle(s)">{{ row(s).run ? __("Dừng") : __("Bấm giờ") }}</button>
@@ -98,6 +100,7 @@ export default {
 			e: computed(() => (props.arg ? data.value : null)),
 			list: computed(() => (!props.arg && data.value ? data.value : [])),
 			sub: computed(() => (props.arg ? __("Bấm giờ từng bước, ghi từng ca.") : __("Chọn phiếu hoặc lập phiếu mới."))),
+			jobOptions: (s) => (s.job_title_options && s.job_title_options.length ? s.job_title_options : (data.value && data.value.all_job_titles) || []),
 			linesOf: (s) => (data.value ? data.value.lines.filter((l) => l.step_id === s.step_id) : []),
 			mmss: (sec) => String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"),
 			addLine: (s) =>
