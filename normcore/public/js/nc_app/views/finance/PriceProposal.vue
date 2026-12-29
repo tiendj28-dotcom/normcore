@@ -20,12 +20,14 @@
 			<p v-if="note" class="note e" role="alert">{{ note }}</p>
 			<div class="tw">
 				<table class="t">
-					<thead><tr><th>{{ __("Dịch vụ") }}</th><th class="num">{{ __("Giá thành") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Giá đề xuất") }}</th><th>{{ __("Ghi chú") }}</th></tr></thead>
+					<thead><tr><th>{{ __("Dịch vụ") }}</th><th class="num">{{ __("Giá thành") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Giá đề xuất") }}</th><th class="num">{{ __("Chênh với giá thành") }}</th><th>{{ __("Ghi chú") }}</th></tr></thead>
 					<tbody>
 						<tr v-for="i in d.items" :key="i.name">
 							<td>{{ i.service_name || i.technical_service }}</td><td class="num">{{ dg(i.full_cost) }}</td><td class="num">{{ dg(i.calculated_price) }}</td><td class="num"><b>{{ dg(i.proposed_price) }}</b></td>
+							<td class="num">{{ i.diff_vs_cost == null ? "—" : dg(i.diff_vs_cost) + " · " + n2(i.diff_vs_cost_pct) + "%" }}</td>
 							<td>
-								<span v-if="i.below_cost" class="tag e">{{ __("Dưới giá thành") }}</span>
+								<span v-if="i.below_cost && i.below_cost_reason === 'rounding'" class="tag w">{{ __("Dưới giá thành do làm tròn (−{0})", [dg(i.below_cost_gap)]) }}</span>
+								<span v-else-if="i.below_cost" class="tag e">{{ __("Dưới giá thành") }}</span>
 								<label v-if="i.below_cost && canApprove"><input v-model="ack" type="checkbox" :value="i.name" /> {{ __("Tôi đã xem dòng này") }}</label>
 								<span v-if="i.needs_basis" class="tag w">{{ __("Cần căn cứ") }}</span>
 							</td>
@@ -56,7 +58,7 @@ import NcScreen from "../../components/NcScreen.vue";
 import NcDialog from "../../components/NcDialog.vue";
 import { call, getList, setValue } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
-import { dg, ngay } from "../../format.js";
+import { dg, n2, ngay } from "../../format.js";
 import { __ } from "../../i18n.js";
 
 // tc.gia.pa (SCR-DSK-027): price_proposal.get_proposal; hành động do server trả (actions) → price_proposal.apply_action.
@@ -115,7 +117,7 @@ export default {
 			title: computed(() => __("Phương án giá")),
 			sub: computed(() => (props.arg ? __("Duyệt từng dòng; dòng dưới giá thành phải tick riêng.") : __("Chọn một phương án giá."))),
 			back: () => (location.hash = "#" + props.screen),
-			dg, ngay, __,
+			dg, n2, ngay, __,
 		};
 	},
 };
