@@ -8,15 +8,30 @@ export class NcError extends Error {
 
 const boot = () => window.nc_boot || {};
 
-function serverMessage(data) {
+// Tách thông báo máy chủ theo <br> hoặc thẻ khối thành mảng (mỗi lỗi một dòng, NORM-115 G39).
+export function serverMessages(data) {
 	try {
 		const arr = JSON.parse(data._server_messages || "[]");
-		const m = arr.map((x) => JSON.parse(x).message).filter(Boolean);
-		if (m.length) return m.join(" ").replace(/<[^>]+>/g, "");
+		const parts = [];
+		arr.forEach((x) => {
+			const msg = JSON.parse(x).message;
+			if (!msg) return;
+			String(msg)
+				.split(/<br\s*\/?>|<\/p>|<\/li>/i)
+				.map((t) => t.replace(/<[^>]+>/g, "").trim())
+				.filter(Boolean)
+				.forEach((t) => parts.push(t));
+		});
+		if (parts.length) return parts;
 	} catch (e) {
 		/* dùng thông báo mặc định bên dưới */
 	}
-	return data.exception ? String(data.exception).split(":").slice(1).join(":").trim() : "";
+	const exc = data.exception ? String(data.exception).split(":").slice(1).join(":").trim() : "";
+	return exc ? [exc] : [];
+}
+
+function serverMessage(data) {
+	return serverMessages(data).join("\n");
 }
 
 export async function call(method, args) {
@@ -38,7 +53,9 @@ export async function call(method, args) {
 	}
 	if (res.ok) return data.message;
 	const perm = res.status === 403 || (data.exc_type || "") === "PermissionError";
-	throw new NcError(serverMessage(data) || res.statusText, perm ? "perm" : "error");
+	const err = new NcError(serverMessage(data) || res.statusText, perm ? "perm" : "error");
+	err.messages = serverMessages(data);
+	throw err;
 }
 
 export const getList = (doctype, filters, fields, extra) =>

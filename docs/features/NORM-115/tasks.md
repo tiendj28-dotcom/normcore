@@ -7,7 +7,7 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 ## Chung
 
 - [x] T01 Tài liệu theo AMD-NORM115-02 mục 4: `docs/data-model.md` (dòng `event_type` của NC Audit Event thêm "Sửa nội dung **[AMD-NORM115-02]**"), `docs/architecture.md` ADR-010 thêm đoạn **[NORM-115]** — done-when: `python3 docs/tools/build_rtm.py docs` in `VAN DE: 0`
-- [ ] T02 Thành phần dùng chung client (UI mục 2): `components/NcConfirm.vue` (dựa `NcDialog`, khối nhận diện, danh sách cảnh báo, ô ý kiến tùy chọn/bắt buộc), `components/NcName.vue`, `nc_app/desk.js::deskUrl`; `api.js::serverMessage` tách lỗi theo `<br>` thành mảng (G39); bản dịch `normcore/translations/vi.d/NORM-115.csv` — done-when: `scripts/with_bench.sh 'bench build --app normcore'` thành công, `python3 scripts/check_conventions.py` xanh
+- [x] T02 Thành phần dùng chung client (UI mục 2): `components/NcConfirm.vue` (dựa `NcDialog`, khối nhận diện, danh sách cảnh báo, ô ý kiến tùy chọn/bắt buộc), `components/NcName.vue`, `nc_app/desk.js::deskUrl`; `api.js::serverMessage` tách lỗi theo `<br>` thành mảng (G39); bản dịch `normcore/translations/vi.d/NORM-115.csv` — done-when: `scripts/with_bench.sh 'bench build --app normcore'` thành công, `python3 scripts/check_conventions.py` xanh
 
 ## Đợt 1 — lỗi mức Cao và an toàn thao tác (22 việc)
 
