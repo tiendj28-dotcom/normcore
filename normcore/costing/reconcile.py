@@ -223,6 +223,19 @@ def volume_rows(results: Mapping, his: Mapping, tolerance) -> list[PhysRow]:
 	return rows
 
 
+BELOW_BOOKS_CATEGORIES = ("LABOR", "DEPRECIATION", "UTILITY")
+
+
+def below_books(line: Mapping, tolerance) -> bool:
+	"""BR-COST-015, ASM-NORM115-30: nhân lực, khấu hao, điện nước thấp hơn sổ quá ngưỡng. Chỉ để gắn nhãn: phần
+	còn lại đã đi qua phân bổ gián tiếp, không phải giải trình và không chặn khóa."""
+	if (line.get("recon_type") or FINANCIAL) != FINANCIAL or line.get("over_tolerance"):
+		return False
+	if line.get("cost_category") not in BELOW_BOOKS_CATEGORIES or line.get("variance_pct") is None:
+		return False
+	return Decimal(str(line["variance_pct"])) < -Decimal(str(tolerance or 0))
+
+
 def needs_explanation(line: Mapping) -> bool:
 	"""Dòng chặn khóa khi chưa có giải trình (FR-COST-009, 027, 029). Dòng Sản lượng không chặn (FR-COST-028)."""
 	if (line.get("explanation") or "").strip():

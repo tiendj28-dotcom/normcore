@@ -47,8 +47,16 @@ class TestNCReconciliationReport(FrappeTestCase):
 			self.assertEqual(rows[0]["cost_center_label"], "K01 · Trung tâm K01")
 			self.assertEqual(
 				[r["state"] for r in rows],
-				["Theo dõi", "Vượt ngưỡng · cần giải trình", "Theo dõi", "Theo dõi"],
+				# ASM-NORM115-30: nhân lực, khấu hao, điện nước thấp hơn sổ quá ngưỡng có nhãn riêng
+				[
+					"Thấp hơn sổ, đã phân bổ gián tiếp",
+					"Vượt ngưỡng · cần giải trình",
+					"Theo dõi",
+					"Thấp hơn sổ, đã phân bổ gián tiếp",
+				],
 			)
+			# khấu hao vẫn trong ngưỡng nên chỉ "Theo dõi"
+			self.assertEqual([r["variance_pct"] < -10 for r in rows], [True, True, False, True])
 			_, only = execute({"costing_run": self.run.name, "only_over": 1})
 			self.assertEqual([r["cost_category"] for r in only], ["DRUG_SUPPLY"])
 			_, none = execute({"costing_run": self.run.name, "cost_center": "K02"})
