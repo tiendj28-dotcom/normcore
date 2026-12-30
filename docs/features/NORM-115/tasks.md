@@ -53,7 +53,7 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 ## Đợt 4 — kiểm tra và dọn dữ liệu (8 việc)
 
 - [x] T50 Kiểm tra K1, G16, G22, G31 — done-when: mỗi mã có kết luận trong `implementation-log.md` (lỗi thật kèm commit sửa và test; hoặc đúng thiết kế kèm giải thích); lỗi thật có test xanh
-- [ ] T51 Kiểm tra G46, G50 — done-when: kết quả nạp một tệp Excel thật trên site dev ghi vào log; G50 có danh sách chỗ nghi do tách mục và phần cần người có chuyên môn xét nghiệm đối chiếu
+- [x] T51 Kiểm tra G46, G50 — done-when: kết quả nạp một tệp Excel thật trên site dev ghi vào log; G50 có danh sách chỗ nghi do tách mục và phần cần người có chuyên môn xét nghiệm đối chiếu
 - [ ] T52 Dọn dữ liệu kiểm thử D1, C14 (ASM-NORM115-08) — done-when: chủ dự án đã xác nhận danh sách trên issue; danh sách bản ghi đã xóa ghi vào log; không có thay đổi mã
 
 ## Kết thúc

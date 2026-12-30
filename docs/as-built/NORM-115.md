@@ -20,14 +20,21 @@ Phiếu AMD-NORM115-01 (93 việc). Thiết kế: `docs/features/NORM-115/techni
 ## Desk
 Menu "Thao tác khác" tự đóng; một đường tạo quy trình (`normcore.procedure.start_new`); ô chọn không cho tạo mới danh mục; bước Nguồn không còn báo "0 mục" khi đã chọn nguồn.
 
+## Bổ sung ngày 30/12/2026
+- **Quản trị xem đủ 12 vai** (ASM-NORM115-23): chỉ xem ở vai không có quyền ghi.
+- **Rút lại** (G2, AMD-NORM115-03): người soạn hoặc người đã gửi rút quy trình về Nháp khi trưởng khoa chưa xử lý.
+- **Tác động doanh thu** (T10, ASM-NORM115-24): (giá đề xuất − giá hiện hành) × sản lượng. Công thức là giả định, chờ xác nhận.
+- **T14** (AMD-NORM115-04): `api/nc_form.py` và `NcForm.vue`; bốn vai thêm, sửa ngay trên `/nc`.
+
+## Kết luận các mục cần kiểm tra
+| Mã | Kết luận |
+| :-- | :-- |
+| G16 | Không thiếu phiếu, không cần có phiếu bị xóa. `autoname` dạng `format:…{####}` của Frappe dùng chung một bộ đếm cho tám DocType (phiếu bấm giờ, đơn giá, phương án giá, giá tham chiếu, hồ sơ tuân thủ, gợi ý điều chỉnh, CPI, yêu cầu sửa quy trình), nên số nhảy khi các loại kia tăng. Mã vẫn duy nhất. Muốn đánh số liền từng loại thì cần đổi cách cấp mã và patch bộ đếm: chưa làm |
+| G50 | Tách mục đúng nguyên văn 2633/QĐ-BYT quy trình 10 (trang PDF 88–91). Mục 2.2 "Thiết bị y tế" trong văn bản gốc gồm cả thuốc nhuộm, cồn, găng, khẩu trang; mục 2.2 ghi cồn 70% và 90%, bước 2 ghi cồn 96°. Mục 5 và 6 gộp vào một ô là thiết kế của mẫu xét nghiệm, tiêu đề mục 6 được giữ. Còn cho chuyên gia: dùng nồng độ cồn nào, có tách thuốc nhuộm khỏi thiết bị không |
+
 ## Chưa làm
 | Mã | Lý do |
 | :-- | :-- |
-| T10, phần tác động doanh thu | SRS chưa có công thức |
-| G2, phần "Rút lại" | Thêm chuyển trạng thái, chờ chốt Q4 (ASM-NORM115-04) |
-| T14 | Mới có kế hoạch: `docs/features/NORM-115/ke-hoach-t14.md` |
-| G50 | Cần người có chuyên môn xét nghiệm đối chiếu văn bản gốc |
-| G16 | Chưa đối chiếu dữ liệu trên site rà soát |
 | D1, C14 | Xóa dữ liệu, chờ chủ dự án xác nhận danh sách |
 | T13 | Ngoài phiếu này, theo yêu cầu riêng về Nghị định 192 |
 
