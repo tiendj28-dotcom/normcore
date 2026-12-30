@@ -15,14 +15,20 @@ FIELDS = [
 	"ref_name",
 	"from_state",
 	"to_state",
+	"before_value",
 	"detail",
 ]
 MAX_LIMIT = 1000
 
 
-def _filters(ref_doctype, ref_name, user, from_time, to_time):
+def _filters(ref_doctype, ref_name, user, from_time, to_time, event_type=None):
 	filters = []
-	for key, value in (("ref_doctype", ref_doctype), ("ref_name", ref_name), ("user", user)):
+	for key, value in (
+		("ref_doctype", ref_doctype),
+		("ref_name", ref_name),
+		("user", user),
+		("event_type", event_type),
+	):
 		if value:
 			filters.append([key, "=", value])
 	if from_time:
@@ -42,7 +48,15 @@ def _require_read():
 
 @frappe.whitelist()
 def get_events(
-	ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None, limit=200, order="asc", start=0
+	ref_doctype=None,
+	ref_name=None,
+	user=None,
+	from_time=None,
+	to_time=None,
+	limit=200,
+	order="asc",
+	start=0,
+	event_type=None,
 ):
 	_require_read()
 	order = (order or "asc").lower()
@@ -54,7 +68,7 @@ def get_events(
 	limit = max(1, min(int(limit or 200), MAX_LIMIT))
 	rows = frappe.get_list(
 		"NC Audit Event",
-		filters=_filters(ref_doctype, ref_name, user, from_time, to_time),
+		filters=_filters(ref_doctype, ref_name, user, from_time, to_time, event_type),
 		fields=FIELDS,
 		order_by=f"event_time {order}, creation {order}",
 		limit_start=start,
@@ -66,6 +80,8 @@ def get_events(
 
 
 @frappe.whitelist()
-def count_events(ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None):
+def count_events(ref_doctype=None, ref_name=None, user=None, from_time=None, to_time=None, event_type=None):
 	_require_read()
-	return frappe.db.count("NC Audit Event", _filters(ref_doctype, ref_name, user, from_time, to_time))
+	return frappe.db.count(
+		"NC Audit Event", _filters(ref_doctype, ref_name, user, from_time, to_time, event_type)
+	)

@@ -753,6 +753,22 @@ def _stored_view(sc) -> dict:
 	}
 
 
+def _trial_deltas(origin, trial) -> dict:
+	"""Chênh lệch từng dòng của bảng thử (SCR-DSK-040, NORM-115 T62): {khóa: {"diff", "pct"}}; màn hình không trừ tiền."""
+
+	def delta(a, b):
+		if b is None:
+			return {"diff": None, "pct": None}
+		a, b = Decimal(str(a or 0)), Decimal(str(b))
+		return {"diff": round(float(b - a), 2), "pct": round(float((b - a) / a * 100), 2) if a else None}
+
+	comp = trial["by_component"]
+	out = {k: delta(v, comp.get(k) or 0) for k, v in origin["by_component"].items()}
+	for k in ("alloc_total", "full_cost", "calculated_price", "rounded_price"):
+		out[k] = delta(origin[k], trial[k])
+	return out
+
+
 def _sensitivity_context(service_cost):
 	sc = frappe.get_doc(COST, service_cost)
 	frappe.has_permission(COST, "read", doc=sc, throw=True)
@@ -905,6 +921,7 @@ def run_sensitivity(service_cost, overrides=None):
 			"full_cost": round(d, 2),
 			"rounded_price": round((t["rounded_price"] or 0) - (origin["rounded_price"] or 0), 2),
 			"pct": round(d / origin["full_cost"] * 100, 2) if origin["full_cost"] else None,
+			"rows": _trial_deltas(origin, t),
 		}
 	stored_systems = {
 		x.test_system: x

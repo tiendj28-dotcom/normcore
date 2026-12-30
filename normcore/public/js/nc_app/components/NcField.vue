@@ -1,5 +1,5 @@
 <template>
-	<NcPicker v-if="linkTo && !locked" :model-value="modelValue || ''" :doctype="user ? '' : linkTo" :title-field="f.title_field || ''" :fetcher="user ? findUser : null" :filters="f.filters || null" :title="title" :label="label" @update:model-value="$emit('update:modelValue', $event)" />
+	<NcPicker v-if="linkTo && !locked" :model-value="modelValue || ''" :doctype="user ? '' : linkTo" :title-field="f.title_field || ''" :fetcher="user ? findUser : null" :filters="linkFilters" :search-fields="f.search || []" :title="title" :label="label" @update:model-value="$emit('update:modelValue', $event)" />
 	<label v-else-if="f.fieldtype === 'Check'"><input type="checkbox" :checked="!!+modelValue" :disabled="locked" @change="$emit('update:modelValue', $event.target.checked ? 1 : 0)" /> {{ f.label }}</label>
 	<div v-else-if="locked" class="fro" :class="{ full: isLong }"><b>{{ f.label }}</b>
 		<a v-if="isFile && modelValue" :href="modelValue" target="_blank" rel="noopener">{{ __("Mở tệp") }}</a><span v-else class="pre">{{ shown }}</span></div>
@@ -8,7 +8,7 @@
 		<textarea v-else-if="isLong" :value="modelValue || ''" :rows="f.fieldtype === 'Small Text' ? 2 : 6" @input="$emit('update:modelValue', $event.target.value)"></textarea>
 		<input v-else-if="f.fieldtype === 'Date'" type="date" :value="modelValue || ''" @change="$emit('update:modelValue', $event.target.value)" />
 		<template v-else-if="isFile"><input type="file" :disabled="uploading" @change="upload" />
-			<small v-if="fileError" class="err" role="alert">{{ fileError }}</small><small v-else class="mut">{{ uploading ? __("Đang tải tệp lên…") : (modelValue ? __("Đang có: {0}", [String(modelValue).split("/").pop()]) : "") }}</small></template>
+			<small v-if="fileError" class="err" role="alert">{{ fileError }}</small><small v-else class="mut">{{ uploading ? __("Đang tải tệp lên…") : (modelValue ? __("Đang có: {0}", [String(modelValue).split("/").pop()]) : "") }}</small> <a v-if="modelValue && !uploading" :href="modelValue" target="_blank" rel="noopener">{{ __("Mở tệp") }}</a></template>
 		<template v-else-if="isNum"><input type="text" inputmode="decimal" :value="modelValue == null ? '' : modelValue" @input="$emit('update:modelValue', $event.target.value)" />
 			<small v-if="f.money && read(modelValue) >= 1000" class="mut">{{ dg(read(modelValue)) }}</small></template>
 		<template v-else-if="f.fieldtype === 'Password'"><input type="password" autocomplete="new-password" :value="modelValue || ''" :disabled="modelValue === false" @input="$emit('update:modelValue', $event.target.value)" />
@@ -23,10 +23,10 @@
 import { computed, ref } from "vue";
 import NcPicker from "./NcPicker.vue";
 import { call } from "../api.js";
-import { isNumber, readNumber } from "../fields.js";
+import { check, isNumber, linkFilters, readNumber } from "../fields.js";
 import { uploadPrivate } from "../upload.js";
 import { COMPONENT_LABEL } from "../names.js";
-import { dg, n0, n2, ngay, ngayGio } from "../format.js";
+import { dg, ngay, ngayGio, nq } from "../format.js";
 import { __ } from "../i18n.js";
 
 const LONG = ["Small Text", "Long Text", "Text", "Code"];
@@ -41,6 +41,7 @@ export default {
 		locked: Boolean,
 		required: Boolean,
 		title: { type: String, default: "" }, // tên của bản ghi liên kết đang chọn
+		row: { type: Object, default: () => ({}) }, // bản ghi (hoặc dòng) chứa ô này: lọc ô chọn theo ô khác
 		linkDoctype: { type: String, default: "" }, // DocType của trường Dynamic Link
 	},
 	emits: ["update:modelValue"],
@@ -56,9 +57,11 @@ export default {
 			hint: computed(() => String(props.f.description || "").replace(/\s*\([^()]*\b(FR|NFR|ASM|AMD|BR|DI|NORM|FEAT|TBD|TC|UC)-[^()]*\)/g, "")),
 			label: computed(() => props.f.label + (props.required ? " *" : "")),
 			choices: computed(() => {
-				const list = String(props.f.options || "").split("\n").map((x) => x.trim());
+				const [when, drop] = props.f.hide_options || [];
+				const list = String(props.f.options || "").split("\n").map((x) => x.trim()).filter((x) => !(drop && drop.includes(x) && check(when, props.row)));
 				return !props.modelValue && !list.includes("") ? ["", ...list] : list;
 			}),
+			linkFilters: computed(() => linkFilters(props.f, props.row)),
 			isLong: computed(() => LONG.includes(props.f.fieldtype)),
 			isFile: computed(() => ["Attach", "Attach Image"].includes(props.f.fieldtype)),
 			isNum: computed(() => isNumber(props.f)),
@@ -69,7 +72,7 @@ export default {
 				if (props.title && props.title !== v) return props.title + " · " + v;
 				if (props.f.fieldtype === "Date") return ngay(v);
 				if (props.f.fieldtype === "Datetime") return ngayGio(v);
-				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : Number.isInteger(readNumber(v)) ? n0(readNumber(v)) : n2(readNumber(v));
+				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : nq(readNumber(v));
 				return CHOICE[v] ? __(CHOICE[v]) : v;
 			}),
 			upload: async (e) => {

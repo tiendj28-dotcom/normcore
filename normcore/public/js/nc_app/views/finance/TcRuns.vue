@@ -3,12 +3,12 @@
 	<NcScreen v-else :title="__('Các lần tính giá')" :sub="__('Chạy, khóa và xem kết quả từng lần tính.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 320px;max-width:420px">
 			<h2>{{ __("Lần tính") }}</h2>
-			<div v-if="!readOnly" class="bs"><a class="b p" href="#tc.tg.kq/+">{{ __("Tạo lần tính giá") }}</a></div>
+			<div v-if="canAdd" class="bs"><a class="b p" href="#tc.tg.kq/+">{{ __("Tạo lần tính giá") }}</a></div>
 			<label>{{ __("Tìm") }}<input v-model="q" type="search" :placeholder="__('Tên, mã hoặc trạng thái')" /></label>
 			<ul class="ql sc">
 				<li v-for="r in shown" :key="r.name">
 					<a class="q" :class="{ on: arg === r.name }" :aria-current="arg === r.name ? 'true' : null" :href="'#tc.tg.kq/' + encodeURIComponent(r.name)">
-						<b>{{ r.title || r.name }}</b><span>{{ r.name }} · {{ ngay(r.creation) }} · {{ r.owner_label || r.owner }}</span><span class="tag" :class="tone(r.status)">{{ r.status }}{{ r.status === "Đang tính" ? " · " + n0(r.progress) + "%" : "" }}</span>
+						<b>{{ r.title || r.name }}</b><span>{{ r.name }} · {{ ngay(r.creation) }} · {{ r.owner_label || r.owner }}</span><span class="tag" :class="tone(r.status)">{{ r.status }}{{ r.status === "Đang tính" ? " · " + n0(r.progress) + "%" : "" }}</span><span v-if="r.based_on_run" class="tag">{{ __("Kịch bản") }}</span>
 					</a>
 				</li>
 			</ul>
@@ -16,49 +16,68 @@
 		</section>
 		<section class="card" style="flex:2 1 620px">
 			<template v-if="cur">
-				<h2><NcName :name="cur.title" :code="cur.name" /> <span class="tag" :class="tone(cur.status)">{{ cur.status }}</span></h2>
+				<h2><NcName :name="cur.title" :code="cur.name" /> <span class="tag" :class="tone(cur.status)">{{ cur.status }}</span> <span v-if="cur.based_on_run" class="tag">{{ __("Kịch bản") }}</span></h2>
 				<p class="mut">{{ __("Tạo ngày {0} bởi {1}", [ngay(cur.creation), cur.owner_label || cur.owner]) }}</p>
-				<div v-if="!readOnly" class="acts">
-					<button v-if="cur.status === 'Nháp' || cur.status === 'Tính lỗi'" type="button" class="b p" :disabled="busy" @click="askStart">{{ __("Chạy tính giá") }}</button>
-					<button v-if="cur.status === 'Đã tính'" type="button" class="b p" :disabled="busy" @click="askLock">{{ __("Khóa lần tính") }}</button>
-					<button type="button" class="b" :disabled="cur.status !== 'Đã khóa' || busy" :title="cur.status !== 'Đã khóa' ? __('Chỉ kiểm tra được khi lần tính đã khóa') : null" @click="verify">{{ __("Kiểm tra số liệu đã khóa") }}</button>
-					<button type="button" class="b" :disabled="busy" @click="askDup">{{ __("Nhân bản") }}</button>
+				<div v-if="cur.based_on_run" class="note"><strong>{{ __("Kịch bản điều chỉnh") }}</strong> {{ __("Lập từ lần tính") }} <a :href="link(cur.based_on_run)">{{ cur.based_on_run }}</a>. {{ __("Kịch bản được tính lại ở Bàn so sánh giá, không chạy, khóa, sửa hay nhân bản ở đây.") }} <a :href="'#tc.gia.ss/' + encodeURIComponent(cur.based_on_run)">{{ __("Mở Bàn so sánh giá của lần gốc") }}</a></div>
+				<div v-if="canAct" class="acts">
+					<button v-if="RUNNABLE.includes(cur.status)" type="button" class="b" :class="{ p: cur.status !== 'Đã tính' }" :disabled="busy" @click="askStart">{{ cur.status === "Đã tính" ? __("Tính lại") : __("Chạy tính giá") }}</button>
+					<button v-if="cur.status === 'Đã tính'" type="button" class="b p" :disabled="busy || !detail || !!blocked" :title="blocked ? __('Còn dòng đối soát chưa giải trình') : null" @click="askLock">{{ __("Khóa lần tính") }}</button>
+					<button v-if="detail && detail.can_duplicate" type="button" class="b" :disabled="busy || cur.status === 'Đang tính'" @click="askDup">{{ __("Nhân bản") }}</button>
+					<button v-if="!['Đang tính', 'Đã khóa'].includes(cur.status)" type="button" class="b" :disabled="busy" @click="askName">{{ __("Đổi tên") }}</button>
 					<a v-if="cur.status === 'Nháp' || cur.status === 'Tính lỗi'" class="b" :href="'#tc.tg.kq/sua:' + encodeURIComponent(cur.name)">{{ __("Sửa đầu vào") }}</a>
 				</div>
 				<div class="acts">
+					<button v-if="detail && detail.can_verify" type="button" class="b s" :disabled="busy" @click="verify">{{ __("Kiểm tra số liệu đã khóa") }}</button>
 					<a v-if="!DONE.includes(cur.status)" class="b s" :href="'#tc.tg.thieu/' + encodeURIComponent(cur.name)">{{ __("Dữ liệu còn thiếu") }}</a>
-					<template v-if="DONE.includes(cur.status)">
+					<template v-if="DONE.includes(cur.status) && !cur.based_on_run">
 						<a class="b s" :href="'#tc.ds.cp/' + encodeURIComponent(cur.name)">{{ __("Đối soát chi phí") }}</a>
 						<a class="b s" :href="'#tc.ds.vc/' + encodeURIComponent(cur.name)">{{ __("Đối soát vật chất") }}</a>
 						<a class="b s" :href="'#tc.gia.ss/' + encodeURIComponent(cur.name)">{{ __("So sánh giá") }}</a>
 					</template>
+					<a v-if="cur.status === 'Đã khóa' && canOpen('tc.gia.xh')" class="b s" :href="'#tc.gia.xh/' + encodeURIComponent(cur.name)">{{ __("Xuất hồ sơ") }}</a>
 					<a v-if="cur.status === 'Đã khóa' && !readOnly" class="b s" :href="'#tc.gia.pa/+' + encodeURIComponent(cur.name)">{{ __("Lập phương án giá") }}</a>
 				</div>
 				<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
-				<p v-if="msg" class="note" role="status">{{ msg }}</p>
+				<p v-if="msg" class="note" :class="{ w: diffs.length }" role="status">{{ msg }}</p>
+				<ul v-if="diffs.length" class="note w"><li v-for="(x, i) in diffs" :key="i">{{ x }}</li></ul>
+				<p v-if="cur.status === 'Tính lỗi'" class="note e">{{ __("Lần tính bị lỗi giữa chừng, chưa có kết quả dùng được. Xem Dữ liệu còn thiếu, sửa đầu vào rồi chạy lại; nếu vẫn lỗi, nhờ quản trị xem nhật ký lỗi.") }}</p>
+				<p v-else-if="cur.status === 'Đang tính'" class="note" role="status">{{ __("Đang tính {0}%. Màn hình tự cập nhật, bạn có thể rời đi rồi quay lại.", [n0(cur.progress)]) }}</p>
+				<p v-else-if="cur.status === 'Đã khóa'" class="mut">{{ __("Số liệu đã khóa, không sửa và không tính lại được. Muốn đổi đầu vào thì nhân bản thành lần tính mới.") }}</p>
+				<div v-if="blocked" class="note w">{{ __("Chưa khóa được: {0} dòng đối soát chưa có giải trình.", [blocked]) }}<template v-if="detail.physical_unreconciled"> {{ __("Trong đó {0} khoa chưa có số xuất kho để đối soát vật chất.", [detail.physical_unreconciled]) }}</template> <a :href="'#tc.ds.cp/' + encodeURIComponent(cur.name)">{{ __("Mở đối soát chi phí") }}</a> · <a :href="'#tc.ds.vc/' + encodeURIComponent(cur.name)">{{ __("Mở đối soát vật chất") }}</a></div>
 				<ul v-if="info && info.run_warnings.length" class="note w"><li v-for="(w, i) in info.run_warnings" :key="i">{{ w }}</li></ul>
+				<p v-if="results.length && !results.some((r) => r.has_allocation)" class="note w">{{ __("Kết quả chưa gồm chi phí phân bổ chung. Kiểm tra số liệu kế toán và quy tắc phân bổ của lần tính.") }}</p>
+				<RunInfo :key="cur.name" :name="cur.name" :stamp="cur.modified" :open="!DONE.includes(cur.status)" />
+				<div v-if="scenarios.length" class="note"><strong>{{ __("Kịch bản ({0})", [scenarios.length]) }}</strong><ul><li v-for="x in scenarios" :key="x.name"><a :href="link(x.name)">{{ x.title || x.name }}</a> · {{ x.status }}</li></ul></div>
+				<p v-if="results.length"><span v-for="(n, k) in detail.counts" :key="k" class="tag" :class="k === 'Lỗi' ? 'e' : ''">{{ k }}: {{ n }}</span></p>
 				<div class="tw">
 					<table class="t">
 						<thead><tr><th>{{ __("Dịch vụ") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Tình trạng") }}</th><th class="num">{{ __("Giá thành đầy đủ") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Giá làm tròn") }}</th><th></th></tr></thead>
 						<tbody>
 							<template v-for="r in results" :key="r.name">
 								<tr>
-									<td><NcName :name="r.service_name" :code="r.service" /></td><td>{{ r.department_name || r.department }}</td>
+									<td><NcName :name="r.service_name" :code="r.service" /><span v-if="r.is_paraclinical" class="tag">{{ __("Cận lâm sàng") }}</span><span v-if="r.has_volume_warning" class="tag w">{{ __("Sản lượng 0") }}</span></td><td>{{ r.department_name || r.department }}</td>
 									<td><button v-if="warnOf(r).length" type="button" class="tag" :class="r.calc_status === 'Lỗi' ? 'e' : 'w'" :aria-expanded="opened === r.name ? 'true' : 'false'" @click="opened = opened === r.name ? '' : r.name">{{ r.calc_status === "Lỗi" ? __("Lỗi") : __("Cảnh báo ({0})", [warnOf(r).length]) }}</button><span v-else class="tag">{{ r.calc_status }}</span></td>
 									<td class="num">{{ dg(r.full_cost) }}</td><td class="num">{{ dg(r.calculated_price) }}</td><td class="num">{{ dg(r.rounded_price) }}</td>
-									<td><a class="b s" :href="'#tc.tg.gt/' + encodeURIComponent(r.name)">{{ __("Giải trình") }}</a></td>
+									<td><div class="acts"><a class="b s" :href="'#tc.tg.gt/' + encodeURIComponent(r.name)">{{ __("Giải trình") }}</a><button v-if="r.test_systems.length" type="button" class="b s" :aria-expanded="sysOf === r.name ? 'true' : 'false'" @click="sysOf = sysOf === r.name ? '' : r.name">{{ __("Hệ thống ({0})", [r.test_systems.length]) }}</button></div></td>
 								</tr>
 								<tr v-if="opened === r.name"><td colspan="7"><ul class="note w"><li v-for="(w, i) in warnOf(r)" :key="i">{{ w }}</li></ul></td></tr>
+								<tr v-if="sysOf === r.name"><td colspan="7"><table class="t">
+									<thead><tr><th>{{ __("Hệ thống xét nghiệm") }}</th><th>{{ __("Bộ định mức") }}</th><th class="num">{{ __("Kết quả người bệnh") }}</th><th class="num">{{ __("Tỷ lệ") }}</th><th class="num">{{ __("Hệ số k") }}</th><th class="num">{{ __("Chi phí trực tiếp") }}</th></tr></thead>
+									<tbody><tr v-for="x in r.test_systems" :key="x.test_system"><td>{{ x.test_system }} <span v-if="x.low_volume_warning" class="tag w">{{ __("Sản lượng thấp") }}</span></td><td><a v-if="x.norm_set" :href="'#du-lieu/' + encodeURIComponent('NC Norm Set') + '/' + encodeURIComponent(x.norm_set)">{{ x.norm_set }}</a></td><td class="num">{{ n0(x.patient_results) }}</td><td class="num">{{ pc(x.share_pct) }}</td><td class="num">{{ nk(x.k_factor) }} <span v-if="x.k_estimated" class="tag">{{ __("ước tính") }}</span></td><td class="num">{{ dg(x.direct_cost) }}</td></tr></tbody>
+								</table><p v-if="r.eqa_cost">{{ __("Ngoại kiểm: {0}", [dg(r.eqa_cost)]) }}</p></td></tr>
 							</template>
 							<tr v-if="!results.length"><td colspan="7" class="mut">{{ detail ? __("Lần tính này chưa có kết quả.") : __("Đang tải…") }}</td></tr>
 						</tbody>
 					</table>
 				</div>
+				<RunDiff v-if="DONE.includes(cur.status) && others.length" :key="'ss' + cur.name" :name="cur.name" :runs="others" />
+				<NcActivity :key="'ac' + cur.name" doctype="NC Costing Run" :name="cur.name" />
 			</template>
 			<p v-else class="mut">{{ arg ? __("Không thấy lần tính {0}.", [arg]) : __("Chọn một lần tính ở danh sách.") }}</p>
 		</section>
-		<NcConfirm v-if="dlg" :title="dlg.title" :ok-label="dlg.ok" :identity="{ name: cur.title, code: cur.name, sub: String(cur.fiscal_year) }" :consequence="dlg.text" :busy="busy" :valid="dlg.kind !== 'dup' || !!newTitle.trim()" :error="dlgError" @close="dlg = null" @ok="confirmed">
-			<label v-if="dlg.kind === 'dup'">{{ __("Tên lần tính mới") }} *<input v-model="newTitle" type="text" /></label>
+		<NcConfirm v-if="dlg" :title="dlg.title" :ok-label="dlg.ok" :identity="{ name: cur.title, code: cur.name, sub: String(cur.fiscal_year) }" :consequence="dlg.text" :warnings="dlg.warnings || []" :busy="busy" :valid="dlg.kind === 'start' ? dlg.count > 0 : dlg.kind === 'lock' || !!newTitle.trim()" :error="dlgError" @close="dlg = null" @ok="confirmed">
+			<div v-if="dlg.skip && dlg.skip.length" class="note w"><strong>{{ __("{0} dịch vụ chưa có bộ định mức đã khóa, sẽ không được tính:", [dlg.skip.length]) }}</strong><ul style="max-height:220px;overflow:auto"><li v-for="(x, i) in dlg.skip" :key="i">{{ x.service_name || x.service }} · {{ x.department_name || x.department || "—" }}</li></ul></div>
+			<label v-if="dlg.kind === 'dup' || dlg.kind === 'name'">{{ dlg.kind === "name" ? __("Tên lần tính") : __("Tên lần tính mới") }} *<input v-model="newTitle" type="text" /></label>
 		</NcConfirm>
 	</NcScreen>
 </template>
@@ -69,21 +88,25 @@ import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
 import NcForm from "../../components/NcForm.vue";
 import NcName from "../../components/NcName.vue";
-import { call, getList } from "../../api.js";
-import { useLoad, toast, toastNext } from "../../load.js";
+import NcActivity from "../../components/NcActivity.vue";
+import RunInfo from "./RunInfo.vue";
+import RunDiff from "./RunDiff.vue";
+import { call, getList, setValue } from "../../api.js";
+import { useCanCreate, useLoad, toast, toastNext } from "../../load.js";
 import { nameMap } from "../../names.js";
-import { dg, n0, ngay } from "../../format.js";
+import { dg, n0, ngay, nk, pc } from "../../format.js";
+import { canOpen } from "../../routes.js";
 import { __ } from "../../i18n.js";
 
 // tc.tg.kq/<mã> (SCR-DSK-022; NORM-115 UI 3.8): lần tính đang chọn nằm trong địa chỉ. Màn hình không dựng lại khi đổi lần tính
 // (views/index.js `keep`), nên danh sách giữ vị trí cuộn. Ghi qua start_costing, lock_run, verify_snapshot, duplicate_run.
 export default {
 	name: "TcRuns",
-	components: { NcScreen, NcConfirm, NcForm, NcName },
+	components: { NcScreen, NcConfirm, NcForm, NcName, NcActivity, RunInfo, RunDiff },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload, refresh } = useLoad(async () => {
-			const rows = await getList("NC Costing Run", null, ["name", "title", "fiscal_year", "status", "progress", "creation", "owner"], { order_by: "creation desc", limit_page_length: 0 });
+			const rows = await getList("NC Costing Run", null, ["name", "title", "fiscal_year", "status", "progress", "creation", "modified", "owner", "based_on_run"], { order_by: "creation desc", limit_page_length: 0 });
 			const who = await nameMap("User", "full_name", rows.map((r) => r.owner));
 			return rows.map((r) => ({ ...r, owner_label: who[r.owner] }));
 		});
@@ -96,6 +119,8 @@ export default {
 		const dlgError = ref("");
 		const newTitle = ref("");
 		const opened = ref("");
+		const sysOf = ref("");
+		const diffs = ref([]);
 		const runs = computed(() => data.value || []);
 		const cur = computed(() => runs.value.find((r) => r.name === props.arg) || null);
 		let token = 0;
@@ -112,7 +137,8 @@ export default {
 		}
 		watch(() => props.arg, () => {
 			detail.value = null;
-			note.value = msg.value = opened.value = "";
+			note.value = msg.value = opened.value = sysOf.value = "";
+			diffs.value = [];
 			loadResults();
 		}, { immediate: true });
 		// Đang tính: hỏi tiến độ mỗi 3 giây tới khi xong.
@@ -130,7 +156,13 @@ export default {
 		watch(editing, (v) => v || refresh());
 		const label = () => (cur.value.title || "") + " · " + cur.value.name;
 		return {
-			editing, DONE: ["Đã tính", "Đã khóa"], link: (name) => "#tc.tg.kq/" + encodeURIComponent(name),
+			canOpen, canAdd: useCanCreate("NC Costing Run"),
+			editing, DONE: ["Đã tính", "Đã khóa"], RUNNABLE: ["Nháp", "Tính lỗi", "Đã tính"], sysOf, diffs, nk, pc,
+			canAct: computed(() => !props.readOnly && !!cur.value && !cur.value.based_on_run),
+			blocked: computed(() => (cur.value && cur.value.status === "Đã tính" && !cur.value.based_on_run && detail.value && detail.value.recon_blocked) || 0),
+			scenarios: computed(() => runs.value.filter((r) => r.based_on_run && r.based_on_run === props.arg)),
+			others: computed(() => runs.value.filter((r) => r.name !== props.arg && ["Đã tính", "Đã khóa"].includes(r.status))),
+			askName: () => ((newTitle.value = cur.value.title || ""), (dlgError.value = ""), (dlg.value = { kind: "name", title: __("Đổi tên lần tính"), ok: __("Đổi tên"), text: "" })), link: (name) => "#tc.tg.kq/" + encodeURIComponent(name),
 			record: computed(() => (props.arg.startsWith("sua:") ? props.arg.slice(4) : "")),
 			state, error, reload, cur, q, detail, note, msg, busy, dlg, dlgError, newTitle, opened, dg, n0, ngay, __,
 			shown: computed(() => {
@@ -142,14 +174,23 @@ export default {
 			info: computed(() => (detail.value && detail.value.run) || null),
 			warnOf: (r) => (r.warnings && r.warnings.length ? r.warnings : r.calc_message ? String(r.calc_message).split("\n").filter(Boolean) : []),
 			askStart: async () => {
-				let n = "…";
+				busy.value = true;
+				note.value = dlgError.value = "";
 				try {
-					n = (await call("normcore.api.costing.check_scope", { run: props.arg })).eligible.length;
+					const r = await call("normcore.api.costing.check_scope", { run: props.arg });
+					const n = r.eligible.length;
+					const again = cur.value.status === "Đã tính";
+					dlg.value = {
+						kind: "start", title: __("Chạy tính giá"), count: n, skip: r.ineligible,
+						ok: r.ineligible.length ? __("Chỉ tính dịch vụ đủ điều kiện") : __("Chạy tính giá"),
+						text: n ? __("Tính giá cho {0} dịch vụ đủ điều kiện trong phạm vi.", [n]) + (r.background ? " " + __("Nhiều dịch vụ nên máy chủ tính ngầm, tiến độ hiện ở danh sách.") : "") : __("Chưa có dịch vụ nào trong phạm vi có bộ định mức đã khóa, nên chưa tính được."),
+						warnings: again ? [__("Kết quả cũ, các dòng đối soát và giải trình đã ghi của lần này bị thay.")] : [],
+					};
 				} catch (e) {
-					/* hộp vẫn mở, câu hậu quả không nêu số dịch vụ */
+					note.value = (e.messages && e.messages.join("\n")) || e.message;
+				} finally {
+					busy.value = false;
 				}
-				dlgError.value = "";
-				dlg.value = { kind: "start", title: __("Chạy tính giá"), ok: __("Chạy tính giá"), text: __("Tính lại giá cho {0} dịch vụ trong phạm vi lần tính. Kết quả cũ của lần này bị thay.", [n]) };
 			},
 			askLock: () => ((dlgError.value = ""), (dlg.value = { kind: "lock", title: __("Khóa lần tính"), ok: __("Khóa lần tính"), text: __("Số liệu được giữ nguyên và khóa. Sau khi khóa không chạy lại, không sửa được.") })),
 			askDup: () => ((newTitle.value = dlgError.value = ""), (dlg.value = { kind: "dup", title: __("Nhân bản lần tính"), ok: __("Nhân bản"), text: __("Tạo lần tính mới ở Nháp, cùng đầu vào và phạm vi, không mang kết quả.") })),
@@ -166,9 +207,19 @@ export default {
 						location.hash = "#tc.tg.kq/" + encodeURIComponent(r.name);
 						return;
 					}
-					await call("normcore.api.costing." + (kind === "start" ? "start_costing" : "lock_run"), { run: props.arg });
+					let done = __("Đã khóa lần tính: {0}", [label()]);
+					if (kind === "name") {
+						await setValue("NC Costing Run", props.arg, "title", newTitle.value.trim());
+						done = __("Đã đổi tên lần tính");
+					} else if (kind === "start") {
+						const r = await call("normcore.api.costing.start_costing", { run: props.arg, confirm_ineligible: dlg.value.skip.length ? 1 : 0 });
+						done = r.enqueued ? __("Đã bắt đầu tính: {0}", [label()]) : r.status === "Tính lỗi" ? __("Tính bị lỗi: {0}", [label()]) : __("Đã tính xong: {0}", [label()]);
+						if (r.skipped) done += " · " + __("bỏ qua {0} dịch vụ", [r.skipped]);
+						msg.value = "";
+						diffs.value = [];
+					} else await call("normcore.api.costing.lock_run", { run: props.arg });
 					dlg.value = null;
-					toast(kind === "start" ? __("Đã bắt đầu tính: {0}", [label()]) : __("Đã khóa lần tính: {0}", [label()]));
+					toast(done);
 					await refresh();
 					await loadResults();
 				} catch (e) {
@@ -182,7 +233,8 @@ export default {
 				note.value = msg.value = "";
 				try {
 					const r = await call("normcore.api.costing.verify_snapshot", { run: props.arg });
-					msg.value = r.diff_count ? __("Số liệu đã khóa lệch {0} chỗ khi tính lại.", [r.diff_count]) : __("Số liệu đã khóa khớp khi tính lại: {0} dịch vụ, {1} dòng, không có khác biệt.", [r.services, r.lines]);
+					diffs.value = r.diffs || [];
+					msg.value = r.diff_count ? __("Số liệu đã khóa lệch {0} chỗ khi tính lại.", [r.diff_count]) : __("Số liệu đã khóa khớp khi tính lại: {0} dịch vụ, {1} dòng chi phí, {2} dòng đối soát, không có khác biệt.", [r.services, r.lines, r.recon_lines]);
 				} catch (e) {
 					note.value = e.message;
 				} finally {

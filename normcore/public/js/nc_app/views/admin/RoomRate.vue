@@ -3,7 +3,7 @@
 </template>
 
 <script>
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { call } from "../../api.js";
 import { dg } from "../../format.js";
 import { __ } from "../../i18n.js";
@@ -11,10 +11,12 @@ import { __ } from "../../i18n.js";
 // Dưới form phòng: equipment.get_room_rate (máy chủ tính).
 export default {
 	name: "RoomRate",
-	props: { name: { type: String, required: true } },
+	props: { name: { type: String, required: true }, version: { type: String, default: "" } },
 	setup(props) {
 		const rate = ref(null);
-		onMounted(async () => (rate.value = ((await call("normcore.api.equipment.get_room_rate", { room: props.name }).catch(() => null)) || { hourly_rate: null }).hourly_rate));
+		const load = async () => (rate.value = ((await call("normcore.api.equipment.get_room_rate", { room: props.name }).catch(() => null)) || { hourly_rate: null }).hourly_rate);
+		onMounted(load);
+		watch(() => props.version, load); // vừa lưu form
 		return { rate, dg, __ };
 	},
 };

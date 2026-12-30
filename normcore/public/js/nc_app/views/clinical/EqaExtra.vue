@@ -9,9 +9,12 @@
 </template>
 
 <script>
-import { onMounted, ref } from "vue";
+import { ref } from "vue";
 import NcName from "../../components/NcName.vue";
 import { call } from "../../api.js";
+import { readNumber } from "../../fields.js";
+import { liveNumbers } from "./clinical.js";
+import { useLive } from "./useLive.js";
 import { withNames } from "../../names.js";
 import { n0, pc } from "../../format.js";
 import { __ } from "../../i18n.js";
@@ -19,13 +22,17 @@ import { __ } from "../../i18n.js";
 // Dưới form chương trình ngoại kiểm (SCR-DSK-034): qc_plan.eqa_summary.
 export default {
 	name: "EqaExtra",
+	onNew: true, // hiện cả khi bản ghi chưa lưu
 	components: { NcName },
-	props: { name: { type: String, required: true }, doc: { type: Object, required: true } },
+	props: { name: { type: String, default: "" }, doc: { type: Object, default: () => ({}) }, readOnly: Boolean, live: { type: Object, default: null }, version: { type: String, default: "" } },
 	setup(props) {
 		const s = ref(null);
-		onMounted(async () => {
-			const r = await call("normcore.api.qc_plan.eqa_summary", { program: props.doc }).catch(() => null);
-			if (r) s.value = { ...r, shares: await withNames(r.shares, ["technical_service"]) };
+		useLive(props, async (fresh) => {
+			const program = liveNumbers(props.live || props.doc, ["rounds_per_year", "samples_per_round", "share_pct", "annual_fee", "annual_shipping_fee"], readNumber);
+			const r = await call("normcore.api.qc_plan.eqa_summary", { program }).catch(() => null);
+			if (!r || !fresh()) return;
+			const shares = await withNames(r.shares.filter((x) => x.technical_service), ["technical_service"]);
+			if (fresh()) s.value = { ...r, shares };
 		});
 		return { s, n0, pc, __ };
 	},

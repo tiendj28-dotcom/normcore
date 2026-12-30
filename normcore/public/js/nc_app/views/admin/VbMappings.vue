@@ -4,8 +4,8 @@
 			<div class="bs">
 				<label><input v-model="pendingOnly" type="checkbox" /> {{ __("Chỉ mục chưa xác nhận") }}</label>
 				<template v-if="!readOnly">
-					<button type="button" class="b" :disabled="busy" @click="suggest">{{ __("Đề xuất lại") }}</button>
-					<button type="button" class="b" :disabled="busy || !data.pending_exact" @click="exact">{{ __("Xác nhận mọi dòng khớp 100% ({0})", [data.pending_exact]) }}</button>
+					<button type="button" class="b" :disabled="busy" @click="ask('suggest')">{{ __("Đề xuất lại") }}</button>
+					<button type="button" class="b" :disabled="busy || !data.pending_exact" @click="ask('exact')">{{ __("Xác nhận mọi dòng khớp 100% ({0})", [data.pending_exact]) }}</button>
 				</template>
 			</div>
 			<p v-if="note" class="note e" role="alert">{{ note }}</p>
@@ -14,11 +14,11 @@
 				<tbody>
 					<template v-for="s in data.rows" :key="s.section">
 						<tr v-for="(m, i) in s.mappings.length ? s.mappings : [null]" :key="s.section + i">
-							<td><template v-if="i === 0"><b>{{ s.section_no }}</b> {{ s.heading }}</template></td>
+							<td><template v-if="i === 0"><a :href="sectionHref(s.section)"><b>{{ s.section_no }}</b> {{ s.heading }}</a></template></td>
 							<template v-if="m">
-								<td><label v-if="!readOnly && m.mapping_status !== DONE"><input v-model="picked" type="checkbox" :value="m.row" /> <NcName :name="m.service_name" :code="m.technical_service" /></label><NcName v-else :name="m.service_name" :code="m.technical_service" /></td>
-								<td class="num">{{ m.confidence == null ? "—" : pc(m.confidence) }}</td>
-								<td><span class="tag" :class="m.mapping_status === DONE ? 'p' : 'w'">{{ m.mapping_status }}</span></td>
+								<td><label v-if="!readOnly && m.mapping_status !== DONE"><input v-model="picked" type="checkbox" :value="m.row" /> <NcName :name="m.service_name" :code="m.technical_service" /></label><NcName v-else :name="m.service_name" :code="m.technical_service" /> <a class="b s" :href="'#vb.dm/' + encodeURIComponent(m.technical_service)" :aria-label="__('Mở dịch vụ {0}', [m.technical_service])">{{ __("Mở") }}</a></td>
+								<td class="num">{{ +m.confidence ? pc(m.confidence) : __("Gắn tay") }}</td>
+								<td><span class="tag" :class="m.mapping_status === DONE ? 'p' : 'w'">{{ m.mapping_status }}</span><small v-if="m.confirmed_on" class="mut"> {{ who[m.confirmed_by] || m.confirmed_by || "" }} · {{ ngayGio(m.confirmed_on) }}</small></td>
 							</template>
 							<td v-else colspan="3" class="mut">{{ __("Chưa ánh xạ dịch vụ nào.") }}</td>
 							<td><div v-if="!readOnly" class="acts">
@@ -38,6 +38,7 @@
 			<p>{{ __("Đã chọn {0} dòng đề xuất.", [picked.length]) }}</p>
 			<div class="bs"><a class="b" :href="back">{{ __("Về danh sách") }}</a><button type="button" class="b p" :disabled="busy || !picked.length" @click="confirmPicked">{{ __("Xác nhận dòng đã chọn") }}</button></div>
 		</template>
+		<NcConfirm v-if="asking" :title="asking === 'exact' ? __('Xác nhận mọi dòng khớp 100%') : __('Đề xuất lại ánh xạ')" :ok-label="asking === 'exact' ? __('Xác nhận {0} dòng', [data.pending_exact]) : __('Đề xuất lại')" :identity="{ name: info.title, code: info.doc_number }" :consequence="asking === 'exact' ? __('Các mục này được dùng ngay làm nguồn khi AI soạn quy trình cho dịch vụ đã khớp.') : __('Các dòng đang ở mức đề xuất bị tính lại theo tên dịch vụ hiện tại. Dòng đã xác nhận giữ nguyên.')" :busy="busy" :error="dlgError" @close="asking = ''" @ok="doAsked" />
 		<NcConfirm v-if="editing" :title="editing.map ? __('Đổi dịch vụ') : __('Thêm ánh xạ')" :ok-label="__('Lưu và xác nhận')" :identity="{ name: editing.section.heading, code: editing.section.section_no }" :consequence="__('Mục này được dùng làm nguồn khi AI soạn quy trình cho dịch vụ đã chọn.')" :valid="!!service" :busy="busy" :error="dlgError" @close="editing = null" @ok="saveEdit">
 			<NcPicker v-model="service" doctype="NC Technical Service" title-field="service_name" :filters="{ is_active: 1 }" :label="__('Dịch vụ')" required />
 		</NcConfirm>
@@ -53,8 +54,10 @@ import NcName from "../../components/NcName.vue";
 import NcPager from "../../components/NcPager.vue";
 import NcPicker from "../../components/NcPicker.vue";
 import { call, getList } from "../../api.js";
+import { nameMap } from "../../names.js";
+import { sectionHref } from "../../approval.js";
 import { useLoad, toast } from "../../load.js";
-import { pc } from "../../format.js";
+import { ngayGio, pc } from "../../format.js";
 import { __ } from "../../i18n.js";
 
 const SIZE = 50;
@@ -65,7 +68,9 @@ export default {
 	components: { NcScreen, NcConfirm, NcName, NcPager, NcPicker },
 	props: { arg: { type: String, required: true }, back: { type: String, default: "#vb.ax" }, readOnly: Boolean },
 	setup(props) {
-		const pendingOnly = ref(false);
+		const pendingOnly = ref(!props.readOnly); // người xác nhận cần thấy việc còn lại trước
+		const asking = ref("");
+		const who = ref({});
 		const start = ref(0);
 		const picked = ref([]);
 		const busy = ref(false);
@@ -77,7 +82,9 @@ export default {
 		const info = ref(null);
 		const { state, data, error, reload, refresh } = useLoad(async () => {
 			if (!info.value) info.value = (await getList("NC Legal Document", { name: props.arg }, ["doc_number", "title"]))[0] || {};
-			return call("normcore.api.library.get_mappings", { legal_document: props.arg, unconfirmed_only: pendingOnly.value ? 1 : 0, start: start.value, page_length: SIZE });
+			const got = await call("normcore.api.library.get_mappings", { legal_document: props.arg, unconfirmed_only: pendingOnly.value ? 1 : 0, start: start.value, page_length: SIZE });
+			who.value = await nameMap("User", "full_name", got.rows.flatMap((s) => s.mappings.map((m) => m.confirmed_by)));
+			return got;
 		});
 		watch(pendingOnly, () => ((picked.value = []), start.value ? (start.value = 0) : refresh()));
 		watch(start, () => refresh());
@@ -99,8 +106,15 @@ export default {
 		return {
 			state, data, error, reload, pendingOnly, start, picked, busy, note, dlgError, editing, removing, service, SIZE, DONE, pc, __,
 			sub: computed(() => (info.value ? [info.value.doc_number, info.value.title].filter(Boolean).join(" · ") : "")),
-			suggest: () => run(async () => (await api("suggest_mappings", { legal_document: props.arg }), __("Đã đề xuất lại ánh xạ"))),
-			exact: () => run(async () => __("Đã xác nhận {0} dòng", [(await api("confirm_exact", { legal_document: props.arg })).confirmed])),
+			asking, who, info, sectionHref, ngayGio,
+			ask: (what) => ((asking.value = what), (dlgError.value = "")),
+			doAsked: async () => {
+				const todo = {
+					suggest: async () => __("Đã đề xuất {0} ánh xạ", [(await api("suggest_mappings", { legal_document: props.arg })).suggested]),
+					exact: async () => __("Đã xác nhận {0} dòng", [(await api("confirm_exact", { legal_document: props.arg })).confirmed]),
+				};
+				if (await run(todo[asking.value], dlgError)) asking.value = "";
+			},
 			confirmPicked: () =>
 				run(async () => {
 					const r = await api("confirm_mappings", { legal_document: props.arg, rows: picked.value });

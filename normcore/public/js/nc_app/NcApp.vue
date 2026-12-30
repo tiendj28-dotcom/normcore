@@ -4,8 +4,9 @@
 		<NcBusinessMap v-else-if="screen === 'ban-do'" />
 		<NcHelp v-else-if="screen === 'tro-giup'" :persona-key="arg" :personas="boot.personas" />
 		<template v-else>
-			<NcTopBar :persona="persona" :screen="screen" :boot="boot" />
-			<component :is="view.component" v-if="allowed && view" :key="view.keep ? screen : screen + arg" v-bind="{ ...(view.props || {}), readOnly: viewOnly || !!view.readOnly, arg }" />
+			<NcTopBar :persona="navPersona" :screen="screen" :boot="boot" />
+			<NcData v-if="screen === 'du-lieu'" :key="arg" :arg="arg" />
+			<component :is="view.component" v-else-if="allowed && view" :key="view.keep ? screen : screen + arg" v-bind="{ ...(view.props || {}), readOnly: viewOnly || !!view.readOnly, arg }" />
 			<main v-else class="cols">
 				<NcState v-if="!allowed" state="perm" />
 				<NcState v-else state="wip" />
@@ -16,14 +17,15 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import NcTopBar from "./components/NcTopBar.vue";
 import NcState from "./components/NcState.vue";
 import NcRolePicker from "./views/NcRolePicker.vue";
 import NcBusinessMap from "./views/NcBusinessMap.vue";
+import NcData from "./views/NcData.vue";
 import NcHelp from "./views/NcHelp.vue";
 import { VIEWS } from "./views/index.js";
-import { screenOf } from "./routes.js";
+import { recordOf } from "./routes.js";
 import { toastText, onNavigate } from "./load.js";
 import { __ } from "./i18n.js";
 
@@ -32,7 +34,7 @@ const readArg = () => decodeURIComponent((location.hash || "").replace(/^#/, "")
 
 export default {
 	name: "NcApp",
-	components: { NcTopBar, NcState, NcRolePicker, NcBusinessMap, NcHelp },
+	components: { NcTopBar, NcState, NcRolePicker, NcBusinessMap, NcHelp, NcData },
 	setup() {
 		const boot = window.nc_boot.boot;
 		const screen = ref(read());
@@ -54,7 +56,7 @@ export default {
 			const [, doctype, name] = (new URLSearchParams(location.search).get("mo") || "").match(/^([^:]+):(.+)$/) || [];
 			if (doctype) {
 				history.replaceState(null, "", location.pathname);
-				const at = screenOf(doctype, name);
+				const at = recordOf(doctype, name);
 				if (at) return at.slice(1);
 			}
 			return boot.personas.length === 1 ? boot.personas[0].home : "chon";
@@ -65,11 +67,16 @@ export default {
 		});
 		onBeforeUnmount(() => window.removeEventListener("hashchange", onHash));
 		const persona = computed(() => boot.personas.find((p) => p.key === screen.value.split(".")[0]) || null);
+		// Màn của vai khác mà quyền cho mở (boot.screens): thanh trên giữ menu của vai vừa dùng.
+		const extra = computed(() => (persona.value ? null : (boot.screens || []).find((s) => s.id === (screen.value === "bs.xem" ? "bs.ds" : screen.value)) || null));
+		const last = ref(null);
+		watch(persona, (p) => p && (last.value = p), { immediate: true });
+		const navPersona = computed(() => persona.value || last.value || (boot.personas.length === 1 ? boot.personas[0] : null));
 		const logout = async () => {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
 			location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname); // đăng nhập lại thì về đúng giao diện này
 		};
-		return { boot, screen, arg, toastText, __, view: computed(() => VIEWS[screen.value] || null), persona, viewOnly: computed(() => boot.read_only || !!(persona.value && persona.value.view_only)), allowed: computed(() => !!persona.value || boot.read_only), logout };
+		return { boot, screen, arg, toastText, __, view: computed(() => VIEWS[screen.value] || null), persona, navPersona, viewOnly: computed(() => boot.read_only || (!!extra.value && (extra.value.read_only || screen.value === "bs.xem")) || !!(persona.value && persona.value.view_only)), allowed: computed(() => !!persona.value || !!extra.value || boot.read_only), logout };
 	},
 };
 </script>

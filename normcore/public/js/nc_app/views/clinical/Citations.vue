@@ -7,8 +7,10 @@
 			<tbody>
 				<template v-for="c in rows" :key="c.name">
 					<tr>
-						<td>{{ c.target_step_id ? __("Bước {0}", [c.target_step_id]) : c.target_section || "—" }}</td>
-						<td>{{ c.section_label || c.legal_document || "—" }}</td>
+						<td>{{ c.target_step_id ? __("Bước {0}", [c.target_step_id]) : titleOf(c.target_section) }}</td>
+						<td>{{ c.section_label || c.legal_document || "—" }}
+							<div v-if="c.legal_section" class="acts"><button type="button" class="b s" :disabled="busy" @click="look(c)">{{ __("Xem nguồn") }}</button></div>
+							<p v-if="src && src.row === c.name"><a v-if="src.file_url" :href="src.file_url + (src.file_kind === 'pdf' && src.page_from ? '#page=' + src.page_from : '')" target="_blank" rel="noopener">{{ src.page_from ? __("Mở tệp ở trang {0}", [src.page_from]) : __("Mở tệp gốc") }}</a><span v-else class="mut">{{ __("Văn bản chưa có tệp gốc.") }}</span> · <a :href="sectionHref(c.legal_section)">{{ __("Mở mục {0}", [src.section_no]) }}</a></p></td>
 						<td><span class="tag" :class="c.relation === 'Theo hướng dẫn' ? 'p' : 'w'">{{ c.relation }}</span></td>
 						<td><span class="pre">{{ c.quote || "—" }}</span><p v-if="c.deviation_reason" class="mut">{{ __("Lý do khác biệt") }}: {{ c.deviation_reason }}</p></td>
 						<td v-if="canEdit"><div class="acts"><button type="button" class="b s" :disabled="busy" @click="edit(c)">{{ __("Sửa") }}</button><button type="button" class="b s" :disabled="busy" @click="deleting = c">{{ __("Xóa") }}</button></div></td>
@@ -20,7 +22,7 @@
 		<button v-if="canEdit && !f" type="button" class="b s" @click="edit(null)">{{ __("Thêm trích dẫn") }}</button>
 		<form v-if="f" class="form-grid card" @submit.prevent="save">
 			<label>{{ __("Dùng cho") }} *<select v-model="f.target"><option value="">—</option>
-				<option v-for="s in sections" :key="s.key" :value="'s:' + s.title">{{ s.title }}</option>
+				<option v-for="s in sections" :key="s.key" :value="'s:' + s.label">{{ s.title }}</option>
 				<option v-for="s in steps" :key="s.step_id" :value="'b:' + s.step_id">{{ __("Bước {0}", [s.step_id]) }} · {{ s.step_title }}</option></select></label>
 			<label>{{ __("Quan hệ") }} *<select v-model="f.relation"><option v-for="r in RELATIONS" :key="r" :value="r">{{ r }}</option></select></label>
 			<NcPicker v-model="f.legal_document" :fetcher="findDoc" :title="docTitle" :label="__('Văn bản')" @picked="docTitle = $event.title" />
@@ -39,6 +41,7 @@ import NcConfirm from "../../components/NcConfirm.vue";
 import NcPicker from "../../components/NcPicker.vue";
 import { call } from "../../api.js";
 import { useWork } from "../../load.js";
+import { sectionHref } from "../../approval.js";
 import { __ } from "../../i18n.js";
 
 const RELATIONS = ["Theo hướng dẫn", "Khác biệt", "Chưa có căn cứ"];
@@ -53,6 +56,7 @@ export default {
 		const deleting = ref(null);
 		const docs = ref(null);
 		const docTitle = ref("");
+		const src = ref(null);
 		const parts = ref([]);
 		const { busy, note, work } = useWork();
 		const api = (m, args) => call("normcore.api.procedure." + m, args);
@@ -64,7 +68,10 @@ export default {
 			parts.value = await api("list_legal_sections", { legal_document: v }).catch(() => []);
 		});
 		return {
-			f, deleting, docTitle, parts, busy, note, RELATIONS, __,
+			f, deleting, docTitle, parts, busy, note, src, sectionHref, RELATIONS, __,
+			// Khóa của trích dẫn là nhãn chuẩn; mẫu xét nghiệm hiện tên phần khác nhãn.
+			titleOf: (label) => (props.sections.find((s) => s.label === label) || {}).title || label || "—",
+			look: (c) => work(async () => (src.value = { row: c.name, ...(await call("normcore.api.library.get_source_view", { section: c.legal_section })) })),
 			findDoc: async (txt) => {
 				const t = txt.toLowerCase();
 				return (await allDocs()).filter((d) => (d.doc_number + " " + d.title).toLowerCase().includes(t)).slice(0, 20).map((d) => ({ name: d.name, title: d.doc_number + " · " + d.title }));

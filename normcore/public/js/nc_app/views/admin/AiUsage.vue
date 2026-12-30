@@ -5,7 +5,7 @@
 		<p v-if="u && u.blocked" class="note w">{{ __("Đã hết hạn mức tháng nên AI tạm ngừng. Tăng hạn mức hoặc chờ tháng sau.") }}</p>
 		<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 		<p v-if="msg" class="note" role="status">{{ msg }}</p>
-		<div v-if="!readOnly" class="bs"><button type="button" class="b" :disabled="busy" @click="test">{{ busy ? __("Đang thử…") : __("Thử kết nối AI") }}</button></div>
+		<div class="bs"><button v-if="!readOnly" type="button" class="b" :disabled="busy" @click="test">{{ busy ? __("Đang thử…") : __("Thử kết nối AI") }}</button><a class="b" href="#qt.ai/nk:">{{ __("Mở nhật ký AI") }}</a></div>
 		<p class="mut">{{ __("Thử theo cấu hình đã lưu. Khi bật AI và lưu, hệ thống tự thử kết nối; không kết nối được thì không bật.") }}</p>
 	</section>
 </template>

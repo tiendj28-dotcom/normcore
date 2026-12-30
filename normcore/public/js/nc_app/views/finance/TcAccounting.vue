@@ -21,43 +21,50 @@
 		</section>
 		<template v-if="s">
 			<section class="card" style="flex:1 1 100%">
-				<p>{{ __("{0} dòng · Tổng {1}", [n0(s.line_count), dg(s.total_amount)]) }}<template v-if="s.excluded_count"> · {{ __("{0} dòng loại trừ", [n0(s.excluded_count)]) }}</template> <span v-if="s.error_count" class="tag e">{{ __("{0} dòng lỗi khi đọc tệp", [n0(s.error_count)]) }}</span> <span v-if="s.unassigned.length" class="tag w">{{ __("{0} dòng chưa gán loại chi phí", [n0(s.unassigned.length)]) }}</span></p>
+				<p>{{ __("{0} dòng · Tổng {1}", [n0(s.line_count), dg(s.total_amount)]) }}<template v-if="s.excluded_count"> · {{ __("{0} dòng loại trừ", [n0(s.excluded_count)]) }}</template> <span v-if="s.error_count" class="tag e">{{ __("{0} dòng lỗi khi đọc tệp", [n0(s.error_count)]) }}</span> <span v-if="s.unassigned.length" class="tag w">{{ __("{0} dòng chưa gán loại chi phí", [n0(s.unassigned.length)]) }}</span><template v-if="data.doc.source_file"> · <a :href="data.doc.source_file" target="_blank" rel="noopener">{{ __("Mở tệp nguồn") }}</a></template></p>
 				<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
-				<div v-if="s.errors.length" class="note e"><strong>{{ __("Lỗi khi đọc tệp") }}</strong><ul><li v-for="(e, i) in s.errors" :key="i">{{ typeof e === "string" ? e : e.text || __("Dòng {0}: {1}", [e.row, e.message]) }}</li></ul></div>
+				<div v-if="s.errors.length" class="note e"><strong>{{ __("Lỗi khi đọc tệp") }}</strong><ul><li v-for="(e, i) in s.errors" :key="i">{{ typeof e === "string" ? e : e.text || (e.column ? __("Dòng {0}, cột {1}: {2}", [e.row, e.column, e.message]) : __("Dòng {0}: {1}", [e.row, e.message])) }}</li></ul><p v-if="s.error_count > s.errors.length">{{ __("và {0} lỗi khác", [n0(s.error_count - s.errors.length)]) }}</p><p v-if="canEdit">{{ __("Sửa tệp Excel rồi bấm Thay tệp nguồn. Còn dòng lỗi thì chưa chốt được.") }}</p></div>
 				<div class="tbar">
 					<label>{{ __("Tìm") }}<input v-model="q" type="search" :placeholder="__('Tài khoản hoặc trung tâm chi phí')" /></label>
 					<label>{{ __("Xem") }}<select v-model="only"><option value="">{{ __("Mọi dòng") }}</option><option value="un">{{ __("Chưa gán loại chi phí") }}</option><option value="ex">{{ __("Loại trừ") }}</option></select></label>
 				</div>
 				<div class="tw"><table class="t">
-					<thead><tr><th>{{ __("Tài khoản") }}</th><th>{{ __("Trung tâm chi phí") }}</th><th class="num">{{ __("Số tiền") }}</th><th>{{ __("Loại chi phí") }}</th><th>{{ __("Lý do sửa") }}</th><th v-if="canEdit"></th></tr></thead>
+					<thead><tr><th class="num">{{ __("Dòng") }}</th><th>{{ __("Tài khoản") }}</th><th>{{ __("Trung tâm chi phí") }}</th><th class="num">{{ __("Số tiền") }}</th><th>{{ __("Loại chi phí") }}</th><th>{{ __("Lý do sửa") }}</th><th v-if="canEdit"></th></tr></thead>
 					<tbody>
 						<template v-for="l in lines.slice(start, start + 50)" :key="l.name">
-							<tr :class="{ wa: !l.cost_category && !l.is_excluded }"><td><NcName :name="l.account_name" :code="l.account_code" /></td><td>{{ l.cost_center }}</td><td class="num">{{ dg(l.amount) }}</td><td><span v-if="l.is_excluded" class="tag">{{ CAT.EXCLUDED }}</span><span v-else-if="!l.cost_category" class="tag w">{{ __("Chưa gán") }}</span><template v-else>{{ CAT[l.cost_category] }}</template></td><td>{{ l.change_reason || "—" }}</td>
+							<tr :class="{ wa: !l.cost_category && !l.is_excluded }"><td class="num">{{ l.idx }}</td><td><NcName :name="l.account_name" :code="l.account_code" /></td><td>{{ l.cost_center }}</td><td class="num">{{ dg(l.amount) }}</td><td><span v-if="l.is_excluded" class="tag">{{ CAT.EXCLUDED }}</span><span v-else-if="!l.cost_category" class="tag w">{{ __("Chưa gán") }}</span><template v-else>{{ CAT[l.cost_category] }}</template></td><td>{{ l.change_reason || "—" }}<small v-if="l.changed_by" class="mut"> · {{ data.who[l.changed_by] || l.changed_by }}</small></td>
 								<td v-if="canEdit"><button type="button" class="b s" @click="edit = { row: l.name, cat: l.is_excluded ? 'EXCLUDED' : l.cost_category || '', why: '' }">{{ __("Sửa") }}</button></td></tr>
-							<tr v-if="edit && edit.row === l.name"><td colspan="6"><form class="form-grid" @submit.prevent="saveLine">
+							<tr v-if="edit && edit.row === l.name"><td colspan="7"><form class="form-grid" @submit.prevent="saveLine">
 								<label>{{ __("Loại chi phí") }} *<select v-model="edit.cat"><option value="">—</option><option v-for="(v, k) in CAT" :key="k" :value="k">{{ v }}</option></select></label>
 								<label class="full">{{ __("Lý do sửa") }} *<input v-model="edit.why" type="text" /></label>
 								<div class="bs"><button type="button" class="b" @click="edit = null">{{ __("Hủy") }}</button><button type="submit" class="b p" :disabled="busy || !edit.cat || !edit.why.trim()">{{ __("Lưu dòng") }}</button></div>
 							</form></td></tr>
 						</template>
-						<tr v-if="!lines.length"><td colspan="6" class="mut">{{ __("Không có dòng phù hợp.") }}</td></tr>
+						<tr v-if="!lines.length"><td colspan="7" class="mut">{{ __("Không có dòng phù hợp.") }}</td></tr>
 					</tbody>
 				</table></div>
 				<NcPager :start="start" :total="lines.length" @go="start = $event" />
 			</section>
 			<section class="card" style="flex:1 1 100%">
 				<h2>{{ __("Tổng theo trung tâm và loại chi phí") }}</h2>
-				<div class="tw"><table class="t"><thead><tr><th>{{ __("Trung tâm chi phí") }}</th><th>{{ __("Loại chi phí") }}</th><th class="num">{{ __("Số tiền") }}</th></tr></thead>
-					<tbody><tr v-for="(t, i) in s.totals" :key="i"><td>{{ t.cost_center }}</td><td>{{ CAT[t.cost_category] || t.cost_category }}</td><td class="num">{{ dg(t.amount) }}</td></tr></tbody></table></div>
+				<p class="mut">{{ s.status === "Đã chốt" ? __("Số đã chốt, dùng cho lần tính giá.") : __("Số tạm tính từ các dòng hiện tại, chưa chốt. Không gồm dòng loại trừ và dòng chưa gán loại.") }}</p>
+				<div class="tw"><table class="t"><thead><tr><th>{{ __("Trung tâm chi phí") }}</th><th v-for="c in s.matrix.categories" :key="c" class="num">{{ CAT[c] || c }}</th><th class="num">{{ __("Cộng") }}</th></tr></thead>
+					<tbody><tr v-for="r in s.matrix.rows" :key="r.cost_center"><td><NcName :name="r.cost_center_name" :code="r.cost_center" /></td><td v-for="c in s.matrix.categories" :key="c" class="num">{{ dg(r.amounts[c]) }}</td><td class="num"><b>{{ dg(r.total) }}</b></td></tr>
+						<tr v-if="s.matrix.rows.length"><td><b>{{ __("Cộng") }}</b></td><td v-for="c in s.matrix.categories" :key="c" class="num"><b>{{ dg(s.matrix.grand.amounts[c]) }}</b></td><td class="num"><b>{{ dg(s.matrix.grand.total) }}</b></td></tr>
+						<tr v-else><td :colspan="s.matrix.categories.length + 2" class="mut">{{ __("Chưa có dòng nào đã gán loại chi phí.") }}</td></tr></tbody></table></div>
 			</section>
+			<NcActivity doctype="NC Accounting Import" :name="arg" />
 		</template>
-		<NcConfirm v-if="dlg" :title="dlg === 'final' ? __('Chốt số liệu kế toán') : __('Đọc lại tệp')" :ok-label="dlg === 'final' ? __('Chốt') : __('Đọc lại tệp')" :identity="{ name: __('Năm {0}', [data.doc.fiscal_year]), code: arg }" :consequence="dlg === 'final' ? __('Các dòng bị khóa và dùng được cho lần tính giá. Sau khi chốt không sửa, không xóa được.') : __('Mọi dòng được thay bằng nội dung tệp nguồn; các sửa tay bị bỏ.')" :busy="busy" :error="dlgError" @close="dlg = ''" @ok="confirmed" />
+		<NcConfirm v-if="dlg" :title="DLG[dlg][0]" :ok-label="DLG[dlg][1]" :valid="dlg !== 'file' || !!file" :identity="{ name: __('Năm {0}', [data.doc.fiscal_year]), code: arg }" :consequence="DLG[dlg][2]" :busy="busy" :error="dlgError" @close="dlg = ''" @ok="confirmed">
+			<label v-if="dlg === 'file'">{{ __("Tệp .xlsx mới") }} *<input type="file" accept=".xlsx" @change="file = $event.target.files[0]" /></label>
+		</NcConfirm>
 		<template v-if="s" #act>
 			<p>{{ s.status === "Đã chốt" ? __("Số liệu đã chốt.") : s.blockers.length ? __("Chưa chốt được: {0}", [s.blockers.join("; ")]) : __("Đủ điều kiện chốt.") }}</p>
 			<div class="bs">
 				<a class="b" href="#tc.dv.kt">{{ __("Về danh sách") }}</a>
 				<template v-if="canEdit">
 					<button type="button" class="b" :disabled="busy" @click="remap">{{ __("Gán lại theo bảng ánh xạ") }}</button>
+					<button type="button" class="b" :disabled="busy" @click="((dlg = 'file'), (dlgError = ''), (file = null))">{{ __("Thay tệp nguồn") }}</button>
 					<button type="button" class="b" :disabled="busy" @click="((dlg = 'reload'), (dlgError = ''))">{{ __("Đọc lại tệp") }}</button>
 					<button type="button" class="b p" :disabled="busy || !s.can_finalize" @click="((dlg = 'final'), (dlgError = ''))">{{ __("Chốt số liệu") }}</button>
 				</template>
@@ -72,9 +79,11 @@ import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
 import NcName from "../../components/NcName.vue";
 import NcPager from "../../components/NcPager.vue";
-import { call, getDoc, getList, save } from "../../api.js";
+import NcActivity from "../../components/NcActivity.vue";
+import { call, getDoc, getList, save, setValue } from "../../api.js";
 import { uploadPrivate } from "../../upload.js";
 import { useLoad, toast, toastNext } from "../../load.js";
+import { nameMap } from "../../names.js";
 import { dg, n0 } from "../../format.js";
 import { __ } from "../../i18n.js";
 
@@ -83,13 +92,13 @@ const REGIMES = ["Hành chính sự nghiệp", "Doanh nghiệp"];
 // tc.dv.kt (SCR-DSK-020; NORM-115 T4): NC Accounting Import; tóm tắt, gán lại, đọc lại, chốt qua normcore.api.accounting.
 export default {
 	name: "TcAccounting",
-	components: { NcScreen, NcConfirm, NcName, NcPager },
+	components: { NcScreen, NcConfirm, NcName, NcPager, NcActivity },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload, refresh } = useLoad(async () => {
 			if (!props.arg) return getList("NC Accounting Import", null, ["name", "fiscal_year", "accounting_regime", "status", "line_count", "total_amount", "error_count"], { order_by: "creation desc" });
 			const [doc, sum] = await Promise.all([getDoc("NC Accounting Import", props.arg), call("normcore.api.accounting.get_import_summary", { name: props.arg })]);
-			return { doc, sum };
+			return { doc, sum, who: await nameMap("User", "full_name", doc.lines.map((l) => l.changed_by)) };
 		});
 		const busy = ref(false);
 		const note = ref("");
@@ -100,6 +109,24 @@ export default {
 		const only = ref("");
 		const start = ref(0);
 		watch([q, only], () => (start.value = 0));
+		const file = ref(null);
+		const DLG = {
+			final: [__("Chốt số liệu kế toán"), __("Chốt"), __("Các dòng bị khóa và dùng được cho lần tính giá. Sau khi chốt không sửa, không xóa được.")],
+			reload: [__("Đọc lại tệp"), __("Đọc lại tệp"), __("Mọi dòng được thay bằng nội dung tệp nguồn; các sửa tay bị bỏ.")],
+			file: [__("Thay tệp nguồn"), __("Thay tệp và đọc lại"), __("Mọi dòng được thay bằng nội dung tệp mới; các sửa tay bị bỏ. Năm và chế độ kế toán giữ nguyên.")],
+		};
+		// Đổi tệp nguồn khi còn Nháp rồi đọc lại; tệp mới không đọc được thì trả về tệp cũ.
+		async function swap() {
+			const old = data.value.doc.source_file;
+			const url = await uploadPrivate(file.value);
+			await setValue("NC Accounting Import", props.arg, "source_file", url);
+			try {
+				return await api("reload_file");
+			} catch (e) {
+				await setValue("NC Accounting Import", props.arg, "source_file", old);
+				throw e;
+			}
+		}
 		const nw = reactive({ year: new Date().getFullYear() - 1, regime: REGIMES[0], file: null });
 		const s = computed(() => (props.arg && data.value ? data.value.sum : null));
 		async function run(fn, done, errRef) {
@@ -119,7 +146,7 @@ export default {
 		}
 		const api = (m, args) => call("normcore.api.accounting." + m, { name: props.arg, ...args });
 		return {
-			state, data, error, reload, s, busy, note, dlg, dlgError, edit, q, only, start, nw, CAT, REGIMES, dg, n0, __,
+			state, data, error, reload, s, busy, note, dlg, dlgError, edit, q, only, start, nw, file, DLG, CAT, REGIMES, dg, n0, __,
 			canEdit: computed(() => !!s.value && !props.readOnly && s.value.status === "Nháp"),
 			lines: computed(() => {
 				if (!s.value) return [];
@@ -132,8 +159,9 @@ export default {
 			},
 			remap: () => run(() => api("reapply_mapping"), (r) => __("Đã gán lại {0} dòng của {1}", [r.changed, props.arg])),
 			confirmed: async () => {
-				const final = dlg.value === "final";
-				if (await run(() => api(final ? "finalize" : "reload_file"), final ? __("Đã chốt {0}", [props.arg]) : __("Đã đọc lại tệp của {0}", [props.arg]), dlgError)) dlg.value = "";
+				const kind = dlg.value;
+				const done = { final: __("Đã chốt {0}", [props.arg]), reload: __("Đã đọc lại tệp của {0}", [props.arg]), file: __("Đã thay tệp nguồn của {0}", [props.arg]) }[kind];
+				if (await run(() => (kind === "file" ? swap() : api(kind === "final" ? "finalize" : "reload_file")), done, dlgError)) dlg.value = "";
 			},
 			create: () =>
 				run(async () => {

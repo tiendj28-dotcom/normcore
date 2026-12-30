@@ -1,5 +1,5 @@
 <template>
-	<NcForm v-if="arg" doctype="NC QC Plan" :name="arg === '+' ? '' : arg" :label="__('kế hoạch chất lượng')" back="#xn.cl" :open="link" :after="QcExtra" :read-only="readOnly" />
+	<NcForm v-if="arg" doctype="NC QC Plan" :name="arg.startsWith('+') ? '' : arg" :preset="preset" :can-create="!readOnly" :label="__('kế hoạch chất lượng')" back="#xn.cl" :open="link" :after="QcExtra" :read-only="readOnly" />
 	<NcScreen v-else :title="__('Kế hoạch chất lượng')" :sub="__('Số xét nghiệm nội kiểm và chuẩn máy ước tính mỗi năm.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<div v-if="!readOnly" class="bs"><a class="b p" href="#xn.cl/+">{{ __("Thêm kế hoạch chất lượng") }}</a></div>
@@ -37,9 +37,9 @@ export default {
 	name: "XnQcPlan",
 	components: { NcScreen, NcForm, NcName },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
-	setup() {
+	setup(props) {
 		const { state, data, error, reload } = useLoad(() => call("normcore.api.qc_plan.list_plans"));
-		return { state, error, reload, rows: computed(() => data.value || []), n0, QcExtra, link: (name) => "#xn.cl/" + encodeURIComponent(name), __ };
+		return { preset: props.arg.startsWith("+test_system=") ? { test_system: props.arg.slice(13) } : {}, state, error, reload, rows: computed(() => data.value || []), n0, QcExtra, link: (name) => "#xn.cl/" + encodeURIComponent(name), __ };
 	},
 };
 </script>

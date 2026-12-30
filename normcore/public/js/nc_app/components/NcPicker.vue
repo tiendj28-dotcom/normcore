@@ -48,6 +48,7 @@ export default {
 		titleField: { type: String, default: "" }, // trường tên hiển thị; bỏ trống thì chỉ tìm theo mã
 		label: { type: String, default: "" },
 		filters: { type: [Object, Array], default: null },
+		searchFields: { type: Array, default: () => [] }, // trường tìm thêm ngoài tên và mã
 	},
 	emits: ["update:modelValue", "picked"],
 	setup(props, { emit }) {
@@ -73,10 +74,14 @@ export default {
 					return;
 				}
 				const fields = props.titleField ? ["name", props.titleField] : ["name"];
-				const like = "%" + query.value.trim() + "%";
-				const or = query.value.trim() ? [["name", "like", like], ...(props.titleField ? [[props.titleField, "like", like]] : [])] : null;
-				const rows = await getList(props.doctype, props.filters, fields, { or_filters: or, limit_page_length: 20, order_by: "modified desc" });
+				const typed = query.value.trim();
+				const like = "%" + typed + "%";
+				const or = query.value.trim() ? [["name", "like", like], ...(props.titleField ? [[props.titleField, "like", like]] : []), ...props.searchFields.map((f) => [f, "like", like])] : null;
+				const ask = (o) => getList(props.doctype, props.filters, fields, { limit_page_length: 20, order_by: "modified desc", ...o });
+				// Mã gõ đúng luôn đứng đầu: "7.7" có thể nằm ngoài 20 dòng chứa "7.7" đầu tiên.
+				const [exact, near] = await Promise.all([typed ? ask({ or_filters: [["name", "=", typed]] }) : [], ask({ or_filters: or })]);
 				if (mine !== token) return;
+				const rows = [...exact, ...near.filter((r) => !exact.some((x) => x.name === r.name))];
 				options.value = rows.map((r) => ({ name: r.name, title: props.titleField ? r[props.titleField] || "" : "" }));
 				active.value = 0;
 			} catch (e) {
@@ -121,7 +126,12 @@ export default {
 			if (e.key === "Escape") open.value = false;
 			else if (e.key === "ArrowDown") (e.preventDefault(), (active.value = Math.min(active.value + 1, options.value.length - 1)));
 			else if (e.key === "ArrowUp") (e.preventDefault(), (active.value = Math.max(active.value - 1, 0)));
-			else if (e.key === "Enter" && open.value && options.value[active.value]) (e.preventDefault(), pick(options.value[active.value]));
+			else if (e.key === "Enter" && open.value && props.modelValue && !query.value.trim() && !active.value) {
+				// Đã có giá trị, chưa gõ và chưa chọn dòng khác: giữ nguyên, không thay bằng dòng đầu danh sách.
+				e.preventDefault();
+				e.ncNext = true;
+				open.value = false;
+			} else if (e.key === "Enter" && open.value && options.value[active.value]) (e.preventDefault(), pick(options.value[active.value]));
 		};
 		return { listId, open, query, options, active, loading, shown, start, onInput, pick, clear, close, onKey, __ };
 	},

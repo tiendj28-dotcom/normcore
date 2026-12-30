@@ -4,7 +4,13 @@ import frappe
 from frappe import _
 
 from normcore.core import permissions as scope
-from normcore.core.nc_personas import PERSONAS, is_read_only, persona_cards, visible_personas
+from normcore.core.nc_personas import (
+	PERSONAS,
+	extra_screens,
+	is_read_only,
+	persona_cards,
+	visible_personas,
+)
 
 PROCEDURE = "NC Clinical Procedure"
 
@@ -27,10 +33,18 @@ def get_boot():
 			for p in personas
 		],
 		"persona_cards": persona_cards(personas),
+		"screens": extra_screens(personas, _may_open, lambda dt: bool(frappe.has_permission(dt, "write"))),
 		"departments": sorted(departments),
 		"read_only": is_read_only(roles) and not is_admin,
 		"is_admin": is_admin,
 	}
+
+
+def _may_open(kind, name):
+	"""Đúng điều kiện Desk dùng để cho mở trang, báo cáo, danh sách."""
+	if kind == "DocType":
+		return bool(frappe.has_permission(name, "read"))
+	return bool(frappe.db.exists(kind, name)) and bool(frappe.get_doc(kind, name).is_permitted())
 
 
 SEARCH = (
@@ -110,6 +124,7 @@ def search(txt):
 @frappe.whitelist()
 def get_inbox():
 	"""Chuông /nc: việc chờ và 20 thông báo gần nhất của chính người gọi (NORM-115 T9, G11)."""
+	from normcore.api import nc_data
 	from normcore.core import notify
 
 	user = frappe.session.user
@@ -117,6 +132,7 @@ def get_inbox():
 		frappe.throw(_("Bạn cần đăng nhập"), frappe.PermissionError)
 	mine = {"for_user": user, "document_type": ["like", "NC %"]}
 	return {
+		"assigned": nc_data.my_assignments(),
 		"pending": notify.pending_for(user),
 		"unread": frappe.db.count("Notification Log", {**mine, "read": 0}),
 		"notifications": frappe.get_all(

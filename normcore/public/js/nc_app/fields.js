@@ -30,6 +30,14 @@ export function check(expr, doc) {
 export const visible = (f, doc) => (f.depends_on || []).every((x) => check(x, doc));
 export const required = (f, doc) => !!f.reqd || (!!f.mandatory_depends_on && check(f.mandatory_depends_on, doc));
 
+// Điều kiện của ô chọn liên kết theo các ô khác trên form (NORM-115 T62), như `set_query` của Desk.
+export function linkFilters(f, doc) {
+	const out = { ...(f.filters || {}) };
+	for (const [target, from] of Object.entries(f.link_by || {})) if (doc[from]) out[target] = doc[from];
+	for (const [when, filters] of f.filters_when || []) if (check(when, doc)) Object.assign(out, filters);
+	return Object.keys(out).length ? out : null;
+}
+
 // Trường bắt buộc còn trống và số không đọc được, theo thứ tự trên form.
 export function problems(fields, doc, where = "") {
 	const out = [];

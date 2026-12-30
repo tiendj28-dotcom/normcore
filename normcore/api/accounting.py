@@ -1,6 +1,7 @@
 """API số liệu kế toán (FEAT-016, UC-011; CLAUDE.md mục 4): kiểm quyền tường minh trong từng hàm."""
 
 import json
+from decimal import Decimal
 
 import frappe
 from frappe import _
@@ -25,6 +26,31 @@ def _doc(name, ptype):
 def _draft(doc):
 	if doc.status != accounting.STATUS_DRAFT:
 		frappe.throw(_("Lần nhập {0} đã chốt, không sửa được").format(doc.name))
+
+
+def _matrix(totals):
+	"""Bảng trung tâm theo loại chi phí kèm dòng cộng (SCR-DSK-020); màn hình chỉ hiển thị, không cộng tiền."""
+	names = dict(
+		frappe.get_all(
+			"NC Cost Center",
+			{"name": ["in", sorted({t["cost_center"] for t in totals}) or [""]]},
+			["name", "cost_center_name"],
+			as_list=True,
+		)
+	)
+	rows, grand = {}, {"amounts": {}, "total": Decimal(0)}
+	for t in totals:
+		row = rows.setdefault(t["cost_center"], {"amounts": {}, "total": Decimal(0)})
+		amount = Decimal(str(t["amount"] or 0))
+		for acc in (row, grand):
+			acc["amounts"][t["cost_category"]] = acc["amounts"].get(t["cost_category"], Decimal(0)) + amount
+			acc["total"] += amount
+	plain = lambda r: {"amounts": {k: float(v) for k, v in r["amounts"].items()}, "total": float(r["total"])}  # noqa: E731
+	return {
+		"categories": list(accounting.ALLOCATABLE),
+		"rows": [{"cost_center": c, "cost_center_name": names.get(c), **plain(r)} for c, r in rows.items()],
+		"grand": plain(grand),
+	}
 
 
 def _summary(doc):
@@ -61,6 +87,7 @@ def _summary(doc):
 		"can_finalize": not blockers,
 		"blockers": blockers,
 		"totals": totals,
+		"matrix": _matrix(totals),
 	}
 
 

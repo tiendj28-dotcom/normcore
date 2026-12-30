@@ -1,185 +1,176 @@
 <template>
 	<NcScreen :title="__('Bàn so sánh giá')" :sub="__('Giá tính của từng dịch vụ so với giá tham chiếu.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 100%">
-			<div class="tbar"><label>{{ __("Lần tính giá") }}<select v-model="run"><option value="">—</option><option v-for="r in runs" :key="r.name" :value="r.name">{{ r.title || r.name }} · {{ r.name }} · {{ r.status }}</option></select></label></div>
-			<p v-if="note" class="note e" role="alert">{{ note }}</p>
-			<p v-if="cmp && cmp.cpi && cmp.cpi.label" class="note">{{ cmp.cpi.label }}</p>
-			<div v-if="cmp" class="tw">
-				<table class="t">
-					<thead><tr><th>{{ __("Dịch vụ") }}</th><th>{{ __("Khoa") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Số cơ sở") }}</th><th class="num">{{ __("Trung vị") }}</th><th>{{ __("Vị trí trong khoảng giá") }}</th><th></th></tr></thead>
-					<tbody>
-						<tr v-for="r in rows" :key="r.service_cost" :class="{ on: sel === r.service_cost }">
-							<td><NcName :name="r.service_name" :code="r.technical_service" /></td><td>{{ r.department_label || r.department }}</td><td class="num">{{ dg(r.calculated_price) }}</td><td class="num">{{ n0(r.count) }}</td><td class="num">{{ dg(r.median) }}</td>
-							<td>
-								<div v-if="r.count && r.max > r.min" class="rb" role="img" :aria-label="__('Thấp nhất {0}, trung vị {1}, cao nhất {2}, giá viện {3}', [dg(r.min), dg(r.median), dg(r.max), dg(r.calculated_price)])"><i class="ln"></i><i class="md" :style="{ left: at(r.median, r) + '%' }"></i><i class="us" :class="{ w: r.exceeds }" :style="{ left: at(r.calculated_price, r) + '%' }"></i></div>
-								<small v-if="r.count" class="mut">{{ dg(r.min) }} – {{ dg(r.max) }}</small> <span :class="r.exceeds ? 'tag w' : ''">{{ comment(r) }}</span>
-							</td>
-							<td><button type="button" class="b s" :aria-pressed="sel === r.service_cost" @click="open(r)">{{ __("Chi tiết") }}</button></td>
-						</tr>
-						<tr v-if="!rows.length"><td colspan="7" class="mut">{{ __("Lần tính chưa có dịch vụ nào để so sánh.") }}</td></tr>
-					</tbody>
-				</table>
-			</div>
-			<p v-if="rows.length" class="mut sm">{{ __("Chấm tròn là giá của viện, vạch dọc là trung vị.") }}</p>
-		</section>
-		<section v-if="det" ref="detail" class="card" style="flex:2 1 560px" tabindex="-1">
-			<h2><NcName :name="cur.service_name" :code="cur.technical_service" /></h2>
-			<p>{{ comment(cur) }}</p>
-			<h3>{{ __("Gợi ý điều chỉnh") }}</h3>
-			<p v-if="dNote" class="note e pre" role="alert">{{ dNote }}</p>
-			<p v-if="!det.suggestions.length" class="mut">{{ det.can_generate ? __("Chưa có gợi ý. Bấm Sinh gợi ý để hệ thống rà theo quy tắc.") : __("Chưa có gợi ý.") }}</p>
-			<div v-for="g in det.suggestions" :key="g.name" class="sp">
-				<p><span class="tag" :class="g.status === 'Mới' ? 't' : g.status === 'Từ chối' ? '' : 'p'">{{ g.status }}</span> <span v-if="g.requires_procedure_change" class="tag w">{{ __("Cần sửa quy trình") }}</span></p>
-				<p>{{ g.text }}</p>
-				<p class="mut">{{ __("Tác động ước tính") }}: {{ g.estimated_impact == null ? __("chưa tính được") : dg(g.estimated_impact) }}<template v-if="g.decision_reason"> · {{ __("Lý do") }}: {{ g.decision_reason }}</template><template v-if="g.change_request"> · {{ __("Yêu cầu sửa quy trình {0}", [g.change_request]) }}</template></p>
-				<div v-if="g.status === 'Mới' && det.can_decide && !readOnly" class="acts"><button type="button" class="b s p" :disabled="busy" @click="ask(g, 'Chấp nhận')">{{ g.requires_procedure_change ? __("Chuyển yêu cầu sửa quy trình") : __("Chấp nhận") }}</button><button type="button" class="b s" :disabled="busy" @click="ask(g, 'Từ chối')">{{ __("Từ chối") }}</button></div>
-			</div>
-			<div class="bs">
-				<button v-if="det.can_generate && !readOnly" type="button" class="b" :disabled="busy" @click="generate">{{ __("Sinh gợi ý") }}</button>
-				<button v-if="det.can_decide && !readOnly" type="button" class="b" :disabled="busy" @click="((req = { change: '', why: '' }), (dlgError = ''))">{{ __("Đề xuất sửa quy trình") }}</button>
-			</div>
-		</section>
-		<section v-if="det" class="card" style="flex:1 1 360px">
-			<h3>{{ __("Giá tham chiếu đã dùng") }}</h3>
-			<div class="tw"><table class="t"><thead><tr><th>{{ __("Cơ sở") }}</th><th class="num">{{ __("Giá") }}</th><th>{{ __("Ngày") }}</th></tr></thead>
-				<tbody><tr v-for="p in det.prices" :key="p.name"><td>{{ p.facility_name || p.facility }}</td><td class="num">{{ dg(p.price) }}</td><td>{{ ngay(p.effective_date) }}</td></tr>
-					<tr v-if="!det.prices.length"><td colspan="3" class="mut">{{ NONE }}</td></tr></tbody></table></div>
-			<h3>{{ __("Cơ cấu giá thành") }}</h3>
-			<div class="tw"><table class="t"><tbody><tr v-for="b in det.breakdown.rows" :key="b.field"><td>{{ b.label }}</td><td class="num">{{ dg(b.value) }}</td><td class="num">{{ b.share_pct == null ? "—" : n2(b.share_pct) + "%" }}</td></tr></tbody></table></div>
-		</section>
-		<section v-if="cmp" class="card" style="flex:1 1 100%">
-			<h2>{{ __("Kịch bản điều chỉnh") }}</h2>
-			<template v-if="sc">
-				<p><NcName :name="sc.title" :code="sc.name" /> <span class="tag t">{{ sc.status }}</span> · {{ __("{0} thay đổi", [sc.change_count]) }}</p>
-				<ul v-if="sc.warnings.length" class="note w"><li v-for="(w, i) in sc.warnings" :key="i">{{ w }}</li></ul>
-				<div class="tw"><table class="t"><thead><tr><th>{{ __("Dịch vụ") }}</th><th class="num">{{ __("Giá gốc") }}</th><th class="num">{{ __("Giá kịch bản") }}</th><th class="num">{{ __("Chênh") }}</th></tr></thead>
-					<tbody><tr v-for="r in sc.rows" :key="r.technical_service + r.department"><td><NcName :name="r.service_name" :code="r.technical_service" /></td><td class="num">{{ dg(r.base_price) }}</td><td class="num">{{ dg(r.scenario_price) }}</td><td class="num">{{ r.diff == null ? "—" : dg(r.diff) + " · " + n2(r.diff_pct) + "%" }}</td></tr>
-						<tr v-if="!sc.rows.length"><td colspan="4" class="mut">{{ __("Kịch bản chưa có thay đổi nào. Chấp nhận một gợi ý để tính lại giá.") }}</td></tr></tbody></table></div>
+			<div class="tbar"><label>{{ __("Lần tính giá") }}<select v-model="run"><option value="">—</option><option v-if="run && !runs.some((r) => r.name === run)" :value="run">{{ run }}</option><option v-for="r in runs" :key="r.name" :value="r.name">{{ r.title || r.name }} · {{ r.name }}{{ r.status ? " · " + r.status : "" }}{{ r.based_on_run ? " · " + __("Kịch bản") : "" }}</option></select></label></div>
+			<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
+			<p v-if="!runs.length && !run" class="mut">{{ __("Chưa có lần tính giá nào đã tính xong mà bạn xem được.") }}</p>
+			<template v-if="cmp">
+				<p v-if="cmp.run.based_on_run" class="note w"><strong>{{ __("Đang xem một kịch bản điều chỉnh.") }}</strong> {{ __("Gợi ý và quyết định làm ở lần tính gốc.") }} <a :href="'#tc.gia.ss/' + encodeURIComponent(cmp.run.based_on_run)">{{ __("Mở lần tính gốc {0}", [cmp.run.based_on_run]) }}</a></p>
+				<p class="mut">{{ __("Ngày tính giá {0} · loại giá {1} · bộ tham số {2} · ngưỡng lệch {3}% · lấy giá trong {4} tháng · cần ít nhất {5} cơ sở.", [ngay(cmp.run.costing_date), cat || cmp.run.price_category, cmp.run.parameter_set, n2(cmp.run.tolerance), cmp.run.window_months, cmp.run.min_facilities]) }}</p>
+				<p v-if="cmp.cpi.warning" class="note w">{{ cmp.cpi.warning }} <a v-if="finance" :href="'#tc.gia.tc/cpi:+month=' + String(cmp.cpi.target_month).slice(0, 10)">{{ __("Nhập chỉ số giá của tháng này") }}</a></p>
+				<p v-else-if="cmp.cpi.label" class="note">{{ cmp.cpi.label }}</p>
+				<details :open="!!picked"><summary>{{ __("Lọc cơ sở tham chiếu") }}{{ picked ? " (" + picked + ")" : "" }}</summary>
+					<div class="form-grid">
+						<fieldset v-for="g in OPTS" :key="g[0]"><legend>{{ g[2] }}</legend>
+							<label v-for="o in cmp.filter_options[g[1]]" :key="o"><input v-model="f[g[0]]" type="checkbox" :value="o" @change="load" /> {{ o }}</label>
+							<span v-if="!cmp.filter_options[g[1]].length" class="mut">{{ __("Chưa có dữ liệu") }}</span>
+						</fieldset>
+					</div>
+					<button v-if="picked" type="button" class="b s" @click="clear">{{ __("Bỏ lọc") }}</button>
+				</details>
+				<div class="tbar">
+					<label>{{ __("Tìm") }}<input v-model="q" type="search" :placeholder="__('Dịch vụ hoặc khoa')" /></label>
+					<label><input v-model="only" type="checkbox" /> {{ __("Chỉ dịch vụ vượt ngưỡng") }}</label>
+					<label><input v-model="f.adjusted" type="checkbox" :disabled="!cmp.cpi.available" @change="load" /> {{ __("Quy giá tham chiếu về tháng tính giá theo chỉ số giá") }}</label>
+				</div>
+				<p v-if="rows.length && !rows.some((r) => r.count)" class="note">{{ __("Chưa có giá tham chiếu nào đã xác nhận cùng loại giá trong thời gian so sánh.") }} <a v-if="finance" href="#tc.gia.tc">{{ __("Nhập giá tham chiếu") }}</a></p>
+				<div class="tw" :aria-busy="busy ? 'true' : 'false'">
+					<table class="t">
+						<thead><tr><th v-for="c in COLS" :key="c[0]" :class="c[2] ? 'num' : ''" :aria-sort="sort.by === c[0] ? (sort.desc ? 'descending' : 'ascending') : null"><button type="button" class="b s" @click="order(c[0])">{{ c[1] }}{{ sort.by === c[0] ? (sort.desc ? " ↓" : " ↑") : "" }}</button></th><th>{{ __("Vị trí trong khoảng giá") }}</th><th v-if="sc" class="num">{{ __("Giá kịch bản") }}</th><th>{{ __("Gợi ý") }}</th><th></th></tr></thead>
+						<tbody>
+							<tr v-for="(r, i) in shown" :key="r.service_cost" :class="{ on: sel === r.service_cost }">
+								<td><NcName :name="r.service_name" :code="r.technical_service" /></td><td>{{ r.department_label || r.department }}</td><td class="num">{{ dg(r.calculated_price) }}</td><td class="num">{{ n0(r.count) }}</td>
+								<td class="num">{{ r.sufficient ? dg(r.median) : "—" }}<small v-if="r.sufficient && r.raw" class="mut"> {{ __("gốc {0}", [dg(r.raw.median)]) }}</small></td>
+								<td class="num"><span :class="r.exceeds ? 'tag w' : ''">{{ r.sufficient && r.deviation_pct != null ? sign(r.deviation_pct) + "%" : "—" }}</span></td>
+								<td>
+									<template v-if="r.sufficient">
+										<div v-if="Number(r.max) > Number(r.min)" class="rb" role="img" :aria-label="__('Thấp nhất {0}, trung vị {1}, cao nhất {2}, giá viện {3}', [dg(r.min), dg(r.median), dg(r.max), dg(r.calculated_price)])"><i class="ln"></i><i class="md" :style="{ left: at(r.median, r) + '%' }"></i><i class="us" :class="{ w: r.exceeds }" :style="{ left: at(r.calculated_price, r) + '%' }"></i></div>
+										<small class="mut">{{ dg(r.min) }} – {{ dg(r.max) }}</small>
+									</template>
+									<small v-else class="mut">{{ r.label || __("Chưa đủ dữ liệu so sánh") }}</small>
+									<span v-if="r.adjusted_missing" class="tag w">{{ __("{0} giá thiếu chỉ số", [r.adjusted_missing]) }}</span>
+								</td>
+								<td v-if="sc" class="num"><template v-if="alt[r.technical_service + '|' + r.department]">{{ dg(alt[r.technical_service + "|" + r.department].scenario_price) }}<small v-if="alt[r.technical_service + '|' + r.department].diff" class="mut"> {{ sign(alt[r.technical_service + "|" + r.department].diff_pct) }}%</small></template><template v-else>—</template></td>
+								<td><template v-for="(n, k) in r.suggestion_counts" :key="k"><span v-if="n" class="tag" :class="k === 'Mới' ? 't' : ''">{{ SHORT[k] || k }}: {{ n }}</span></template></td>
+								<td><button :ref="(el) => (btns[i] = el)" type="button" class="b s" :aria-pressed="sel === r.service_cost" @click="open(r)" @keydown.down.prevent="move(i + 1)" @keydown.up.prevent="move(i - 1)">{{ __("Chi tiết") }}</button></td>
+							</tr>
+							<tr v-if="!shown.length"><td :colspan="COLS.length + (sc ? 4 : 3)" class="mut">{{ rows.length ? __("Không có dịch vụ nào khớp bộ lọc.") : __("Lần tính chưa có dịch vụ nào để so sánh.") }}</td></tr>
+						</tbody>
+					</table>
+				</div>
+				<p v-if="rows.length" class="mut sm">{{ __("Chấm tròn là giá của viện, vạch dọc là trung vị. Ở cột Chi tiết, dùng phím mũi tên lên, xuống để chuyển dòng, Enter để mở.") }}</p>
 			</template>
-			<p v-else class="mut">{{ __("Chưa có kịch bản. Chấp nhận một gợi ý sẽ tự tạo kịch bản; lần tính gốc không đổi.") }}</p>
-			<button v-if="canScenario" type="button" class="b" :disabled="busy" @click="newScenario">{{ sc ? __("Bắt đầu kịch bản mới") : __("Tạo kịch bản") }}</button>
 		</section>
-		<NcConfirm v-if="dlg" :title="dlg.decision === 'Từ chối' ? __('Từ chối gợi ý') : __('Chấp nhận gợi ý')" :ok-label="dlg.decision === 'Từ chối' ? __('Từ chối') : __('Chấp nhận')" :identity="{ name: cur.service_name, code: dlg.g.name }" :consequence="dlg.decision === 'Từ chối' ? __('Gợi ý được đánh dấu từ chối, không đổi giá.') : dlg.g.requires_procedure_change ? __('Gửi yêu cầu sửa quy trình tới trưởng khoa. Giá chưa đổi.') : __('Thay đổi được ghi vào kịch bản và giá kịch bản tính lại. Lần tính gốc không đổi.')" :valid="dlg.decision !== 'Từ chối' || !!reason.trim()" :busy="busy" :error="dlgError" @close="dlg = null" @ok="decide">
-			<label>{{ dlg.decision === "Từ chối" ? __("Lý do") + " *" : __("Ghi chú (tùy chọn)") }}<textarea v-model="reason" rows="3"></textarea></label>
-		</NcConfirm>
-		<NcConfirm v-if="req" :title="__('Đề xuất sửa quy trình')" :ok-label="__('Gửi đề xuất')" :identity="{ name: cur.service_name, code: cur.technical_service }" :consequence="__('Gửi yêu cầu tới trưởng khoa của khoa chủ trì. Giá chưa đổi.')" :valid="!!req.change.trim() && !!req.why.trim()" :busy="busy" :error="dlgError" @close="req = null" @ok="sendRequest">
-			<label>{{ __("Đề xuất thay đổi") }} *<textarea v-model="req.change" rows="3"></textarea></label>
-			<label>{{ __("Lý do") }} *<textarea v-model="req.why" rows="2"></textarea></label>
-		</NcConfirm>
+		<PriceDetail v-if="cur" :key="sel" :cur="cur" :args="args" :stamp="stamp" :run="run" :finance="finance" :read-only="readOnly" @changed="afterDecision" />
+		<PriceScenario v-if="cmp && !cmp.run.based_on_run" :key="run" :run="run" :sc="sc" :read-only="readOnly" @changed="loadScenario" />
 	</NcScreen>
 </template>
 
 <script>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
-import NcConfirm from "../../components/NcConfirm.vue";
 import NcName from "../../components/NcName.vue";
+import PriceDetail from "./PriceDetail.vue";
+import PriceScenario from "./PriceScenario.vue";
 import { call, getList } from "../../api.js";
-import { withNames } from "../../names.js";
-import { useLoad, toast } from "../../load.js";
+import { nameMap, withNames } from "../../names.js";
+import { useLoad, useWork } from "../../load.js";
 import { dg, n0, n2, ngay } from "../../format.js";
 import { __ } from "../../i18n.js";
 
-const NONE = __("Chưa có giá tham chiếu cùng loại giá trong thời gian so sánh.");
-// tc.gia.ss/<lần tính> (SCR-DSK-026; NORM-115 C11, T5): price_compare.get_comparison, get_service_detail, generate_suggestions,
-// decide_suggestion; scenario.get_open_scenario, create_scenario, accept_suggestion. Client chỉ tính vị trí vẽ trên thanh, không tính giá.
+// Lần tính mà người dùng xem được. Vai không đọc được NC Costing Run (trưởng khoa) lấy mã từ kết quả của khoa mình.
+async function readableRuns() {
+	try {
+		const rows = await getList("NC Costing Run", { status: ["in", ["Đã tính", "Đã khóa"]] }, ["name", "title", "status", "based_on_run"], { order_by: "modified desc", limit_page_length: 0 });
+		if (rows.length) return rows;
+	} catch (e) {
+		if (e.kind !== "perm") throw e;
+	}
+	const costs = await getList("NC Service Cost", null, ["costing_run"], { order_by: "modified desc", limit_page_length: 0 });
+	return [...new Set(costs.map((c) => c.costing_run).filter(Boolean))].map((name) => ({ name }));
+}
+// tc.gia.ss/<lần tính> (SCR-DSK-026; NORM-115 C11, T5, T62): price_compare.get_comparison, scenario.get_open_scenario.
+// Client chỉ tính vị trí vẽ trên thanh, không tính giá.
 export default {
 	name: "PriceCompare",
-	components: { NcScreen, NcConfirm, NcName },
+	components: { NcScreen, NcName, PriceDetail, PriceScenario },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
-		const { state, data, error, reload } = useLoad(() => getList("NC Costing Run", { status: ["in", ["Đã tính", "Đã khóa"]], based_on_run: ["is", "not set"] }, ["name", "title", "status"], { order_by: "modified desc", limit_page_length: 0 }));
+		const { state, data, error, reload } = useLoad(readableRuns);
 		const run = ref(props.arg);
-		// Vào từ menu: mở luôn lần tính mới nhất.
-		watch(data, (v) => v && v.length && !run.value && (run.value = v[0].name));
+		// Vào từ menu: mở luôn lần tính gốc mới nhất.
+		watch(data, (v) => v && v.length && !run.value && (run.value = (v.find((r) => !r.based_on_run) || v[0]).name));
+		const f = reactive({ provinces: [], levels: [], ownerships: [], adjusted: false });
 		const cmp = ref(null);
+		const cat = ref("");
 		const rows = ref([]);
 		const sc = ref(null);
 		const sel = ref("");
-		const det = ref(null);
-		const detail = ref(null);
-		const note = ref("");
-		const dNote = ref("");
-		const dlg = ref(null);
-		const dlgError = ref("");
-		const req = ref(null);
-		const reason = ref("");
-		const busy = ref(false);
-		const cur = computed(() => rows.value.find((r) => r.service_cost === sel.value) || null);
-		const loadScenario = async () => (sc.value = await call("normcore.api.scenario.get_open_scenario", { run: run.value }).catch(() => null));
+		const stamp = ref(0);
+		const q = ref("");
+		const only = ref(false);
+		const sort = reactive({ by: "deviation_pct", desc: true });
+		const btns = ref([]);
+		const { busy, note, work } = useWork();
+		const args = computed(() => ({ provinces: f.provinces, levels: f.levels, ownerships: f.ownerships, use_adjusted: f.adjusted ? 1 : 0 }));
+		let token = 0;
+		const load = () => {
+			const my = ++token;
+			return work(async () => {
+				const r = await call("normcore.api.price_compare.get_comparison", { run: run.value, ...args.value });
+				const [named, cats] = await Promise.all([withNames(r.rows, ["department"]), nameMap("NC Price Category", "category_name", [r.run.price_category])]);
+				if (my !== token) return;
+				cmp.value = r;
+				cat.value = cats[r.run.price_category] || "";
+				rows.value = named;
+				stamp.value++;
+			});
+		};
+		const loadScenario = async () => {
+			const want = run.value;
+			const r = await call("normcore.api.scenario.get_open_scenario", { run: want }).catch(() => null);
+			if (want === run.value) sc.value = r;
+		};
 		watch(run, async (v) => {
-			cmp.value = det.value = sc.value = null;
+			token++;
+			cmp.value = sc.value = null;
 			rows.value = [];
 			sel.value = note.value = "";
+			Object.assign(f, { provinces: [], levels: [], ownerships: [], adjusted: false });
 			if (!v) return;
-			try {
-				const r = await call("normcore.api.price_compare.get_comparison", { run: v });
-				const named = await withNames(r.rows, ["department"]);
-				if (run.value !== v) return;
-				cmp.value = r;
-				rows.value = named;
-				await loadScenario();
-			} catch (e) {
-				note.value = e.message;
+			await load();
+			// Mặc định so theo giá đã quy đổi khi có chỉ số giá của tháng tính (như màn cũ).
+			if (run.value === v && cmp.value && cmp.value.cpi.available) {
+				f.adjusted = true;
+				await load();
 			}
+			if (run.value === v && cmp.value) await loadScenario();
 		}, { immediate: true });
-		const loadDetail = async () => (det.value = await call("normcore.api.price_compare.get_service_detail", { service_cost: sel.value }));
-		async function work(fn, done, errRef) {
-			busy.value = true;
-			(errRef || dNote).value = "";
-			try {
-				const r = await fn();
-				if (done) toast(typeof done === "function" ? done(r) : done);
-				return true;
-			} catch (e) {
-				(errRef || dNote).value = (e.messages && e.messages.join("\n")) || e.message;
-				return false;
-			} finally {
-				busy.value = false;
-			}
-		}
+		const val = (r) => {
+			const x = r[sort.by];
+			if (["service_name", "department"].includes(sort.by)) return String(r[sort.by + "_label"] || x || "");
+			if (x == null || (["median", "deviation_pct"].includes(sort.by) && !r.sufficient)) return null;
+			return sort.by === "deviation_pct" ? Math.abs(Number(x)) : Number(x);
+		};
 		return {
-			state, error, reload, run, cmp, rows, sc, sel, det, detail, note, dNote, dlg, dlgError, reason, busy, cur, NONE, dg, n0, n2, ngay, __,
-			runs: computed(() => data.value || []),
-			canScenario: computed(() => !props.readOnly && ((window.nc_boot.boot || {}).personas || []).some((p) => p.key === "tc")),
+			state, error, reload, run, runs: computed(() => data.value || []), f, cmp, cat, rows, sc, sel, stamp, q, only, sort, btns, busy, note, args, load, loadScenario, dg, n0, n2, ngay, __,
+			OPTS: [["provinces", "provinces", __("Tỉnh, thành phố")], ["levels", "levels", __("Cấp chuyên môn")], ["ownerships", "ownerships", __("Hình thức sở hữu")]],
+			COLS: [["service_name", __("Dịch vụ")], ["department", __("Khoa")], ["calculated_price", __("Giá tính"), 1], ["count", __("Số cơ sở"), 1], ["median", __("Trung vị"), 1], ["deviation_pct", __("Lệch trung vị"), 1]],
+			SHORT: { "Đã chuyển yêu cầu sửa quy trình": __("Chuyển sửa quy trình") },
+			finance: ((window.nc_boot.boot || {}).personas || []).some((p) => p.key === "tc" && !p.view_only) && !props.readOnly,
+			cur: computed(() => rows.value.find((r) => r.service_cost === sel.value) || null),
+			picked: computed(() => f.provinces.length + f.levels.length + f.ownerships.length),
+			clear: () => (Object.assign(f, { provinces: [], levels: [], ownerships: [] }), load()),
+			alt: computed(() => Object.fromEntries(((sc.value && sc.value.rows) || []).map((r) => [r.technical_service + "|" + r.department, r]))),
+			sign: (v) => (Number(v) > 0 ? "+" : "") + n2(v),
 			at: (v, r) => Math.min(100, Math.max(0, ((v - r.min) / (r.max - r.min)) * 100)),
-			comment: (r) => {
-				if (!r.count) return NONE;
-				if (r.deviation_pct == null) return r.label;
-				const p = Number(r.deviation_pct);
-				return p === 0 ? __("Bằng trung vị") : p > 0 ? __("Cao hơn trung vị {0}%", [n2(p)]) : __("Thấp hơn trung vị {0}%", [n2(-p)]);
-			},
-			open: async (r) => {
-				sel.value = r.service_cost;
-				det.value = null;
-				await work(loadDetail);
-				await nextTick();
-				if (detail.value) detail.value.focus();
-			},
-			generate: () => work(async () => {
-				const r = await call("normcore.api.price_compare.generate_suggestions", { service_cost: sel.value });
-				await loadDetail();
-				return r;
-			}, (r) => (r.length ? __("Có {0} gợi ý cho {1}", [r.length, cur.value.service_name]) : __("Không có gợi ý nào: chưa đủ dữ liệu so sánh hoặc giá trong ngưỡng"))),
-			ask: (g, decision) => ((reason.value = dlgError.value = ""), (dlg.value = { g, decision })),
-			decide: async () => {
-				const { g, decision } = dlg.value;
-				const ok = await work(() => (decision === "Chấp nhận" ? call("normcore.api.scenario.accept_suggestion", { name: g.name, note: reason.value.trim() || null }) : call("normcore.api.price_compare.decide_suggestion", { name: g.name, decision, reason: reason.value.trim() })), __("Đã {0} gợi ý {1}", [decision.toLowerCase(), g.name]), dlgError);
-				if (!ok) return;
-				dlg.value = null;
-				await work(loadDetail);
+			order: (by) => (sort.by === by ? (sort.desc = !sort.desc) : Object.assign(sort, { by, desc: !["service_name", "department"].includes(by) })),
+			shown: computed(() => {
+				const t = q.value.trim().toLowerCase();
+				const out = rows.value.filter((r) => (!only.value || r.exceeds) && (!t || [r.service_name, r.technical_service, r.department, r.department_label].join(" ").toLowerCase().includes(t)));
+				// Dòng thiếu số luôn đứng cuối, dù sắp chiều nào.
+				return out.sort((a, b) => {
+					const [x, y] = [val(a), val(b)];
+					if (x === null || y === null) return (x === null) - (y === null);
+					return (typeof x === "string" ? x.localeCompare(y, "vi") : x - y) * (sort.desc ? -1 : 1);
+				});
+			}),
+			move: (i) => btns.value[i] && btns.value[i].focus(),
+			open: (r) => (sel.value = sel.value === r.service_cost ? "" : r.service_cost),
+			afterDecision: async () => {
+				await load();
 				await loadScenario();
 			},
-			req,
-			sendRequest: async () => {
-				const x = req.value;
-				if (await work(() => call("normcore.api.scenario.request_procedure_change", { service_cost: sel.value, proposed_change: x.change.trim(), reason: x.why.trim() }), (r) => __("Đã gửi yêu cầu {0}", [r.change_request]) + (r.warnings.length ? ". " + r.warnings.join(" ") : ""), dlgError)) req.value = null;
-			},
-			newScenario: () => work(async () => {
-				const r = await call("normcore.api.scenario.create_scenario", { run: run.value });
-				await loadScenario();
-				return r;
-			}, (r) => __("Đã tạo kịch bản {0}", [r.name]), note),
 		};
 	},
 };

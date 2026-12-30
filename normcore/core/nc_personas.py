@@ -144,6 +144,56 @@ def visible_personas(roles, is_admin=False):
 	return [{**p, "view_only": p["key"] not in own and p["key"] not in ADMIN_EDITABLE} for p in PERSONAS]
 
 
+# Màn /nc mà người giữ vai khác vẫn mở được khi Desk cho họ mở trang, báo cáo hoặc loại dữ liệu tương ứng
+# (NORM-115 T62, AMD-NORM115-06): (màn, nhãn, loại nguồn, tên nguồn, DocType cần quyền ghi, màn tương đương).
+# DocType cần quyền ghi để trống: màn chỉ để xem hoặc tự kiểm quyền từng nút theo máy chủ.
+OPEN_SCREENS = (
+	("bs.ds", "Quy trình", "DocType", "NC Clinical Procedure", "NC Clinical Procedure", ("gd.ds",)),
+	("tk.rs", "Rà soát quy trình", "Page", "review-queue", "NC Clinical Procedure", ()),
+	("tk.ss", "So sánh phiên bản quy trình", "Page", "procedure-editor", "", ()),
+	("tc.dm", "Bộ định mức", "Page", "norm-grid", "NC Norm Set", ("bs.dm",)),
+	("dd.phieu", "Phiếu bấm giờ", "DocType", "NC Time Study", "NC Time Study", ()),
+	("dd.kq", "Kết quả bấm giờ", "Report", "NC Time Study Result", "NC Norm Set", ()),
+	("xn.ht", "Hệ thống xét nghiệm", "DocType", "NC Test System", "NC Test System", ()),
+	("xn.cl", "Kế hoạch chất lượng", "DocType", "NC QC Plan", "NC QC Plan", ()),
+	("xn.nk", "Ngoại kiểm", "DocType", "NC EQA Program", "NC EQA Program", ()),
+	("qt.mau", "Mẫu định mức", "DocType", "NC Norm Template", "NC Norm Template", ()),
+	("nl.mh", "Mặt hàng và đơn giá", "DocType", "NC Item", "NC Item", ()),
+	("nl.tb", "Thiết bị và phòng", "DocType", "NC Equipment", "NC Equipment", ()),
+	("nl.hs", "Hồ sơ tuân thủ thiết bị", "Report", "NC Compliance Expiry", "NC Equipment Compliance", ()),
+	("vb.tv", "Thư viện văn bản", "DocType", "NC Legal Document", "NC Legal Document", ()),
+	("vb.dm", "Danh mục kỹ thuật", "DocType", "NC Technical Service", "NC Technical Service", ()),
+	("qt.dm", "Danh mục dùng chung", "DocType", "NC Cost Center", "NC Cost Center", ()),
+	("tc.dv.ts", "Bộ tham số", "DocType", "NC Costing Parameter Set", "NC Costing Parameter Set", ()),
+	("tc.dv.kt", "Số liệu kế toán", "DocType", "NC Accounting Import", "NC Accounting Import", ()),
+	("tc.dv.sl", "Sản lượng và phân bổ", "DocType", "NC Service Volume", "NC Service Volume", ()),
+	("tc.dv.cls", "Sản lượng cận lâm sàng", "DocType", "NC Test System Volume", "NC Test System Volume", ()),
+	("tc.tg.thieu", "Dữ liệu còn thiếu", "Report", "NC Missing Data", "", ()),
+	("tc.tg.kq", "Các lần tính giá", "DocType", "NC Costing Run", "NC Costing Run", ()),
+	("tc.tg.gt", "Bảng giải trình giá", "DocType", "NC Service Cost", "", ("tk.gt", "ks.gt")),
+	("tc.tg.dn", "Phân tích độ nhạy", "Page", "sensitivity", "", ()),
+	("tc.tg.ss", "So hai lần tính", "Report", "NC Costing Run Comparison", "", ()),
+	("tc.ds.cp", "Đối soát chi phí", "Report", "NC Reconciliation", "NC Reconciliation Line", ()),
+	("tc.ds.vc", "Đối soát vật chất", "Report", "NC Physical Reconciliation", "NC Reconciliation Line", ()),
+	("tc.gia.tc", "Giá tham chiếu", "DocType", "NC Benchmark Price", "NC Benchmark Price", ("tv.gtc",)),
+	("tc.gia.ss", "Bàn so sánh giá", "Page", "price-compare", "", ()),
+	("tc.gia.pa", "Phương án giá", "DocType", "NC Price Proposal", "NC Price Proposal", ("gd.pa", "tk.pa")),
+	("qt.ai", "AI và mẫu lệnh", "DocType", "NC Prompt Template", "NC Prompt Template", ()),
+	("ks.nk", "Nhật ký", "DocType", "NC Audit Event", "", ()),
+)
+
+
+def extra_screens(personas, may_open, may_write):
+	"""Màn ngoài các vai đang có mà người dùng mở được. `may_open(loại, tên)`, `may_write(DocType)` do máy chủ kiểm.
+	Bỏ màn của vai đã có và màn đã có bản tương đương trong vai đó."""
+	have = {p["key"] for p in personas}
+	return [
+		{"id": sid, "label": label, "read_only": bool(write) and not may_write(write)}
+		for sid, label, kind, source, write, same in OPEN_SCREENS
+		if not {s.split(".")[0] for s in (sid, *same)} & have and may_open(kind, source)
+	]
+
+
 def is_read_only(roles):
 	"""Chỉ giữ NC Auditor trong các vai NC."""
 	nc = {r for r in (roles or []) if r.startswith("NC ")}

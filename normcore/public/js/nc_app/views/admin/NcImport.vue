@@ -52,11 +52,15 @@ import { __ } from "../../i18n.js";
 // qt.xl, nl.xl, vb.xl: importer.list_import_sets, download_template, import_file (nạp thử rồi ghi). Lỗi hiện thành bảng (NORM-115 G46).
 export default {
 	name: "NcImport",
-	props: { readOnly: Boolean },
+	props: { readOnly: Boolean, arg: { type: String, default: "" } }, // arg: khóa bộ nhập chọn sẵn
 	components: { NcScreen },
-	setup() {
-		const { state, data, error, reload } = useLoad(() => call("normcore.api.importer.list_import_sets"));
+	setup(props) {
 		const sel = ref("");
+		const { state, data, error, reload } = useLoad(async () => {
+			const found = await call("normcore.api.importer.list_import_sets");
+			if (found.some((s) => s.key === props.arg)) sel.value = props.arg;
+			return found;
+		});
 		const file = ref(null);
 		const busy = ref(false);
 		const note = ref("");

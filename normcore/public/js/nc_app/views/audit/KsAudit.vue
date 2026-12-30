@@ -1,10 +1,13 @@
 <template>
-	<NcScreen :title="__('Nhật ký')" :sub="__('Sự kiện hệ thống, chỉ đọc. Lọc theo người, loại bản ghi, khoảng ngày.')" :state="state" :error="error" read-only @retry="reload">
+	<NcScreen :title="__('Nhật ký')" :sub="__('Sự kiện hệ thống, chỉ đọc. Lọc theo người, loại sự kiện, bản ghi, khoảng ngày.')" :state="state" :error="error" read-only @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<form class="seg" @submit.prevent="apply">
 				<NcPicker v-model="f.user" doctype="User" title-field="full_name" :label="__('Người dùng')" />
 				<label>{{ __("Loại bản ghi") }}
 					<select v-model="f.ref_doctype"><option value="">{{ __("Tất cả") }}</option><option v-for="d in DOCTYPES" :key="d[0]" :value="d[0]">{{ d[1] }}</option></select></label>
+				<label>{{ __("Mã bản ghi") }} <input v-model="f.ref_name" type="text" /></label>
+				<label>{{ __("Loại sự kiện") }}
+					<select v-model="f.event_type"><option value="">{{ __("Tất cả") }}</option><option v-for="t in EVENTS" :key="t" :value="t">{{ t }}</option></select></label>
 				<label>{{ __("Từ ngày") }} <input v-model="f.from_time" type="date" /></label>
 				<label>{{ __("Đến ngày") }} <input v-model="f.to_time" type="date" /></label>
 				<button type="submit" class="b">{{ __("Lọc") }}</button>
@@ -15,7 +18,7 @@
 					<tbody>
 						<tr v-for="e in rows" :key="e.name">
 							<td class="nw">{{ ngay(e.event_time) }} {{ String(e.event_time).slice(11, 16) }}</td><td>{{ e.user_label || e.user }}</td><td>{{ e.event_label || e.event_type }}</td>
-							<td><NcName :name="labelOf(e.ref_doctype)" :code="e.ref_name" /></td><td>{{ e.from_state || "" }}{{ e.to_state ? " → " + e.to_state : "" }}</td><td>{{ e.detail || "" }}</td>
+							<td><NcName :name="labelOf(e.ref_doctype)" :code="e.ref_name" /></td><td>{{ e.from_state || "" }}{{ e.to_state ? " → " + e.to_state : "" }}</td><td>{{ e.detail || "" }}<details v-if="e.before_value"><summary>{{ __("Giá trị trước") }}</summary><pre style="max-width:520px;max-height:320px;overflow:auto;white-space:pre-wrap">{{ pretty(e.before_value) }}</pre></details></td>
 						</tr>
 						<tr v-if="!rows.length"><td colspan="6" class="mut">{{ __("Không có sự kiện phù hợp.") }}</td></tr>
 					</tbody>
@@ -47,16 +50,17 @@ const DOCTYPES = [
 	["NC Service Cost", "Kết quả tính giá dịch vụ"], ["NC Price Proposal", "Phương án giá"], ["NC Accounting Import", "Nạp số liệu kế toán"],
 	["NC Costing Parameter Set", "Bộ tham số tính giá"], ["NC Settings", "Cài đặt Normcore"], ["NC AI Log", "Nhật ký AI"],
 ];
+const EVENTS = ["Chuyển trạng thái", "Khóa", "Xuất tệp", "Đổi cấu hình", "Gọi AI", "Nhập tệp", "Xóa", "Sửa nội dung"];
 // ks.nk (SCR-DSK-030): audit.get_events, chỉ đọc.
 export default {
 	name: "KsAudit",
 	components: { NcScreen, NcPicker, NcName },
 	setup() {
-		const f = reactive({ user: "", ref_doctype: "", from_time: "", to_time: "" });
+		const f = reactive({ user: "", ref_doctype: "", ref_name: "", event_type: "", from_time: "", to_time: "" });
 		const applied = ref(0);
 		const PAGE = 50;
 		const start = ref(0);
-		const filters = () => ({ user: f.user || null, ref_doctype: f.ref_doctype || null, from_time: f.from_time || null, to_time: f.to_time || null });
+		const filters = () => ({ user: f.user || null, ref_doctype: f.ref_doctype || null, ref_name: f.ref_name.trim() || null, event_type: f.event_type || null, from_time: f.from_time || null, to_time: f.to_time || null });
 		// Mới nhất trước, 50 dòng một trang, tổng số từ máy chủ (NORM-115 L2).
 		const { state, data, error, reload } = useLoad(async () => {
 			const [rows, total] = await Promise.all([
@@ -71,7 +75,15 @@ export default {
 			applied.value++;
 		};
 		return {
-			f, DOCTYPES, labelOf: (d) => (DOCTYPES.find((x) => x[0] === d) || [d, d])[1], PAGE, start, go, total: computed(() => (data.value ? data.value.total : 0)),
+			f, EVENTS,
+			pretty: (v) => {
+				try {
+					return JSON.stringify(JSON.parse(v), null, 2);
+				} catch (e) {
+					return v; // không phải JSON thì hiện nguyên văn
+				}
+			},
+			DOCTYPES, labelOf: (d) => (DOCTYPES.find((x) => x[0] === d) || [d, d])[1], PAGE, start, go, total: computed(() => (data.value ? data.value.total : 0)),
 			apply: () => ((start.value = 0), applied.value++),
 			rows: computed(() => (data.value ? data.value.rows : [])), state, error, reload, ngay, __,
 		};

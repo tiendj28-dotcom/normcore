@@ -950,9 +950,11 @@ def search_extra_sources(query, technical_service, start=0, page_length=20):
 	rows = rows.get("rows", rows) if isinstance(rows, dict) else rows
 	out = []
 	for r in rows:
-		if r.get("name") in have:
+		if r.get("section") in have:  # search_sections trả tên mục ở khóa `section`
 			continue
-		out.append({k: r.get(k) for k in ("name", "doc_number", "section_no", "heading")})
+		out.append(
+			{"name": r.get("section"), **{k: r.get(k) for k in ("doc_number", "section_no", "heading")}}
+		)
 	return out
 
 

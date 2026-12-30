@@ -211,6 +211,24 @@ def _revenue(doc, items):
 	}
 
 
+def _history(name) -> list[dict]:
+	"""Các bước đã đi qua kèm người, lúc và lý do (bình luận "Workflow" do `_transition` ghi), mới nhất trước."""
+	rows = frappe.get_all(
+		"Comment",
+		{"reference_doctype": DT, "reference_name": name, "comment_type": "Workflow"},
+		["owner", "creation", "content"],
+		order_by="creation desc",
+	)
+	return [
+		{
+			"by": frappe.utils.get_fullname(r.owner),
+			"on": r.creation,
+			"text": frappe.utils.strip_html(r.content or ""),
+		}
+		for r in rows
+	]
+
+
 @frappe.whitelist()
 def get_proposal(proposal):
 	"""Dữ liệu form SCR-DSK-027: dòng, xác nhận, hành động người gọi làm được, tóm tắt (technical-design 3.2)."""
@@ -243,6 +261,7 @@ def get_proposal(proposal):
 			"based_on_run": frappe.db.get_value(RUN, doc.costing_run, "based_on_run"),
 		},
 		"actions": _available_actions(doc, user),
+		"history": _history(doc.name),
 		"revenue": _revenue(doc, items),
 		"my_departments": _my_departments(doc, user) if doc.workflow_state == logic.WAIT_DEPT else [],
 		"summary": {
