@@ -1,5 +1,5 @@
 <template>
-	<NcScreen :title="p ? title : __('Trình soạn quy trình')" :sub="sub" :state="state" :error="error" :read-only="readOnly || (!!p && !p.can_edit)" @retry="reload">
+	<NcScreen :title="p ? title : __('Trình soạn quy trình')" :sub="sub" :state="state" :error="error" :read-only="readOnly || (!!p && !p.can_edit)" :show-act="canRecall" @retry="reload">
 		<section v-if="!arg" class="card" style="flex:1 1 560px">
 			<h2>{{ __("Bản nháp của tôi") }}</h2>
 			<p class="mut">{{ __("Chọn một bản nháp để soạn, hoặc tạo mới ở Soạn quy trình mới.") }} <a href="#bs.moi">{{ __("Soạn quy trình mới") }}</a></p>
@@ -109,11 +109,15 @@
 				<strong>{{ __("Chưa gửi trưởng khoa được:") }}</strong>
 				<ul><li v-for="(e, i) in submitErrors" :key="i">{{ e }}</li></ul>
 			</div>
-			<p>{{ p && p.can_edit ? __("Gửi trưởng khoa khi đã đủ các bước.") : __("Quy trình không còn sửa được.") }}</p>
-			<div class="bs"><button type="button" class="b p" :disabled="busy || !p || !p.can_edit || submitErrors.length > 0" @click="submit">{{ __("Gửi trưởng khoa") }}</button>
+			<p>{{ p && p.can_edit ? __("Gửi trưởng khoa khi đã đủ các bước.") : canRecall ? __("Trưởng khoa chưa xử lý. Rút lại nếu cần sửa tiếp.") : __("Quy trình không còn sửa được.") }}</p>
+			<div class="bs"><button v-if="canRecall" type="button" class="b" :disabled="busy" @click="((recalling = true), (recallReason = confirmError = ''))">{{ __("Rút lại") }}</button>
+				<button v-else type="button" class="b p" :disabled="busy || !p || !p.can_edit || submitErrors.length > 0" @click="submit">{{ __("Gửi trưởng khoa") }}</button>
 				<button v-if="submitErrors.length" type="button" class="b" @click="submitErrors = []">{{ __("Kiểm tra lại") }}</button></div>
 		</template>
 		<NcConfirm v-if="confirm" :title="__('Gửi trưởng khoa duyệt')" :ok-label="__('Gửi trưởng khoa')" :identity="confirm.identity" :consequence="__('Quy trình chuyển sang Chờ trưởng khoa duyệt. Bạn không sửa được cho tới khi được trả lại.')" :warnings="confirm.warnings" :busy="busy" :error="confirmError" @close="confirm = null" @ok="doSubmit" />
+		<NcConfirm v-if="recalling" :title="__('Rút lại quy trình')" :ok-label="__('Rút lại')" :identity="{ name: p.service_name, code: p.name }" :consequence="__('Quy trình trở về Nháp để bạn sửa tiếp, nội dung giữ nguyên. Trưởng khoa được báo và không còn thấy quy trình trong hàng chờ.')" :busy="busy" :error="confirmError" @close="recalling = false" @ok="recall">
+			<label>{{ __("Lý do") }}<textarea v-model="recallReason" rows="2"></textarea></label>
+		</NcConfirm>
 		<NcConfirm v-if="rejecting" :title="__('Bỏ đề xuất của AI')" :ok-label="__('Bỏ bước')" :identity="{ name: rejecting.step_title, code: rejecting.step_id }" :consequence="__('Bỏ bước này cùng nguồn lực và trích dẫn của nó.')" :busy="busy" @close="rejecting = null" @ok="rejectStep" />
 		<NcConfirm v-if="deleting" :title="__('Xóa bước')" :ok-label="__('Xóa bước')" :identity="{ name: deleting.step_title, code: deleting.step_id }" :consequence="__('Bước bị xóa khỏi bản nháp; mã bước không dùng lại.')" :busy="busy" @close="deleting = null" @ok="delStep" />
 		<NcConfirm v-if="copying" :title="__('Sao chép quy trình')" :ok-label="__('Sao chép')" :identity="{ name: p.service_name, code: p.name }" :consequence="__('Tạo bản nháp mới cho dịch vụ và khoa được chọn, giữ nguyên nội dung, bước và nguồn lực.')" :valid="!!copyTo.service && !!copyTo.department" :busy="busy" :error="confirmError" @close="copying = false" @ok="copy">
@@ -177,7 +181,7 @@ export default {
 		const busy = ref(false);
 		const review = ref(null);
 		watch(p, async (v) => {
-			if (v && v.workflow_state === "Nháp") {
+			if (v && ["Nháp", "Chờ trưởng khoa duyệt"].includes(v.workflow_state)) {
 				try {
 					review.value = await call("normcore.api.procedure_workflow.get_review", { procedure: props.arg });
 				} catch (e) {
@@ -276,9 +280,26 @@ export default {
 				busy.value = false;
 			}
 		}
+		const recalling = ref(false);
+		const recallReason = ref("");
+		async function recall() {
+			busy.value = true;
+			confirmError.value = "";
+			try {
+				await call("normcore.api.procedure_workflow.apply_action", { procedure: props.arg, action: "Rút lại", reason: recallReason.value.trim() });
+				recalling.value = false;
+				toast(__("Đã rút lại: {0}", [props.arg]));
+				await refresh();
+			} catch (e) {
+				confirmError.value = e.message;
+			} finally {
+				busy.value = false;
+			}
+		}
 		const proc = () => props.arg;
 		return {
 			drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, missingNew, editing, edit, startEdit, move,
+			recalling, recallReason, recall, canRecall: computed(() => !props.readOnly && !!review.value && review.value.actions.includes("Rút lại")),
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
 			title: computed(() => (p.value ? p.value.service_name || p.value.name : "")),

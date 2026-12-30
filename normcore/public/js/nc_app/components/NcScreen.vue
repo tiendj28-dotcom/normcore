@@ -10,7 +10,7 @@
 		</header>
 		<NcState v-if="state !== 'ok'" :state="state" :message="error || emptyText" @retry="$emit('retry')" />
 		<main v-else class="cols"><slot /></main>
-		<div v-if="state === 'ok' && !readOnly && $slots.act" class="wrapact"><div class="act"><slot name="act" /></div></div>
+		<div v-if="state === 'ok' && (!readOnly || showAct) && $slots.act" class="wrapact"><div class="act"><slot name="act" /></div></div>
 	</div>
 </template>
 
@@ -29,6 +29,7 @@ export default {
 		error: { type: String, default: "" },
 		emptyText: { type: String, default: "" },
 		readOnly: { type: Boolean, default: false },
+		showAct: { type: Boolean, default: false }, // còn việc làm được dù nội dung chỉ đọc (Rút lại)
 	},
 	emits: ["retry"],
 	setup: () => ({ __ }),

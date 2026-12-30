@@ -62,7 +62,12 @@ def _actor_error(doc, action, user):
 	"""Lý do `user` không được làm `action` ở trạng thái hiện tại; None nếu được (bảng technical-design 3.1)."""
 	roles = set(frappe.get_roles(user))
 	state = doc.workflow_state
-	if state == approval.DRAFT:  # Gửi duyệt
+	if action == approval.RECALL[1]:
+		if ROLE_CLINICIAN not in roles or user not in (doc.owner, _last_submitter(doc.name)):
+			return _("Chỉ người soạn hoặc người đã gửi được rút lại quy trình")
+		if not frappe.has_permission(DT, "write", doc=doc, user=user):
+			return _("Bạn không có quyền sửa quy trình này")
+	elif state == approval.DRAFT:  # Gửi duyệt
 		if ROLE_CLINICIAN not in roles or not frappe.has_permission(DT, "write", doc=doc, user=user):
 			return _("Bạn không có quyền gửi duyệt quy trình này")
 	elif state == approval.WAIT_HEAD:
@@ -82,6 +87,21 @@ def _actor_error(doc, action, user):
 		if ROLE_DIRECTOR not in roles:
 			return _("Chỉ NC Director được thu hồi quy trình")
 	return None
+
+
+def _last_submitter(name):
+	return frappe.db.get_value(
+		audit.EVENT,
+		{
+			"ref_doctype": DT,
+			"ref_name": name,
+			"event_type": "Chuyển trạng thái",
+			"from_state": approval.DRAFT,
+			"to_state": approval.WAIT_HEAD,
+		},
+		"user",
+		order_by="event_time desc, creation desc",
+	)
 
 
 def _available_actions(doc, user):
@@ -227,6 +247,8 @@ def apply_action(procedure, action, reason=None, decision_no=None, effective_dat
 			doc.needs_review = 0  # FR-LIB-009: ban hành xong là đã rà soát (ASM-021-06)
 	elif action == "Từ chối" and not reason:
 		frappe.throw(_("Cần nhập lý do từ chối"))
+	elif action == approval.RECALL[1]:
+		return _recall(doc, reason)
 	elif action == "Thu hồi":
 		if not reason:
 			frappe.throw(_("Cần nhập lý do thu hồi"))
@@ -238,6 +260,21 @@ def apply_action(procedure, action, reason=None, decision_no=None, effective_dat
 	doc.save(ignore_permissions=True)
 	doc.add_comment("Workflow", f"{action}: {state} → {new_state}" + (f" — {reason}" if reason else ""))
 	_after_action(doc, action, state, new_state, reason)
+	return {"workflow_state": new_state}
+
+
+def _recall(doc, reason):
+	"""NORM-115 G2 (AMD-NORM115-03): tác giả rút lại khi trưởng khoa chưa xử lý; quy trình về Nháp, nội dung giữ
+	nguyên. Đọc lại trạng thái có khóa dòng để không đè lên quyết định trưởng khoa vừa lưu."""
+	state, _act, new_state, _role = approval.RECALL
+	if frappe.db.get_value(DT, doc.name, "workflow_state", for_update=True) != state:
+		frappe.throw(_("Trưởng khoa vừa xử lý quy trình này, không rút lại được nữa"))
+	frappe.db.set_value(DT, doc.name, "workflow_state", new_state)
+	detail = f"{approval.RECALL_MARK} {reason}".strip()
+	audit.log_event("Chuyển trạng thái", DT, doc.name, state, new_state, detail=detail)
+	doc.add_comment("Workflow", f"Rút lại: {state} → {new_state}" + (f" — {reason}" if reason else ""))
+	notify.close_for_doc(DT, doc.name)
+	_notify(_recipients(state, doc), f"{doc.name}: người soạn đã rút lại", doc)
 	return {"workflow_state": new_state}
 
 
@@ -326,8 +363,8 @@ def _last_reject(name):
 		},
 		["user", "event_time", "detail"],
 		order_by="event_time desc, creation desc",
-		limit=1,
 	)
+	rows = [r for r in rows if not approval.is_recall(r)]
 	if not rows:
 		return None
 	return {"by": rows[0].user, "at": rows[0].event_time, "reason": rows[0].detail}

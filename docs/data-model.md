@@ -890,6 +890,7 @@ NC Consultant xem số liệu kế toán chỉ khi được cấp riêng bằng 
 | Mọi trạng thái chờ | Từ chối | Nháp | Vai trò của cấp đó | Có lý do |
 | Đã ban hành | (tự động khi phiên bản mới hiệu lực) | Đã thay thế | Hệ thống | |
 | Đã ban hành | Thu hồi | Đã thu hồi | NC Director | Có lý do |
+| Chờ trưởng khoa duyệt | Rút lại **[AMD-NORM115-03]** | Nháp | NC Clinician | Là người soạn hoặc người đã gửi; trưởng khoa chưa xử lý. Không tính là bị trả lại; không nằm trong fixture Workflow |
 
 ### 5.2 Bộ định mức (trường `status`, kiểm trong controller)
 
