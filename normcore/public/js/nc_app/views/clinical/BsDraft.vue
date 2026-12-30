@@ -1,11 +1,22 @@
 <template>
 	<NcScreen :title="p ? title : __('Trình soạn quy trình')" :sub="sub" :state="state" :error="error" :read-only="readOnly || (!!p && !p.can_edit)" @retry="reload">
 		<section v-if="!arg" class="card" style="flex:1 1 560px">
-			<p>{{ __("Chọn một quy trình ở danh sách.") }} <a href="#bs.ds">{{ __("Xem danh sách quy trình") }}</a></p>
+			<h2>{{ __("Bản nháp của tôi") }}</h2>
+			<p class="mut">{{ __("Chọn một bản nháp để soạn, hoặc tạo mới ở Soạn quy trình mới.") }} <a href="#bs.moi">{{ __("Soạn quy trình mới") }}</a></p>
+			<table class="t">
+				<thead><tr><th>{{ __("Quy trình") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Sửa lần cuối") }}</th><th></th></tr></thead>
+				<tbody>
+					<tr v-for="d in drafts" :key="d.name">
+						<td><NcName :name="d.service_name" :code="d.name" /></td><td>{{ d.department_name }}</td><td>{{ ngayGio(d.modified) }}</td>
+						<td><a class="b" :href="'#bs.soan/' + encodeURIComponent(d.name)">{{ __("Soạn") }}</a></td>
+					</tr>
+					<tr v-if="!drafts.length"><td colspan="4" class="mut">{{ __("Bạn chưa có bản nháp nào.") }}</td></tr>
+				</tbody>
+			</table>
 		</section>
 		<template v-else-if="p">
 			<section class="card" style="flex:2 1 560px">
-				<p v-if="note" class="note e" role="alert">{{ note }}</p>
+				<div v-if="note" class="note e" role="alert"><ul><li v-for="(l, i) in note.split('\n')" :key="i">{{ l }}</li></ul></div>
 				<div v-if="review && review.last_return && p.workflow_state === 'Nháp'" class="note w">
 					<strong>{{ __("Bị trả lại ở cấp {0}", [review.last_return.level]) }}</strong>
 					<p>{{ review.last_return.by_name || review.last_return.by }} · {{ ngayGio(review.last_return.at) }}</p>
@@ -73,7 +84,7 @@
 				<p v-if="p.doctor_request" class="mut">{{ __("Yêu cầu") }}: {{ p.doctor_request }}</p>
 			</section>
 		</template>
-		<template #act>
+		<template v-if="arg" #act>
 			<div v-if="submitErrors.length" ref="errBox" class="note e" role="alert">
 				<strong>{{ __("Chưa gửi trưởng khoa được:") }}</strong>
 				<ul><li v-for="(e, i) in submitErrors" :key="i">{{ e }}</li></ul>
@@ -90,7 +101,8 @@
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
-import { call } from "../../api.js";
+import NcName from "../../components/NcName.vue";
+import { call, getList } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { __ } from "../../i18n.js";
 import { ngayGio } from "../../format.js";
@@ -100,12 +112,25 @@ const PHASES = ["Chuẩn bị", "Thực hiện", "Theo dõi", "Kết thúc"];
 // bs.soan (SCR-DSK-009), mức tối thiểu: lưu 7 phần, thêm/xóa bước, Gửi trưởng khoa. Nguồn lực, trích dẫn, AI: chưa làm.
 export default {
 	name: "BsDraft",
-	components: { NcScreen, NcConfirm },
+	components: { NcScreen, NcConfirm, NcName },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
-		const { state, data, error, reload: hardReload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : Promise.resolve(null)));
+		const { state, data, error, reload: hardReload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : myDrafts()));
+		async function myDrafts() {
+			const user = (window.nc_boot.boot || {}).user;
+			const rows = await getList("NC Clinical Procedure", { workflow_state: "Nháp", owner: user }, ["name", "technical_service", "department", "modified"], { order_by: "modified desc" });
+			const names = async (doctype, field, codes) => {
+				if (!codes.length) return {};
+				const found = await getList(doctype, { name: ["in", codes] }, ["name", field]);
+				return Object.fromEntries(found.map((x) => [x.name, x[field]]));
+			};
+			const sv = await names("NC Technical Service", "service_name", [...new Set(rows.map((r) => r.technical_service))]);
+			const dp = await names("NC Department", "department_name", [...new Set(rows.map((r) => r.department))]);
+			return { drafts: rows.map((r) => ({ ...r, service_name: sv[r.technical_service], department_name: dp[r.department] })) };
+		}
 		const draft = reactive({});
 		const p = computed(() => (props.arg ? data.value : null));
+		const drafts = computed(() => (!props.arg && data.value ? data.value.drafts : []));
 		// Phần có HTML từ trang quản trị: ô nhập hiện chữ thuần, giữ xuống dòng (ASM-NORM115-11).
 		const plain = (v) => {
 			if (!/<[a-z][\s\S]*>/i.test(v || "")) return v || "";
@@ -215,7 +240,7 @@ export default {
 		}
 		const proc = () => props.arg;
 		return {
-			review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
+			drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
 			title: computed(() => (p.value ? p.value.service_name || p.value.name : "")),
