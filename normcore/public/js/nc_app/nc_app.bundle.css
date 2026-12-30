@@ -87,8 +87,10 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .act{background:var(--bar);color:#fff;border-radius:10px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
 #nc-app .act>p{flex:1 1 300px}
 #nc-app .act .bs{display:flex;flex-wrap:wrap;gap:8px}
+#nc-app .act .note{flex:1 1 100%;color:var(--ink)}
 #nc-app .act .b{min-height:48px;background:transparent;border-color:#fff;color:#fff}
 #nc-app .act .b:hover{background:var(--bar-2)}
+#nc-app .act .note .b{min-height:32px;background:#fff;border-color:var(--ctl);color:var(--ink)}
 #nc-app .act .b.p{background:var(--acc);border-color:var(--acc);color:#1E262D}
 #nc-app .act .b.p:hover{background:var(--acc-2);border-color:var(--acc-2)}
 #nc-app .act .b.p:disabled{background:var(--bar-2);border-color:var(--bar-2);color:var(--bar-mut)}

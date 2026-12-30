@@ -3,15 +3,16 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from normcore.api import procedure as proc_api
 from normcore.api import procedure_workflow as wf
-from normcore.tests.utils import make_base, make_procedure, make_user, to_state
+from normcore.tests.utils import SECTION_FIELDS, fill_sections, make_base, make_procedure, make_user, to_state
 
 
 class TestNorm115SubmitCheck(FrappeTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		service, department, _job = make_base()
-		self.proc = make_procedure(service, department)
+		self.proc = fill_sections(make_procedure(service, department))
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -22,8 +23,28 @@ class TestNorm115SubmitCheck(FrappeTestCase):
 		self.assertEqual(out["errors"], [])
 		self.assertEqual(out["identity"]["service"], "DV-TEST-A")
 		self.assertEqual(out["identity"]["department_name"], "Khoa thử")
-		keys = [e["key"] for e in out["warnings"]["empty_sections"]]
-		self.assertIn("overview", keys)  # quy trình mới chưa có nội dung
+		self.assertEqual(out["warnings"]["empty_sections"], [])
+
+	def test_quy_trinh_moi_bao_loi_du_bay_phan_trong(self):
+		"""ASM-NORM115-29 thay ASM-NORM115-03: phần trống là lỗi chặn, không còn là cảnh báo."""
+		self.proc.db_set(dict.fromkeys(SECTION_FIELDS), update_modified=False)
+		out = wf.get_submit_check(self.proc.name)
+		self.assertEqual([e["key"] for e in out["warnings"]["empty_sections"]], list(SECTION_FIELDS))
+		self.assertEqual(
+			out["errors"],
+			[
+				f'Phần {title} còn trống; không áp dụng thì ghi "Không có"'
+				for title in (
+					"Đại cương",
+					"Chỉ định",
+					"Chống chỉ định",
+					"Thận trọng",
+					"Chuẩn bị",
+					"Theo dõi và xử trí tai biến",
+					"Tài liệu tham khảo",
+				)
+			],
+		)
 
 	def test_get_submit_check_khong_co_quyen_doc(self):
 		user = make_user("n115.noperm@example.com")
@@ -48,6 +69,82 @@ class TestNorm115SubmitCheck(FrappeTestCase):
 			frappe.db.get_value("NC Clinical Procedure", self.proc.name, "workflow_state"),
 			"Chờ hội đồng thẩm định",
 		)
+
+
+class TestNorm115EmptySections(FrappeTestCase):
+	"""Mục 2.1 (G1, G35, ASM-NORM115-29): phần bắt buộc còn trống chặn bốn hành động ở máy chủ."""
+
+	STEPS = (
+		("Nháp", "Gửi duyệt", {}, "Chờ trưởng khoa duyệt"),
+		("Chờ trưởng khoa duyệt", "Đồng ý", {}, "Chờ hội đồng thẩm định"),
+		("Chờ hội đồng thẩm định", "Thông qua", {"reason": "Đạt"}, "Chờ ban hành"),
+		("Chờ ban hành", "Ban hành", {"decision_no": "1/QĐ", "effective_date": "2026-12-01"}, "Đã ban hành"),
+	)
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		service, department, _job = make_base()
+		self.proc = fill_sections(make_procedure(service, department))
+		settings = frappe.get_single("NC Settings")
+		settings.council_secretary = "Administrator"
+		settings.save(ignore_permissions=True)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _state(self):
+		return frappe.db.get_value(wf.DT, self.proc.name, "workflow_state")
+
+	def test_mot_phan_trong_chan_ca_bon_hanh_dong_va_neu_ten_phan(self):
+		titles = dict(proc_api.SECTIONS)
+		for state, action, extra, _next in self.STEPS:
+			for field in SECTION_FIELDS:
+				with self.subTest(action=action, field=field):
+					fill_sections(self.proc, **{field: "<p>&nbsp;</p>"})
+					to_state(self.proc, state)
+					with self.assertRaises(frappe.ValidationError) as cm:
+						wf.apply_action(self.proc.name, action, **extra)
+					self.assertEqual(
+						str(cm.exception), f'Phần {titles[field]} còn trống; không áp dụng thì ghi "Không có"'
+					)
+					self.assertEqual(self._state(), state)
+
+	def test_nhieu_phan_trong_neu_ten_tung_phan(self):
+		fill_sections(self.proc, cautions="", references=None)
+		with self.assertRaises(frappe.ValidationError) as cm:
+			wf.apply_action(self.proc.name, "Gửi duyệt")
+		for title in ("Thận trọng", "Tài liệu tham khảo"):
+			self.assertIn(f"Phần {title} còn trống", str(cm.exception))
+		self.assertNotIn("Phần Đại cương", str(cm.exception))
+
+	def test_ghi_khong_co_thi_qua_ca_bon_hanh_dong(self):
+		for state, action, extra, after in self.STEPS:
+			self.assertEqual(self._state(), state)
+			self.assertEqual(wf.apply_action(self.proc.name, action, **extra)["workflow_state"], after)
+
+	def test_phan_trong_van_tu_choi_duoc(self):
+		self.proc.db_set(dict.fromkeys(SECTION_FIELDS), update_modified=False)
+		for state in ("Chờ trưởng khoa duyệt", "Chờ hội đồng thẩm định", "Chờ ban hành"):
+			with self.subTest(state=state):
+				to_state(self.proc, state)
+				out = wf.apply_action(self.proc.name, "Từ chối", reason="thiếu nội dung")
+				self.assertEqual(out["workflow_state"], "Nháp")
+
+	def test_buoc_khong_nguon_luc_chi_canh_bao(self):
+		proc_api.add_step(self.proc.name, "Thực hiện", "Bước không nguồn lực", "Mô tả")
+		out = wf.get_submit_check(self.proc.name)
+		self.assertEqual(out["errors"], [])
+		self.assertEqual([x["step_id"] for x in out["warnings"]["steps_without_resources"]], ["S002"])
+		wf.apply_action(self.proc.name, "Gửi duyệt")
+		self.assertEqual(self._state(), "Chờ trưởng khoa duyệt")
+
+	def test_mau_xet_nghiem_hien_du_bay_phan_va_goi_dung_ten(self):
+		fill_sections(self.proc, qtkt_layout="Xét nghiệm", cautions=None, indications=None)
+		shown = proc_api.get_procedure(self.proc.name)["sections"]
+		self.assertEqual({s["key"] for s in shown if s["key"] != "steps"}, set(SECTION_FIELDS))
+		errors = wf.get_submit_check(self.proc.name)["errors"]
+		self.assertEqual([e.split(" còn trống")[0] for e in errors], ["Phần Chỉ định", "Phần An toàn"])
 
 
 class TestNorm115CouncilAndHistory(FrappeTestCase):
@@ -118,8 +215,6 @@ class TestNorm115SectionsHtml(FrappeTestCase):
 		frappe.db.rollback()
 
 	def test_L3_sections_html_da_lam_sach(self):
-		from normcore.api import procedure as proc_api
-
 		service, department, _job = make_base()
 		proc = make_procedure(service, department)
 		proc.overview = "<p>a</p><script>x</script>"
@@ -144,7 +239,7 @@ class TestNorm115Recall(FrappeTestCase):
 		for user in (self.author, self.other, self.head):
 			permissions.assign_department(user, department)
 		frappe.db.set_value("NC Department", department, "head_user", self.head)
-		self.proc = make_procedure(service, department)
+		self.proc = fill_sections(make_procedure(service, department))
 		frappe.db.set_value(wf.DT, self.proc.name, "owner", self.author)
 		frappe.set_user(self.author)
 		wf.apply_action(self.proc.name, "Gửi duyệt")

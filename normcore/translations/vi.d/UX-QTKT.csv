@@ -54,6 +54,8 @@ Resource {0} in step {1} is still an AI suggestion,Nguồn lực {0} ở bước
 "Reviews deviations and unsupported items, then agrees or rejects.","Xem các chỗ khác biệt và chưa có căn cứ, rồi đồng ý hoặc từ chối."
 Save reason,Lưu lý do
 Saved at {0}.,Đã lưu lúc {0}.
+"Section {0} is empty; if not applicable, write: Không có",Phần {0} còn trống; không áp dụng thì ghi: Không có
+All 7 required sections are filled in.,Đủ 7 phần bắt buộc.
 Section {0} has unsaved text,Phần {0} có nội dung chưa lưu
 Sections of the procedure,Các phần của quy trình
 Show steps only,Chỉ xem các bước

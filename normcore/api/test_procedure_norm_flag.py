@@ -5,6 +5,7 @@ import frappe
 from normcore.api import procedure_workflow as wf
 from normcore.api.test_procedure_revision import RevisionBase
 from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
+from normcore.tests.utils import fill_sections
 
 DT = "NC Clinical Procedure"
 NS = "NC Norm Set"
@@ -46,6 +47,7 @@ class TestNormFlag(RevisionBase):
 			frappe.set_user("Administrator")
 
 	def publish_v2(self, v2):
+		fill_sections(v2)
 		self.act(self.clin, v2.name, "Gửi duyệt")
 		self.act(self.head, v2.name, "Đồng ý")
 		self.act(self.sec, v2.name, "Thông qua")

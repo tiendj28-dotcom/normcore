@@ -5,14 +5,14 @@ import frappe
 from normcore.api import procedure_hub as hub
 from normcore.api import procedure_workflow as wf
 from normcore.api.test_home import K2, HomeBase, K, _as
-from normcore.tests.utils import make_procedure, make_user
+from normcore.tests.utils import fill_sections, make_procedure, make_user
 
 
 class TestProcedureHub(HomeBase):
 	def setUp(self):
 		super().setUp()
 		self._assign(self.service, K)
-		self.proc = make_procedure(self.service, K)
+		self.proc = fill_sections(make_procedure(self.service, K))
 		frappe.db.set_value("NC Clinical Procedure", self.proc.name, "owner", self.clin)
 
 	def _names(self, user, **kw):

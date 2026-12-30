@@ -5,7 +5,7 @@
 			<slot />
 			<p v-if="error" class="note e" role="alert">{{ error }}</p>
 			<div class="bs">
-				<button type="button" class="b" @click="$emit('close')">{{ __("Hủy") }}</button>
+				<button type="button" class="b" @click="$emit('close')">{{ cancelLabel || __("Hủy") }}</button>
 				<button type="button" class="b p" :disabled="busy || !valid" @click="$emit('ok')">{{ okLabel }}</button>
 			</div>
 		</div>
@@ -22,6 +22,7 @@ export default {
 	props: {
 		title: String,
 		okLabel: String,
+		cancelLabel: { type: String, default: "" },
 		busy: Boolean,
 		valid: { type: Boolean, default: true },
 		error: { type: String, default: "" },

@@ -6,7 +6,7 @@ from frappe.tests.utils import FrappeTestCase
 from normcore.api import access
 from normcore.api import procedure_workflow as wf
 from normcore.nc_library.doctype.nc_legal_document.library_fixtures import make_legal_document
-from normcore.tests.utils import make_base, make_procedure, make_user
+from normcore.tests.utils import fill_sections, make_base, make_procedure, make_user
 
 DT = "NC Clinical Procedure"
 
@@ -37,7 +37,7 @@ class WorkflowBase(FrappeTestCase):
 		settings = frappe.get_single("NC Settings")
 		settings.council_secretary = self.sec
 		settings.save(ignore_permissions=True)
-		self.proc = make_procedure(self.service, self.dept)
+		self.proc = fill_sections(make_procedure(self.service, self.dept))
 		frappe.db.set_value(DT, self.proc.name, "owner", self.clin)
 		self.name = self.proc.name
 
@@ -257,7 +257,7 @@ class TestYC10ThongBaoTuDong(WorkflowBase):
 		self.assertTrue(self._unread(self.sec, "chờ hội đồng thẩm định"))
 		frappe.db.set_value(DT, self.name, "workflow_state", "Đã ban hành")
 		frappe.db.set_value(DT, self.name, "effective_date", "2020-01-01")
-		newer = make_procedure(self.service, self.dept, version=2)
+		newer = fill_sections(make_procedure(self.service, self.dept, version=2))
 		frappe.db.set_value(DT, newer.name, {"workflow_state": "Đã ban hành", "effective_date": "2020-02-01"})
 		wf.supersede_due()
 		self.assertEqual(frappe.db.get_value(DT, self.name, "workflow_state"), "Đã thay thế")
@@ -278,7 +278,7 @@ class TestNORM101BanHanhDongThongBao(WorkflowBase):
 		self.act(self.clin, "Gửi duyệt")
 		self.act(self.head, "Đồng ý")
 		self.act(self.sec, "Thông qua")
-		other = make_procedure(self.service, self.dept, version=2)
+		other = fill_sections(make_procedure(self.service, self.dept, version=2))
 		frappe.db.set_value(DT, other.name, "workflow_state", "Chờ ban hành")
 		from normcore.core import notify
 

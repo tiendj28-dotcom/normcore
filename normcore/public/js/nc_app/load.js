@@ -78,6 +78,13 @@ export function toast(text) {
 export function toastNext(text) {
 	queued = text;
 }
+// Màn hình còn nội dung chưa lưu đăng ký hàm trả tên từng phần; NcApp hỏi trước khi đổi màn hình (N1).
+let unsavedOf = null;
+export function guardLeave(fn) {
+	unsavedOf = fn;
+}
+export const unsavedNow = () => (unsavedOf ? unsavedOf() : []);
+
 export function onNavigate() {
 	const next = queued;
 	queued = "";

@@ -34,6 +34,13 @@ Bản T61 ghi `/nc` đủ chức năng của Desk là chưa đúng. T62 rà lạ
 - Màn "Dữ liệu" `#du-lieu`; `boot.screens` liệt kê màn ngoài vai mà người dùng mở được.
 - `api/test_nc_data.py` tự so mọi DocType, trường, bộ lọc chuẩn của Desk với `/nc`, nên thêm trường mới mà `/nc` thiếu thì test đỏ.
 
+### T64 đến T69 — nhóm việc gấp (AMD-NORM115-07)
+- **Gửi và duyệt quy trình**: đủ 7 phần văn bản mới gửi, đồng ý, thông qua, ban hành được. Phần không áp dụng ghi "Không có".
+- **Đối soát**: nhãn "Thấp hơn sổ, đã phân bổ gián tiếp" cho nhân lực, khấu hao, điện nước.
+- **Màn soạn**: rời màn hình khi còn chữ chưa lưu thì được hỏi.
+- **AI soạn**: dịch vụ xét nghiệm không có văn bản nguồn tạo được khung; mỗi thao tác một bước; lỗi báo bằng tiếng Việt.
+- **Dữ liệu còn thiếu**: theo đúng phạm vi của lần tính, luôn có dịch vụ đang lỗi.
+
 ## Kết luận các mục cần kiểm tra
 | Mã | Kết luận |
 | :-- | :-- |

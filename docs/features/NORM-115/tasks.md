@@ -61,6 +61,12 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 - [x] T61 `/nc` đủ chức năng của Desk, không còn liên kết sang Desk (AMD-NORM115-05) — done-when: `test_norm115_t61.py`, `test_nc_users.py`, `test_nc_form.py` xanh; nhập trên `/nc` đọc và sửa được ở Desk và ngược lại; ghi log
 - [x] T62 Bù mọi chức năng Desk còn thiếu trên `/nc` (AMD-NORM115-06) — done-when: `test_nc_data.py` tự so mọi DocType, trường, bộ lọc chuẩn của Desk với `/nc`; `test_norm115_t62_*.py` xanh; ghi log
 - [x] T63 Enter để nhập liền tay ở phiếu bấm giờ (như Desk) và form dòng định mức; thử trên trình duyệt bộ hồ sơ nén, thay tệp kế toán, xóa nhiều dòng — done-when: Playwright đạt; test liên quan xanh; ghi log
+- [x] T64 (2.1) Phần văn bản bắt buộc còn trống chặn Gửi duyệt, Đồng ý, Thông qua, Ban hành ở máy chủ, `/nc` và trình soạn Desk — done-when: test bốn hành động × 7 phần, Từ chối, "Không có", bước không nguồn lực xanh
+- [x] T65 (2.2) Nhãn "Thấp hơn sổ, đã phân bổ gián tiếp" ở `/nc` và báo cáo Desk — done-when: test hàm thuần và báo cáo xanh; golden không đổi
+- [x] T66 (N1) Hỏi trước khi rời màn soạn còn nội dung chưa lưu — done-when: Playwright đạt
+- [x] T67 (N2) Khung xét nghiệm lưu được; lỗi báo bằng tiếng Việt — done-when: test xanh
+- [x] T68 (N3) "Dữ liệu còn thiếu" đúng phạm vi lần tính, luôn có dịch vụ đang lỗi — done-when: test xanh
+- [x] T69 (N4) Mỗi thao tác một bước, đúng thứ tự và giai đoạn — done-when: test trên văn bản thật quy trình 1 của 2633/QĐ-BYT xanh
 
 ## Kết thúc
 

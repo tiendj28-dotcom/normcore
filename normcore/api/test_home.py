@@ -9,6 +9,7 @@ from normcore.api import access, home
 from normcore.api import procedure_workflow as wf
 from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
 from normcore.tests.utils import (
+	fill_sections,
 	make_base,
 	make_chain_data,
 	make_procedure,
@@ -66,7 +67,7 @@ class HomeBase(FrappeTestCase):
 class TestHomePending(HomeBase):
 	def setUp(self):
 		super().setUp()
-		self.proc = make_procedure(self.service, K)
+		self.proc = fill_sections(make_procedure(self.service, K))
 		frappe.db.set_value(DT, self.proc.name, "owner", self.clin)
 		self.name = self.proc.name
 

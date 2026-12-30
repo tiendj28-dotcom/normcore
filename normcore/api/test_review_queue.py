@@ -8,7 +8,7 @@ from normcore.api import access, library, review
 from normcore.api import procedure as proc_api
 from normcore.api import procedure_workflow as wf
 from normcore.api.test_library_supersession import _notified, _pair, make_cited
-from normcore.tests.utils import make_base, make_user, to_state
+from normcore.tests.utils import fill_sections, make_base, make_user, to_state
 
 DT = "NC Clinical Procedure"
 
@@ -107,7 +107,7 @@ class TestReviewQueue(FrappeTestCase):
 		self.assertEqual(q["rows"][0]["pending_revision"], rev["name"])
 		# ban hành bản mới gỡ cờ
 		frappe.set_user("Administrator")
-		to_state(frappe.get_doc(DT, rev["name"]), "Chờ ban hành")
+		to_state(fill_sections(frappe.get_doc(DT, rev["name"])), "Chờ ban hành")
 		frappe.set_user(self.director)
 		wf.apply_action(
 			rev["name"], "Ban hành", decision_no="9/QĐ", effective_date=str(add_days(today(), 30))

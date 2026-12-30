@@ -29,7 +29,7 @@
 					<h2>{{ s.title }} <span v-if="dirty.includes(s.key)" class="tag w">{{ __("Chưa lưu") }}</span>
 						<span v-for="t in tagsOf('section:' + s.label)" :key="t" class="tag" :class="RELATION_TONE[t]">{{ t }}</span>
 						<span v-if="openAt(s.label)" class="tag e">{{ __("{0} ý kiến", [openAt(s.label)]) }}</span></h2>
-					<template v-if="p.can_edit && !readOnly"><textarea v-model="draft[s.key]" rows="3" :aria-label="s.title"></textarea>
+					<template v-if="p.can_edit && !readOnly"><textarea v-model="draft[s.key]" rows="3" :aria-label="s.title" :placeholder="__('Bắt buộc. Không áp dụng thì ghi: Không có')"></textarea>
 					<p v-if="hasHtml(s.value)" class="mut">{{ __("Phần này có định dạng (đậm, bảng, gạch đầu dòng); lưu ở đây sẽ chuyển thành chữ thuần.") }}</p></template>
 					<div v-else-if="p.sections_html && p.sections_html[s.key]" class="rich" v-html="p.sections_html[s.key]"></div>
 					<p v-else class="pre">—</p>
@@ -125,7 +125,7 @@
 				<strong>{{ __("Chưa gửi trưởng khoa được:") }}</strong>
 				<ul><li v-for="(e, i) in submitErrors" :key="i">{{ e.text }} <button v-if="e.place" type="button" class="b s" @click="goTo(e.place)">{{ __("Đến chỗ cần sửa") }}</button></li></ul>
 			</div>
-			<p>{{ p && p.can_edit ? __("Gửi trưởng khoa khi đã đủ các bước.") : canRecall ? __("Trưởng khoa chưa xử lý. Rút lại nếu cần sửa tiếp.") : __("Quy trình không còn sửa được.") }}</p>
+			<p>{{ p && p.can_edit ? __("Gửi trưởng khoa khi đã đủ 7 phần và các bước.") : canRecall ? __("Trưởng khoa chưa xử lý. Rút lại nếu cần sửa tiếp.") : __("Quy trình không còn sửa được.") }}</p>
 			<div class="bs"><button v-if="canRecall" type="button" class="b" :disabled="busy" @click="((recalling = true), (recallReason = confirmError = ''))">{{ __("Rút lại") }}</button>
 				<button v-else type="button" class="b p" :disabled="busy || !p || !p.can_edit || submitErrors.length > 0" @click="submit">{{ __("Gửi trưởng khoa") }}</button>
 				<button v-if="submitErrors.length" type="button" class="b" @click="submitErrors = []">{{ __("Kiểm tra lại") }}</button></div>
@@ -167,7 +167,7 @@ import VersionDiff from "../../components/VersionDiff.vue";
 import Citations from "./Citations.vue";
 import Consistency from "./Consistency.vue";
 import { call, getList } from "../../api.js";
-import { useLoad, toast, toastNext } from "../../load.js";
+import { guardLeave, useLoad, toast, toastNext } from "../../load.js";
 import { canReview, checkOf, goPlace, loadFacts, plainText, useNormStart } from "../../approval.js";
 import { __ } from "../../i18n.js";
 import { ngayGio } from "../../format.js";
@@ -208,9 +208,26 @@ export default {
 			original[s.key] = fresh;
 		}), { immediate: true });
 		const dirty = computed(() => (p.value && p.value.can_edit && !props.readOnly ? Object.keys(draft).filter((k) => draft[k] !== original[k]) : []));
-		const hold = (e) => dirty.value.length && e.preventDefault(); // đóng hoặc tải lại trang khi còn chữ chưa lưu
-		onMounted(() => window.addEventListener("beforeunload", hold));
-		onBeforeUnmount(() => window.removeEventListener("beforeunload", hold));
+		// Tên từng chỗ còn chữ chưa lưu: phần văn bản, bước đang sửa, bước mới đang nhập (N1).
+		function unsavedParts() {
+			if (!p.value || !p.value.can_edit || props.readOnly) return [];
+			const st = p.value.steps.find((s) => s.step_id === editing.value);
+			const changed = st && (edit.phase !== st.phase || edit.title !== st.step_title || edit.desc !== st.description);
+			return [
+				...p.value.sections.filter((s) => dirty.value.includes(s.key)).map((s) => s.title),
+				...(changed ? [__("Bước {0}", [st.step_id])] : []),
+				...(nstep.title.trim() || nstep.desc.trim() ? [__("Bước mới")] : []),
+			];
+		}
+		const hold = (e) => unsavedParts().length && e.preventDefault(); // đóng hoặc tải lại trang khi còn chữ chưa lưu
+		onMounted(() => {
+			window.addEventListener("beforeunload", hold);
+			guardLeave(unsavedParts); // sang màn hình khác: NcApp hỏi
+		});
+		onBeforeUnmount(() => {
+			window.removeEventListener("beforeunload", hold);
+			guardLeave(null);
+		});
 		// Làm mới nhẹ: thay dữ liệu tại chỗ, không về trạng thái "đang tải", giữ vị trí cuộn (NORM-115 nguyên tắc 5).
 		const reload = hardReload;
 		async function refresh() {

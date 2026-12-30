@@ -638,6 +638,7 @@ export default {
 			const out = [];
 			const step = (key) => ({ type: "step", key });
 			d.sections.filter((s) => this.isDirty(s.key)).forEach((s) => out.push({ text: __("Section {0} has unsaved text", [__(s.title || s.label)]), target: { type: "section", key: s.label } }));
+			d.sections.filter((s) => s.key !== "steps" && !this.isDirty(s.key) && !this.plainText(s.value).trim()).forEach((s) => out.push({ text: __("Section {0} is empty; if not applicable, write: Không có", [__(s.title || s.label)]), target: { type: "section", key: s.label } }));
 			if (!d.steps.some((s) => s.phase === "Thực hiện")) out.push({ text: __("No step in the performing phase yet") });
 			d.steps.forEach((s) => {
 				if (!String(s.description || "").trim()) out.push({ text: __("Step {0} has no description", [s.step_id]), target: step(s.step_id) });
@@ -658,7 +659,7 @@ export default {
 			const d = this.doc;
 			const out = d.citations.filter((c) => c.relation === "Chưa có căn cứ").map((c) => ({ text: __("{0} is marked as unsupported", [this.targetLabel(c)]), target: this.targetOf(c) }));
 			const targets = [
-				...d.sections.filter((s) => s.key !== "steps" && s.key !== "references" && this.plainText(s.value)).map((s) => ({ type: "section", key: s.label })),
+				...d.sections.filter((s) => s.key !== "steps" && s.key !== "references" && this.plainText(s.value) && !/^không có\.?$/i.test(this.plainText(s.value).trim())).map((s) => ({ type: "section", key: s.label })),
 				...d.steps.map((s) => ({ type: "step", key: s.step_id })),
 			];
 			const uncited = targets.filter((t) => !this.citationsOf(t.type, t.key).length);
@@ -672,6 +673,7 @@ export default {
 		passed() {
 			const d = this.doc;
 			return [
+				[d.sections.every((s) => s.key === "steps" || this.plainText(s.value).trim()), __("All 7 required sections are filled in.")],
 				[d.steps.some((s) => s.phase === "Thực hiện"), __("There is at least one step in the performing phase.")],
 				[d.steps.length && d.steps.every((s) => String(s.description || "").trim()), __("Every step has a description.")],
 				[d.resources.length && d.resources.every((r) => r.quantity > 0 && String(r.uom || "").trim()), __("Every resource has a quantity and a unit.")],

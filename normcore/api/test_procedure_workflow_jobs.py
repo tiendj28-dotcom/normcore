@@ -5,7 +5,7 @@ from frappe.utils import add_days, nowdate
 
 from normcore.api import procedure_workflow as wf
 from normcore.api.test_procedure_workflow import DT, WorkflowBase, _notified, _state
-from normcore.tests.utils import make_procedure
+from normcore.tests.utils import fill_sections, make_procedure
 
 
 class TestJobs(WorkflowBase):
@@ -19,7 +19,7 @@ class TestJobs(WorkflowBase):
 	def test_TC_WF_04_phien_ban_cu_thay_the_dung_ngay_hieu_luc(self):
 		self.full_flow(self.proc.name, "2020-01-01")
 		self.assertEqual(_state(self.proc.name), "Đã ban hành")
-		v2 = make_procedure(self.service, self.dept, version=2)
+		v2 = fill_sections(make_procedure(self.service, self.dept, version=2))
 		day = add_days(nowdate(), 30)
 		self.full_flow(v2.name, day)
 		self.assertEqual(_state(v2.name), "Đã ban hành")
@@ -40,7 +40,7 @@ class TestJobs(WorkflowBase):
 
 	def test_TC_WF_04_ngay_hieu_luc_hom_nay_thay_ngay_khi_ban_hanh(self):
 		self.full_flow(self.proc.name, "2020-01-01")
-		v2 = make_procedure(self.service, self.dept, version=2)
+		v2 = fill_sections(make_procedure(self.service, self.dept, version=2))
 		self.full_flow(v2.name, nowdate())
 		self.assertEqual(_state(self.proc.name), "Đã thay thế")
 

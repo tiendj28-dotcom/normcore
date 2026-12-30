@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
+from normcore.api import procedure as procedure_api
 from normcore.core import audit, notify, settings
 from normcore.core import permissions as scope
 from normcore.procedure import ai_draft, approval, diff, printing, validation
@@ -172,7 +173,11 @@ CONTENT_CHECKED_ACTIONS = ("Đồng ý", "Thông qua", "Ban hành")
 
 
 def _content_errors(doc):
-	return validation.submit_errors(_rows(doc, "steps"), _rows(doc, "resources"), _rows(doc, "citations"))
+	"""Lỗi chặn Gửi duyệt, Đồng ý, Thông qua, Ban hành: 7 phần văn bản bắt buộc rồi tới bước, nguồn lực, trích dẫn."""
+	sections = {key: doc.get(key) for key in ai_draft.SECTION_KEYS}
+	return validation.section_errors(sections, procedure_api.section_titles(doc)) + validation.submit_errors(
+		_rows(doc, "steps"), _rows(doc, "resources"), _rows(doc, "citations")
+	)
 
 
 def _identity(doc):
