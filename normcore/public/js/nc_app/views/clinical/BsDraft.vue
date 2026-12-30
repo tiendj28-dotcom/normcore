@@ -26,26 +26,32 @@
 				</div>
 				<div v-for="s in textSections" :key="s.key">
 					<h2>{{ s.title }}</h2>
-					<textarea v-if="p.can_edit && !readOnly" v-model="draft[s.key]" rows="3" :aria-label="s.title"></textarea>
-					<p v-if="p.can_edit && !readOnly && hasHtml(s.value)" class="mut">{{ __("Phần này có định dạng từ trang quản trị; lưu ở đây sẽ chuyển thành chữ thuần.") }}</p>
+					<template v-if="p.can_edit && !readOnly"><textarea v-model="draft[s.key]" rows="3" :aria-label="s.title"></textarea>
+					<p v-if="hasHtml(s.value)" class="mut">{{ __("Phần này có định dạng từ trang quản trị; lưu ở đây sẽ chuyển thành chữ thuần.") }}</p></template>
 					<div v-else-if="p.sections_html && p.sections_html[s.key]" class="rich" v-html="p.sections_html[s.key]"></div>
 					<p v-else class="pre">—</p>
 				</div>
 				<div v-if="p.can_edit && !readOnly"><button type="button" class="b" :disabled="busy" @click="saveText">{{ __("Lưu các phần") }}</button></div>
 				<h2>{{ __("Các bước tiến hành") }}</h2>
-				<table class="t">
+				<div v-if="aiCount && p.can_edit && !readOnly" class="note w">
+					<p>{{ __("Còn {0} đề xuất của AI chưa xử lý. Phải Chấp nhận hoặc Bỏ hết rồi mới gửi duyệt được.", [aiCount]) }}</p>
+					<button type="button" class="b s" :disabled="busy" @click="acceptAll">{{ __("Chấp nhận tất cả") }}</button>
+				</div>
+				<div class="tw"><table class="t">
 					<thead><tr><th>{{ __("Mã") }}</th><th>{{ __("Tên bước") }}</th><th>{{ __("Mô tả") }}</th><th>{{ __("Nguồn lực") }}</th><th></th></tr></thead>
 					<tbody v-for="g in groups" :key="g.phase">
 						<tr class="grp"><th colspan="5">{{ g.phase }}</th></tr>
 						<template v-for="(st, i) in g.steps" :key="st.step_id">
-							<tr v-if="editing !== st.step_id">
-								<td class="mut">{{ st.step_id }}</td><td>{{ st.step_title }}</td><td>{{ st.description }}</td>
-								<td><span v-if="!resCount[st.step_id]" class="tag w">{{ __("Chưa có nguồn lực") }}</span><span v-else>{{ resCount[st.step_id] }}</span></td>
-								<td v-if="p.can_edit && !readOnly" class="num">
-									<button type="button" class="b" :disabled="busy" @click="startEdit(st)">{{ __("Sửa") }}</button>
-									<button type="button" class="b" :disabled="busy || i === 0" :aria-label="__('Đưa bước {0} lên', [st.step_id])" @click="move(g, i, -1)">↑</button>
-									<button type="button" class="b" :disabled="busy || i === g.steps.length - 1" :aria-label="__('Đưa bước {0} xuống', [st.step_id])" @click="move(g, i, 1)">↓</button>
-									<button type="button" class="b" :disabled="busy" @click="delStep(st)">{{ __("Xóa") }}</button>
+							<tr v-if="editing !== st.step_id" :class="{ wa: st.ai_suggested }">
+								<td class="mut">{{ st.step_id }}</td><td>{{ st.step_title }} <span v-if="st.ai_suggested" class="tag w">{{ __("AI đề xuất") }}</span></td><td class="pre">{{ st.description }}</td>
+								<td><button type="button" class="tag" :class="resOf(st).length ? '' : 'w'" :aria-expanded="openRes === st.step_id ? 'true' : 'false'" @click="openRes = openRes === st.step_id ? '' : st.step_id">{{ resOf(st).length ? __("{0} nguồn lực", [resOf(st).length]) : __("Chưa có nguồn lực") }}</button></td>
+								<td v-if="p.can_edit && !readOnly"><div class="acts">
+									<template v-if="st.ai_suggested"><button type="button" class="b s p" :disabled="busy" @click="acceptStep(st)">{{ __("Chấp nhận") }}</button>
+									<button type="button" class="b s" :disabled="busy" @click="rejecting = st">{{ __("Bỏ") }}</button></template>
+									<button type="button" class="b s" :disabled="busy" @click="startEdit(st)">{{ __("Sửa") }}</button>
+									<button type="button" class="b s" :disabled="busy || i === 0" :aria-label="__('Đưa bước {0} lên', [st.step_id])" @click="move(g, i, -1)">↑</button>
+									<button type="button" class="b s" :disabled="busy || i === g.steps.length - 1" :aria-label="__('Đưa bước {0} xuống', [st.step_id])" @click="move(g, i, 1)">↓</button>
+									<button v-if="!st.ai_suggested" type="button" class="b s" :disabled="busy" @click="deleting = st">{{ __("Xóa") }}</button></div>
 								</td>
 								<td v-else></td>
 							</tr>
@@ -63,10 +69,11 @@
 									</form>
 								</td>
 							</tr>
+							<tr v-if="openRes === st.step_id"><td></td><td colspan="4"><ResourceList :rows="resOf(st)" :can-edit="p.can_edit && !readOnly" :busy="busy" @add="(v, done) => addRes(st, v, done)" @update="saveRes" @remove="delRes" @accept="acceptRes" /></td></tr>
 						</template>
 					</tbody>
 					<tbody v-if="!p.steps.length"><tr><td colspan="5" class="mut">{{ __("Chưa có bước nào.") }}</td></tr></tbody>
-				</table>
+				</table></div>
 				<form v-if="p.can_edit && !readOnly" class="form-grid" @submit.prevent="addStep">
 					<label>{{ __("Giai đoạn") }} <select v-model="nstep.phase"><option v-for="ph in PHASES" :key="ph" :value="ph">{{ ph }}</option></select></label>
 					<label style="grid-column:1/-1">{{ __("Tên bước") }} * <input v-model="nstep.title" type="text" /></label>
@@ -82,6 +89,19 @@
 				<p><span class="tag" :class="p.workflow_state === 'Đã ban hành' ? 'p' : ''">{{ p.workflow_state }}</span> · v{{ p.version_no }}</p>
 				<p class="mut">{{ p.name }}</p>
 				<p v-if="p.doctor_request" class="mut">{{ __("Yêu cầu") }}: {{ p.doctor_request }}</p>
+				<h2>{{ __("Tải về") }}</h2>
+				<div class="acts"><a class="b s" :href="file('pdf')">PDF</a><a class="b s" :href="file('docx')">DOCX</a></div>
+				<template v-if="!readOnly">
+					<h2>{{ __("Phiên bản và sao chép") }}</h2>
+					<div class="acts">
+						<button v-if="p.workflow_state === 'Đã ban hành'" type="button" class="b s" :disabled="busy" @click="revise">{{ __("Tạo phiên bản sửa đổi") }}</button>
+						<button type="button" class="b s" :disabled="busy" @click="((copying = true), (confirmError = ''))">{{ __("Sao chép cho dịch vụ khác") }}</button>
+					</div>
+				</template>
+				<template v-if="review && review.open_comments">
+					<h2>{{ __("Ý kiến thẩm định chưa xử lý ({0})", [review.open_comments]) }}</h2>
+					<ul><li v-for="c in openComments" :key="c.name"><b>{{ c.where }}</b>: {{ c.comment }} <button v-if="p.can_edit && !readOnly" type="button" class="b s" :disabled="busy" @click="resolve(c)">{{ __("Đã xử lý") }}</button></li></ul>
+				</template>
 			</section>
 		</template>
 		<template v-if="arg" #act>
@@ -94,6 +114,12 @@
 				<button v-if="submitErrors.length" type="button" class="b" @click="submitErrors = []">{{ __("Kiểm tra lại") }}</button></div>
 		</template>
 		<NcConfirm v-if="confirm" :title="__('Gửi trưởng khoa duyệt')" :ok-label="__('Gửi trưởng khoa')" :identity="confirm.identity" :consequence="__('Quy trình chuyển sang Chờ trưởng khoa duyệt. Bạn không sửa được cho tới khi được trả lại.')" :warnings="confirm.warnings" :busy="busy" :error="confirmError" @close="confirm = null" @ok="doSubmit" />
+		<NcConfirm v-if="rejecting" :title="__('Bỏ đề xuất của AI')" :ok-label="__('Bỏ bước')" :identity="{ name: rejecting.step_title, code: rejecting.step_id }" :consequence="__('Bỏ bước này cùng nguồn lực và trích dẫn của nó.')" :busy="busy" @close="rejecting = null" @ok="rejectStep" />
+		<NcConfirm v-if="deleting" :title="__('Xóa bước')" :ok-label="__('Xóa bước')" :identity="{ name: deleting.step_title, code: deleting.step_id }" :consequence="__('Bước bị xóa khỏi bản nháp; mã bước không dùng lại.')" :busy="busy" @close="deleting = null" @ok="delStep" />
+		<NcConfirm v-if="copying" :title="__('Sao chép quy trình')" :ok-label="__('Sao chép')" :identity="{ name: p.service_name, code: p.name }" :consequence="__('Tạo bản nháp mới cho dịch vụ và khoa được chọn, giữ nguyên nội dung, bước và nguồn lực.')" :valid="!!copyTo.service && !!copyTo.department" :busy="busy" :error="confirmError" @close="copying = false" @ok="copy">
+			<NcPicker v-model="copyTo.service" doctype="NC Technical Service" title-field="service_name" :filters="{ is_active: 1 }" :label="__('Dịch vụ')" required />
+			<NcPicker v-model="copyTo.department" doctype="NC Department" title-field="department_name" :label="__('Khoa')" required />
+		</NcConfirm>
 	</NcScreen>
 </template>
 
@@ -102,17 +128,20 @@ import { computed, nextTick, reactive, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
 import NcName from "../../components/NcName.vue";
+import NcPicker from "../../components/NcPicker.vue";
+import ResourceList from "../../components/ResourceList.vue";
 import { call, getList } from "../../api.js";
-import { useLoad, toast } from "../../load.js";
+import { useLoad, toast, toastNext } from "../../load.js";
 import { __ } from "../../i18n.js";
 import { ngayGio } from "../../format.js";
 
 const PHASES = ["Chuẩn bị", "Thực hiện", "Theo dõi", "Kết thúc"];
 
-// bs.soan (SCR-DSK-009), mức tối thiểu: lưu 7 phần, thêm/xóa bước, Gửi trưởng khoa. Nguồn lực, trích dẫn, AI: chưa làm.
+// bs.soan (SCR-DSK-009; NORM-115 T2, T7, G40): phần văn bản, bước, nguồn lực, đề xuất AI, phiên bản, tải tệp, Gửi trưởng khoa.
+// Trích dẫn văn bản và kiểm nhất quán vẫn làm ở trang quản trị (screens.js DESK).
 export default {
 	name: "BsDraft",
-	components: { NcScreen, NcConfirm, NcName },
+	components: { NcScreen, NcConfirm, NcName, NcPicker, ResourceList },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload: hardReload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : myDrafts()));
@@ -172,6 +201,7 @@ export default {
 				await fn();
 				if (done) toast(done);
 				await refresh();
+				return true;
 			} catch (e) {
 				note.value = e.message;
 			} finally {
@@ -182,10 +212,18 @@ export default {
 			const steps = p.value ? p.value.steps : [];
 			return PHASES.map((phase) => ({ phase, steps: steps.filter((x) => x.phase === phase) })).filter((g) => g.steps.length);
 		});
-		const resCount = computed(() => {
-			const out = {};
-			((p.value && p.value.resources) || []).forEach((r) => (out[r.step_id] = (out[r.step_id] || 0) + 1));
-			return out;
+		const api = (m, args) => call("normcore.api.procedure." + m, { procedure: props.arg, ...args });
+		const resOf = (st) => ((p.value && p.value.resources) || []).filter((r) => r.step_id === st.step_id);
+		const aiCount = computed(() => (p.value ? p.value.steps.filter((x) => x.ai_suggested).length + p.value.resources.filter((x) => x.ai_suggested).length : 0));
+		const openRes = ref("");
+		const rejecting = ref(null);
+		const deleting = ref(null);
+		const copying = ref(false);
+		const copyTo = reactive({ service: "", department: "" });
+		const openComments = computed(() => {
+			if (!review.value) return [];
+			const tag = (map, label) => Object.entries(map || {}).flatMap(([k, list]) => list.map((c) => ({ ...c, where: label(k) })));
+			return [...tag(review.value.comments_by_step, (k) => __("Bước {0}", [k])), ...tag(review.value.comments_by_section, (k) => k), ...(review.value.comments_general || []).map((c) => ({ ...c, where: __("Chung") }))].filter((c) => !c.resolved);
 		});
 		const missingNew = computed(() => [!nstep.title.trim() && __("tên bước"), !nstep.desc.trim() && __("mô tả")].filter(Boolean).join(", "));
 		function startEdit(st) {
@@ -240,7 +278,7 @@ export default {
 		}
 		const proc = () => props.arg;
 		return {
-			drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
+			drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, missingNew, editing, edit, startEdit, move,
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
 			title: computed(() => (p.value ? p.value.service_name || p.value.name : "")),
@@ -254,7 +292,49 @@ export default {
 				await call("normcore.api.procedure.update_step", { procedure: proc(), step_id: st.step_id, phase: edit.phase, step_title: edit.title, description: edit.desc });
 				editing.value = "";
 			}, __("Đã lưu bước {0}", [st.step_id])),
-			delStep: (st) => run(() => call("normcore.api.procedure.delete_step", { procedure: proc(), step_id: st.step_id }), __("Đã xóa bước {0}", [st.step_id])),
+			delStep: async () => {
+				const st = deleting.value;
+				await run(() => api("delete_step", { step_id: st.step_id }), __("Đã xóa bước {0}", [st.step_id]));
+				deleting.value = null;
+			},
+			resOf, aiCount, openRes, rejecting, deleting, copying, copyTo, openComments,
+			acceptAll: () => run(() => api("accept_suggestions", { all: 1 }), __("Đã chấp nhận mọi đề xuất: {0}", [props.arg])),
+			// Chấp nhận bước thì chấp nhận luôn nguồn lực AI đề xuất cho bước đó; muốn bỏ dòng nào thì bỏ trước (G40).
+			acceptStep: (st) => run(() => api("accept_suggestions", { step_ids: [st.step_id], resource_row_ids: resOf(st).filter((r) => r.ai_suggested).map((r) => r.resource_row_id) }), __("Đã chấp nhận bước {0}", [st.step_id])),
+			acceptRes: (r) => run(() => api("accept_suggestions", { resource_row_ids: [r.resource_row_id] }), __("Đã chấp nhận {0}", [r.resource_text])),
+			rejectStep: async () => {
+				const st = rejecting.value;
+				await run(() => api("reject_suggestion", { step_id: st.step_id }), __("Đã bỏ đề xuất {0}", [st.step_id]));
+				rejecting.value = null;
+			},
+			addRes: async (st, v, done) => (await run(() => api("add_resource", { step_id: st.step_id, ...v }), __("Đã thêm {0} vào bước {1}", [v.resource_text, st.step_id]))) && done(),
+			saveRes: async (r, v, done) => {
+				const { resource_type, ...rest } = v;
+				if (await run(() => api("update_resource", { resource_row_id: r.resource_row_id, ...rest }), __("Đã lưu {0}", [v.resource_text]))) done();
+			},
+			delRes: (r) => run(() => api("delete_resource", { resource_row_id: r.resource_row_id }), __("Đã xóa {0}", [r.resource_text])),
+			resolve: (c) => run(async () => {
+				await call("normcore.api.procedure_workflow.set_comment_resolved", { name: c.name, resolved: 1 });
+			}, __("Đã đánh dấu xử lý ý kiến")),
+			file: (kind) => "/api/method/normcore.api.procedure_workflow.download_" + kind + "?procedure=" + encodeURIComponent(props.arg),
+			revise: () => run(async () => {
+				const r = await api("create_revision");
+				toastNext(__("Đã tạo phiên bản sửa đổi {0}", [r.name || r]));
+				location.hash = "#bs.soan/" + encodeURIComponent(r.name || r);
+			}),
+			copy: async () => {
+				busy.value = true;
+				confirmError.value = "";
+				try {
+					const r = await call("normcore.api.procedure.copy_procedure", { source: props.arg, technical_service: copyTo.service, department: copyTo.department });
+					toastNext(__("Đã sao chép sang {0}", [r.name || r]));
+					location.hash = "#bs.soan/" + encodeURIComponent(r.name || r);
+				} catch (e) {
+					confirmError.value = e.message;
+				} finally {
+					busy.value = false;
+				}
+			},
 			submit,
 			__,
 		};

@@ -1,5 +1,5 @@
 <template>
-	<NcReport report="NC Time Study Result" :title="__('Kết quả bấm giờ')" :sub="__('Nhập dịch vụ và khoa để xem trung vị số phút từng bước.')" :fields="fields" writable>
+	<NcReport report="NC Time Study Result" :title="__('Kết quả bấm giờ')" :sub="__('Nhập dịch vụ và khoa để xem trung vị số phút từng bước.')" :fields="fields" :read-only="readOnly">
 		<template #extra>
 			<div v-if="!readOnly" class="card" style="margin-top:12px">
 				<h2>{{ __("Áp vào bộ định mức") }}</h2>
@@ -36,7 +36,7 @@ export default {
 			err.value = "";
 			try {
 				await call("normcore.api.time_study.apply_to_norm_set", { norm_set: normSet.value, confirm: confirm.value ? 1 : 0 });
-				toast(__("Đã áp vào {0}", [normSet.value]));
+				toast(__("Đã áp kết quả bấm giờ vào {0}", [normSet.value]));
 			} catch (e) {
 				err.value = e.message;
 			} finally {

@@ -6,36 +6,25 @@
 			<p>{{ __("Từ quy trình kỹ thuật tới giá dịch vụ. Mỗi người chỉ thấy phần việc của mình.") }}</p>
 		</header>
 		<main class="rg5">
-			<section v-for="[title, items] in groups" :key="title">
-				<h2>{{ __(title) }}</h2>
-				<a v-for="[name, desc, screen] in items" :key="screen" class="ro" :href="'#' + screen">
-					<b>{{ __(name) }}</b><span>{{ __(desc) }}</span>
-				</a>
-			</section>
-			<p v-if="!groups.length" class="note w">{{ __("Tài khoản này chưa có vai trò Normcore nào. Liên hệ Quản trị.") }}</p>
+			<a v-for="c in cards" :key="c.key" class="ro" :href="'#' + c.home"><b>{{ __(c.label) }}</b><span>{{ __(DESC[c.key] || "") }}</span></a>
+			<p v-if="!cards.length" class="note w">{{ __("Tài khoản này chưa có vai trò Normcore nào. Liên hệ Quản trị.") }}</p>
 		</main>
 		<p class="foot">
-			<a href="#ban-do">{{ __("Bản đồ nghiệp vụ") }}</a> · <a href="/app">{{ __("Mở Desk") }}</a> ·
+			<a href="#ban-do">{{ __("Bản đồ nghiệp vụ") }}</a> · <a href="#tro-giup">{{ __("Trợ giúp") }}</a> · <a :href="desk">{{ __("Trang quản trị") }}</a> ·
 			<a href="#" @click.prevent="$emit('logout')">{{ __("Đăng xuất") }}</a>
 		</p>
 	</div>
 </template>
 
 <script>
-import { NHOM } from "../screens.js";
+import { deskBase } from "../desk.js";
 import { __ } from "../i18n.js";
 
-// Chỉ hiện vai trong boot.personas (ASM-NORM114-03); thẻ nào thuộc vai không mở thì ẩn.
-export default {
-	name: "NcRolePicker",
-	props: { personas: { type: Array, required: true } },
-	emits: ["logout"],
-	setup: () => ({ __ }),
-	computed: {
-		groups() {
-			const open = new Set(this.personas.map((p) => p.key));
-			return NHOM.map(([t, items]) => [t, items.filter((i) => open.has(i[2].split(".")[0]))]).filter(([, i]) => i.length);
-		},
-	},
+const DESC = {
+	bs: "Soạn quy trình, lập định mức", dd: "Bấm giờ từng bước trên máy tính bảng", tk: "Duyệt quy trình, xác nhận định mức", xn: "Hệ thống máy, nội kiểm, định mức một kết quả",
+	hd: "Ghi ý kiến theo bước, kết luận thẩm định", gd: "Ban hành quy trình, phê duyệt giá, toàn viện", tc: "Nạp số liệu, tính giá, đối soát, phương án giá", nl: "Đơn giá, thiết bị, hồ sơ máy",
+	vb: "Thư viện, danh mục, ánh xạ", qt: "Vai trò, dữ liệu, tham số", ks: "Nhật ký và truy vết", tv: "Kết quả bấm giờ, giá tham chiếu",
 };
+// Mỗi vai một thẻ, chỉ vai người dùng có: boot.persona_cards (NORM-115 C13).
+export default { name: "NcRolePicker", props: { cards: { type: Array, required: true } }, emits: ["logout"], setup: () => ({ DESC, desk: deskBase(), __ }) };
 </script>

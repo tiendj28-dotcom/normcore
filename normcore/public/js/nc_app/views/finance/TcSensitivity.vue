@@ -1,8 +1,8 @@
 <template>
 	<NcScreen :title="__('Thử giả định')" :sub="__('Tính thử giá thành với giả định khác, không lưu gì.')">
 		<section class="card" style="flex:1 1 560px">
-			<p>{{ __("Phân tích độ nhạy dùng trang riêng của Desk, không ghi dữ liệu. Chọn dịch vụ trong một lần tính rồi mở trang đó.") }}</p>
-			<p><a class="b p" :href="desk('sensitivity')" target="_blank" rel="noopener">{{ __("Mở trang phân tích độ nhạy trên Desk") }}</a></p>
+			<p>{{ __("Phân tích độ nhạy mở ở trang quản trị và không ghi dữ liệu. Chọn dịch vụ trong một lần tính ở trang đó.") }}</p>
+			<p><a class="b p" :href="desk('sensitivity')" target="_blank" rel="noopener">{{ __("Mở phân tích độ nhạy") }}</a></p>
 		</section>
 	</NcScreen>
 </template>

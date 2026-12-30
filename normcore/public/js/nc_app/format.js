@@ -16,3 +16,10 @@ export const ngayGio = (s) => {
 	const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
 	return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : ngay(s);
 };
+// Số người dùng gõ: dấu phẩy thập phân ("0,13"), chấp nhận cả dấu chấm (NORM-115 G17). Không đọc được thì NaN.
+export const num = (v) => {
+	if (v == null || v === "") return NaN;
+	const t = String(v).trim();
+	return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+};
+export const nk = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(n, 6)); // hệ số k: 6 chữ số

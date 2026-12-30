@@ -14,8 +14,8 @@
 					<thead><tr><th>{{ __("Thời điểm") }}</th><th>{{ __("Người") }}</th><th>{{ __("Sự kiện") }}</th><th>{{ __("Bản ghi") }}</th><th>{{ __("Chuyển") }}</th><th>{{ __("Ghi chú") }}</th></tr></thead>
 					<tbody>
 						<tr v-for="e in rows" :key="e.name">
-							<td class="nw">{{ ngay(e.event_time) }} {{ String(e.event_time).slice(11, 16) }}</td><td>{{ e.user }}</td><td>{{ e.event_label || e.event_type }}</td>
-							<td>{{ e.ref_doctype }} · {{ e.ref_name }}</td><td>{{ e.from_state || "" }}{{ e.to_state ? " → " + e.to_state : "" }}</td><td>{{ e.detail || "" }}</td>
+							<td class="nw">{{ ngay(e.event_time) }} {{ String(e.event_time).slice(11, 16) }}</td><td>{{ e.user_label || e.user }}</td><td>{{ e.event_label || e.event_type }}</td>
+							<td><NcName :name="labelOf(e.ref_doctype)" :code="e.ref_name" /></td><td>{{ e.from_state || "" }}{{ e.to_state ? " → " + e.to_state : "" }}</td><td>{{ e.detail || "" }}</td>
 						</tr>
 						<tr v-if="!rows.length"><td colspan="6" class="mut">{{ __("Không có sự kiện phù hợp.") }}</td></tr>
 					</tbody>
@@ -34,6 +34,8 @@
 import { computed, reactive, ref } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcPicker from "../../components/NcPicker.vue";
+import NcName from "../../components/NcName.vue";
+import { nameMap } from "../../names.js";
 import { call } from "../../api.js";
 import { useLoad } from "../../load.js";
 import { ngay } from "../../format.js";
@@ -48,7 +50,7 @@ const DOCTYPES = [
 // ks.nk (SCR-DSK-030): audit.get_events, chỉ đọc.
 export default {
 	name: "KsAudit",
-	components: { NcScreen, NcPicker },
+	components: { NcScreen, NcPicker, NcName },
 	setup() {
 		const f = reactive({ user: "", ref_doctype: "", from_time: "", to_time: "" });
 		const applied = ref(0);
@@ -61,14 +63,15 @@ export default {
 				call("normcore.api.audit.get_events", { ...filters(), limit: PAGE, order: "desc", start: start.value }),
 				call("normcore.api.audit.count_events", filters()),
 			]);
-			return { rows, total };
+			const who = await nameMap("User", "full_name", rows.map((r) => r.user));
+			return { rows: rows.map((r) => ({ ...r, user_label: who[r.user] })), total };
 		}, [applied]);
 		const go = (d) => {
 			start.value = Math.max(0, start.value + d * PAGE);
 			applied.value++;
 		};
 		return {
-			f, DOCTYPES, PAGE, start, go, total: computed(() => (data.value ? data.value.total : 0)),
+			f, DOCTYPES, labelOf: (d) => (DOCTYPES.find((x) => x[0] === d) || [d, d])[1], PAGE, start, go, total: computed(() => (data.value ? data.value.total : 0)),
 			apply: () => ((start.value = 0), applied.value++),
 			rows: computed(() => (data.value ? data.value.rows : [])), state, error, reload, ngay, __,
 		};

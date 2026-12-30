@@ -6,17 +6,15 @@
 		</header>
 		<div class="band">
 			<h1>{{ __("Bản đồ nghiệp vụ") }}</h1>
-			<p class="mut">{{ __("Mỗi màn hình SCR-DSK của Desk có một màn hình tương ứng trên /nc.") }}</p>
+			<p class="mut">{{ __("Các màn hình theo thứ tự công việc.") }}</p>
 		</div>
 		<main class="cols">
 			<section v-for="[title, rows] in BANDO" :key="title" class="card">
 				<h2>{{ __(title) }}</h2>
 				<table class="t">
 					<tbody>
-						<tr v-for="[scr, name, screen] in rows" :key="scr + screen + name">
-							<td class="nw">{{ scr ? "SCR-DSK-" + scr : "—" }}</td>
-							<td>{{ __(name) }}</td>
-							<td><a :href="'#' + screen">#{{ screen }}</a></td>
+						<tr v-for="[, name, screen] in rows" :key="screen + name">
+							<td><a :href="'#' + screen">{{ __(name) }}</a></td>
 						</tr>
 					</tbody>
 				</table>
