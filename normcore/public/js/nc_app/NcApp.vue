@@ -5,12 +5,12 @@
 		<NcHelp v-else-if="screen === 'tro-giup'" :persona-key="arg" :personas="boot.personas" />
 		<template v-else>
 			<NcTopBar :persona="persona" :screen="screen" :boot="boot" />
-			<component :is="view.component" v-if="allowed && view" :key="view.keep ? screen : screen + arg" v-bind="{ ...(view.props || {}), readOnly: boot.read_only || !!view.readOnly, arg }" />
+			<component :is="view.component" v-if="allowed && view" :key="view.keep ? screen : screen + arg" v-bind="{ ...(view.props || {}), readOnly: viewOnly || !!view.readOnly, arg }" />
 			<main v-else class="cols">
 				<NcState v-if="!allowed" state="perm" />
 				<NcState v-else state="wip" />
 			</main>
-			<p v-if="allowed && desk.length" class="foot">{{ __("Việc khác trên trang quản trị") }}:
+			<p v-if="allowed && !viewOnly && desk.length" class="foot">{{ __("Việc khác trên trang quản trị") }}:
 				<template v-for="(d, i) in desk" :key="d[0]">{{ i ? " · " : "" }}<a :href="d[1]" target="_blank" rel="noopener">{{ __(d[0]) }}</a></template></p>
 			<div v-if="toastText" class="toast on" role="status">{{ toastText }}</div>
 		</template>
@@ -64,7 +64,7 @@ export default {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
 			location.href = "/login";
 		};
-		return { boot, screen, arg, toastText, __, desk: computed(() => deskLinks(screen.value, arg.value)), view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value || boot.read_only), logout };
+		return { boot, screen, arg, toastText, __, desk: computed(() => deskLinks(screen.value, arg.value)), view: computed(() => VIEWS[screen.value] || null), persona, viewOnly: computed(() => boot.read_only || !!(persona.value && persona.value.view_only)), allowed: computed(() => !!persona.value || boot.read_only), logout };
 	},
 };
 </script>

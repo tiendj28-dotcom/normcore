@@ -88,6 +88,15 @@ class TestNorm115CouncilAndHistory(FrappeTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			wf.council_queue()
 
+	def test_quan_tri_xem_duoc_hang_cho_khong_co_hanh_dong(self):
+		"""ASM-NORM115-23: NC Admin xem được hàng chờ, không duyệt thay hội đồng."""
+		frappe.set_user(make_user("n115.admin@example.com", "NC Admin"))
+		out = wf.council_queue()
+		self.assertFalse(out["is_secretary"])
+		self.assertEqual(self._item()["actions"], [])
+		with self.assertRaises(frappe.PermissionError):
+			wf.apply_action(self.proc.name, "Thông qua")
+
 	def test_hai_lan_tu_choi_hai_cap(self):
 		to_state(self.proc, "Chờ trưởng khoa duyệt")
 		wf.apply_action(self.proc.name, "Từ chối", reason="thiếu bước")

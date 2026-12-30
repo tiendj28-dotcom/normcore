@@ -1,5 +1,5 @@
 <template>
-	<NcScreen :title="__('Quy trình')" :sub="__('Danh sách quy trình theo trạng thái.')" :state="state" :error="error" @retry="reload">
+	<NcScreen :title="__('Quy trình')" :sub="__('Danh sách quy trình theo trạng thái.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<div class="seg" role="group" :aria-label="__('Trạng thái')">
 				<button v-for="s in STATES" :key="s[0]" type="button" :class="{ on: filter === s[0] }" :aria-pressed="filter === s[0]" @click="filter = s[0]">{{ __(s[1]) }} <small>({{ count(s[0]) }})</small></button>

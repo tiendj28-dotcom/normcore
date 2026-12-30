@@ -31,7 +31,7 @@ const HELP = {
 	vb: [["Thêm văn bản, khai báo văn bản thay thế.", "vb.tv"], ["Giữ danh mục kỹ thuật.", "vb.dm"], ["Xác nhận ánh xạ mục hướng dẫn với dịch vụ.", "vb.ax"]],
 	qt: [["Gán vai trò và khoa cho người dùng.", "qt.nd"], ["Nhập dữ liệu ban đầu từ Excel.", "qt.xl"], ["Đặt tham số vận hành, thư ký hội đồng.", "qt.ts"]],
 	ks: [["Tra nhật ký theo người, loại bản ghi, ngày.", "ks.nk"], ["Truy một con số giá về bước và nguồn.", "ks.gt"]],
-	tv: [["Xem kết quả bấm giờ.", "tv.bg"], ["Kiểm giá tham chiếu.", "tv.gtc"], ["Xem dữ liệu còn thiếu.", "tv.thieu"]],
+	tv: [["Xem kết quả bấm giờ.", "tv.bg"], ["Kiểm giá tham chiếu.", "tv.gtc"]],
 };
 // Trợ giúp tĩnh theo vai (NORM-115 T9). Không gọi API.
 export default {

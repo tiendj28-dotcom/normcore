@@ -41,6 +41,14 @@ class TestNcPortal(FrappeTestCase):
 		self.assertEqual([p["key"] for p in boot["personas"]], ["tc"])
 		self.assertEqual(boot["personas"][0]["home"], "tc.nay")
 
+	def test_nc_admin_xem_du_12_vai(self):
+		"""ASM-NORM115-23: vai không có quyền ghi thì chỉ xem."""
+		frappe.set_user(make_user("n115.boot.admin@example.com", "NC Admin"))
+		boot = nc_portal.get_boot()
+		self.assertFalse(boot["read_only"])
+		self.assertEqual(len(boot["personas"]), 12)
+		self.assertEqual({p["key"] for p in boot["personas"] if not p["view_only"]}, {"qt", "nl", "vb"})
+
 	def test_administrator_12_vai(self):
 		self.assertEqual(len(nc_portal.get_boot()["personas"]), 12)
 

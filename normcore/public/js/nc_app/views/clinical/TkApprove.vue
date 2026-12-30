@@ -18,7 +18,7 @@
 							<td><span class="tag" :class="c.overdue ? 'w' : 't'">{{ c.state }}{{ c.overdue ? " · " + __("Quá hạn") : "" }}</span>
 								<small v-if="council" class="mut"> {{ __("{0} ý kiến", [c.comment_count || 0]) }}</small></td>
 							<td><div class="acts">
-								<a class="b s" :href="'#' + viewScreen + '/' + encodeURIComponent(c.name)">{{ council && !c.actions.length ? __("Xem và ghi ý kiến") : __("Xem") }}</a>
+								<a class="b s" :href="'#' + viewScreen + '/' + encodeURIComponent(c.name)">{{ council && !readOnly && !c.actions.length ? __("Xem và ghi ý kiến") : __("Xem") }}</a>
 								<template v-if="!readOnly">
 									<button v-if="can(c, approveAction)" type="button" class="b s p" @click="go(c)">{{ __(approveAction) }}</button>
 									<button v-if="can(c, 'Từ chối')" type="button" class="b s" @click="ask(c)">{{ __("Từ chối") }}</button>
@@ -82,7 +82,7 @@ export default {
 				.map((c) => ({ ...c, actions: [props.approveAction, "Từ chối"] }));
 		});
 		const can = (c, action) => c.actions.includes(action);
-		const title = computed(() => (cards.value.length ? __("{0} quy trình chờ bạn quyết định", [cards.value.length]) : __(props.titleText)));
+		const title = computed(() => (!cards.value.length ? __(props.titleText) : props.readOnly ? __("{0} quy trình đang chờ thẩm định", [cards.value.length]) : __("{0} quy trình chờ bạn quyết định", [cards.value.length])));
 		const sub = computed(() => (props.council ? __("Hội đồng chuyên môn · Thẩm định") : __("Việc đang chờ bạn quyết định.")));
 		const identity = identityOf;
 		const secretary = computed(() => (data.value && data.value.secretary) || null);

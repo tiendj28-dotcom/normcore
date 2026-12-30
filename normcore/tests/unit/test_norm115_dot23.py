@@ -1,8 +1,10 @@
 """NORM-115 Đợt 2, 3: logic thuần của giá hiện hành (T10), khung xét nghiệm (G31), đơn vị đơn giá (C4)."""
 
+import unittest
 from decimal import Decimal
 
 from normcore.benchmark import proposal as pr
+from normcore.core import nc_personas
 from normcore.procedure import ai_draft
 
 HIST = [
@@ -52,3 +54,26 @@ def test_G31_khung_xet_nghiem_co_buoc_thuc_hien_va_khong_noi_nguoi_benh():
 	text = " ".join([*r.sections.values(), *(s["step_title"] + s["description"] for s in r.steps)])
 	assert "người bệnh" not in text.lower()
 	assert len(r.citations) == len(ai_draft.SECTION_KEYS) + 2
+
+
+class TestAdminSeesAll(unittest.TestCase):
+	"""ASM-NORM115-23: NC Admin xem đủ 12 vai; vai không có quyền ghi thì `view_only`."""
+
+	def _map(self, roles, admin=False):
+		return {x["key"]: x["view_only"] for x in nc_personas.visible_personas(roles, admin)}
+
+	def test_nc_admin_12_vai(self):
+		out = self._map(["NC Admin"])
+		self.assertEqual(len(out), 12)
+		self.assertEqual({k for k, v in out.items() if not v}, {"qt", "nl", "vb"})
+
+	def test_nc_admin_kiem_vai_khac_thi_vai_do_khong_chi_xem(self):
+		self.assertFalse(self._map(["NC Admin", "NC Finance"])["tc"])
+
+	def test_vai_khac_giu_nguyen(self):
+		self.assertEqual(self._map(["NC Finance"]), {"tc": False})
+		self.assertEqual(self._map(["NC Auditor"]), {"ks": False})
+		self.assertEqual(self._map([]), {})
+
+	def test_quan_tri_he_thong_khong_chi_xem(self):
+		self.assertEqual(set(self._map([], True).values()), {False})

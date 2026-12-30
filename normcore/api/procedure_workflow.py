@@ -418,10 +418,11 @@ def history_for(names):
 
 @frappe.whitelist()
 def council_queue():
-	"""Hàng chờ hội đồng: thành viên (kể cả không phải thư ký) và NC Auditor xem được (G13)."""
+	"""Hàng chờ hội đồng: thành viên (kể cả không phải thư ký), NC Auditor và NC Admin xem được (G13,
+	ASM-NORM115-23). Nút hành động vẫn theo `_available_actions`."""
 	user = frappe.session.user
 	roles = set(frappe.get_roles(user))
-	if user != "Administrator" and not roles & {ROLE_COUNCIL, "NC Auditor"}:
+	if user != "Administrator" and not roles & {ROLE_COUNCIL, "NC Auditor", "NC Admin"}:
 		_deny(_("Bạn không có quyền xem hàng chờ hội đồng"))
 	secretary = _secretary()
 	rows = frappe.get_all(

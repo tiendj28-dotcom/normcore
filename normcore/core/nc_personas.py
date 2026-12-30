@@ -119,6 +119,19 @@ def personas_for(roles, is_admin=False):
 	return [p for p in PERSONAS if is_admin or have & set(p["required"])]
 
 
+# Vai mà NC Admin có quyền ghi theo ma trận data-model mục 4 (mặt hàng, thiết bị, phòng, văn bản, dịch vụ).
+ADMIN_EDITABLE = ("qt", "nl", "vb")
+
+
+def visible_personas(roles, is_admin=False):
+	"""Vai hiện trên /nc: vai đang giữ; NC Admin thấy thêm mọi vai còn lại (ASM-NORM115-23). `view_only`: chỉ xem,
+	vì NC Admin không có quyền ghi dữ liệu của vai đó. Quyền thật vẫn do máy chủ kiểm ở từng API."""
+	own = {p["key"] for p in personas_for(roles, is_admin)}
+	if "NC Admin" not in set(roles or []):
+		return [{**p, "view_only": False} for p in PERSONAS if p["key"] in own]
+	return [{**p, "view_only": p["key"] not in own and p["key"] not in ADMIN_EDITABLE} for p in PERSONAS]
+
+
 def is_read_only(roles):
 	"""Chỉ giữ NC Auditor trong các vai NC."""
 	nc = {r for r in (roles or []) if r.startswith("NC ")}
@@ -139,5 +152,12 @@ def persona_cards(personas):
 		if x["key"] in seen:
 			continue
 		seen.add(x["key"])
-		cards.append({"key": x["key"], "label": x["label"], "home": x["home"]})
+		cards.append(
+			{
+				"key": x["key"],
+				"label": x["label"],
+				"home": x["home"],
+				"view_only": bool(x.get("view_only")),
+			}
+		)
 	return cards
