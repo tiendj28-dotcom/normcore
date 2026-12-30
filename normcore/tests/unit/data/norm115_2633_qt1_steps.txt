@@ -1,0 +1,26 @@
+4.1. Các bước thực hiện
+4.1.1. Xử lý bệnh phẩm: theo quy trình của phòng xét nghiệm.
+4.1.2. Tiến hành kỹ thuật: theo quy trình của phòng xét nghiệm.
+- Chuẩn bị tiêu bản nhuộm
+- Nhỏ dung dịch tím gentian, phủ kín nơi dàn đồ phiến, để trong 1 phút
+- Đổ dung dịch tím gentian, rửa tiêu bản dưới vòi nước chảy nhẹ
+- Nhỏ dung dịch lugol, để trong 1 phút
+- Đổ dung dịch lugol, rửa nước
+- Tẩy màu: để nghiêng tiêu bản, nhỏ vài giọt cồn 95% nghiêng đi nghiêng lại tiêu bản
+đến khi thấy màu tím trên lam kính vừa phai hết thì rửa nước ngay.
+- Nhỏ dung dịch đỏ fuchsin (hoặc safranin), để trong 1 phút
+
+
+
+- Rửa nước kỹ, để khô tiêu bản, soi kính hiển vi.
+4.2. Nhận định kết quả
+Chỉ đọc kết quả khi QC đạt tiêu chuẩn.
+4.2.1. Đánh giá hình ảnh vi khuẩn trên tiêu bản nhuộm Gram
+- Soi dưới vật kính dầu (x100)
+- Diễn giải và đọc kết quả:
++ Vi khuẩn Gram (+) bắt màu tím sẫm của gentian.
++ Vi khuẩn Gram (-) bắt màu đỏ của fuchsin (hoặc safranin).
+4.2.2. Đánh giá hình ảnh tế bào trên tiêu bản nhuộm đơn (nếu có).
+4.3. Trả kết quả và lưu trữ hồ sơ
+Trả kết quả theo quy trình liên quan, ghi vào biểu mẫu có liên quan đến quy trình và lưu
+hồ sơ xét nghiệm.

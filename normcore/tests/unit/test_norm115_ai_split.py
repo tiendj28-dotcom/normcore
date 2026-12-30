@@ -13,7 +13,7 @@ def steps():
 
 def test_a_chin_buoc_dung_thu_tu_va_giai_doan():
 	out = steps()
-	assert [s[2] for s in out] == ["Chuẩn bị"] + ["Thực hiện"] * 6 + ["Kết thúc", "Thực hiện"]
+	assert [s[2] for s in out] == ["Chuẩn bị"] + ["Thực hiện"] * 7 + ["Kết thúc"]
 	assert out[0][0] == "Xử lý bệnh phẩm: theo quy trình của phòng xét nghiệm."
 	assert out[7][0] == "Nhận định kết quả"
 	assert out[8][0] == "Trả kết quả và lưu trữ hồ sơ"
@@ -55,3 +55,58 @@ def test_f_khong_bang_giu_cach_cu():
 	out = d.split_steps("6.1. Bước một\n- Rửa.\n6.2. Bước hai\n- Lau.")
 	assert [s[0] for s in out] == ["Bước một", "Bước hai"]
 	assert d.split_table_rows("6.1. Bước một\n- Rửa.") is None
+
+
+GRAM = (Path(__file__).parent / "data" / "norm115_2633_qt1_steps.txt").read_text(encoding="utf-8")
+
+
+def test_N4_nhuom_gram_moi_thao_tac_mot_buoc():
+	"""QĐ 2633 quy trình 1 (QT-28.1-K01-v1): 8 gạch đầu dòng là 8 bước, đọc kết quả trước khi trả kết quả."""
+	out = d.split_steps(GRAM)
+	assert [(t, p) for t, _b, p in out] == [
+		("Xử lý bệnh phẩm: theo quy trình của phòng xét nghiệm.", "Chuẩn bị"),
+		("Chuẩn bị tiêu bản nhuộm", "Thực hiện"),
+		("Nhỏ dung dịch tím gentian, phủ kín nơi dàn đồ phiến, để trong 1 phút", "Thực hiện"),
+		("Đổ dung dịch tím gentian, rửa tiêu bản dưới vòi nước chảy nhẹ", "Thực hiện"),
+		("Nhỏ dung dịch lugol, để trong 1 phút", "Thực hiện"),
+		("Đổ dung dịch lugol, rửa nước", "Thực hiện"),
+		(
+			"Tẩy màu: để nghiêng tiêu bản, nhỏ vài giọt cồn 95% nghiêng đi nghiêng lại tiêu bản đến khi thấy màu "
+			"tím trên lam kính vừa phai hết thì rửa n",
+			"Thực hiện",
+		),
+		("Nhỏ dung dịch đỏ fuchsin (hoặc safranin), để trong 1 phút", "Thực hiện"),
+		("Rửa nước kỹ, để khô tiêu bản, soi kính hiển vi.", "Thực hiện"),
+		("Nhận định kết quả", "Thực hiện"),
+		("Trả kết quả và lưu trữ hồ sơ", "Kết thúc"),
+	]
+	assert all(body and body in GRAM for _t, body, _p in out)
+	assert out[6][1].endswith("rửa nước ngay.")  # mô tả giữ đủ câu dù tên bước bị cắt
+
+
+def test_N4_muc_con_va_cau_moi():
+	text = (
+		"4.1. Các bước thực hiện\n4.1.1. Lấy bệnh phẩm\n- Lau sạch.\n- Dàn dịch.\n4.1.2. Nhuộm\n- Bước 1: Cố định.\n"
+		"Lưu ý: không để khô.\nRửa lại bằng nước\ncất.\n4.2. Nhận định kết quả\n- Đọc.\n- Ghi."
+	)
+	out = d.split_steps(text)
+	assert [(t, p) for t, _b, p in out] == [
+		("Lau sạch.", "Chuẩn bị"),
+		("Dàn dịch.", "Chuẩn bị"),
+		("Cố định. Lưu ý: không để khô.", "Thực hiện"),
+		("Rửa lại bằng nước cất.", "Thực hiện"),
+		("Nhận định kết quả", "Thực hiện"),
+	]
+	assert all(body in text for _t, body, _p in out)
+
+
+def test_N4_bang_ngat_tieu_de_va_dong_dau_mat_so():
+	text = "4.1. Các bước thực hiện\nCác\nbước Nội dung\nPha loãng mẫu.\n2 Lắc đều.\nCác\nbước Nội dung\n3 Đọc máy.\n"
+	out = d.split_steps(text)
+	assert [s[0] for s in out] == ["Pha loãng mẫu.", "Lắc đều.", "Đọc máy."]
+
+
+def test_N4_lay_benh_pham_tung_loai_khong_tach():
+	"""Các mục con là lựa chọn theo loại tổn thương, không phải thao tác nối tiếp: giữ một bước."""
+	text = "4.1. Lấy bệnh phẩm\n4.1.1. Vết loét:\n- Bước 1: Lau.\n- Bước 2: Kẹp.\n4.1.2. Hạch:\n- Bước 1: Cố định."
+	assert [s[0] for s in d.split_steps(text)] == ["Lấy bệnh phẩm"]

@@ -56,6 +56,23 @@ def test_G31_khung_xet_nghiem_co_buoc_thuc_hien_va_khong_noi_nguoi_benh():
 	assert len(r.citations) == len(ai_draft.SECTION_KEYS) + 2
 
 
+def test_N2_moi_buoc_cua_khung_co_mo_ta():
+	for layout in (ai_draft.LAB, ai_draft.CLINICAL):
+		assert all(s["description"].strip() for s in ai_draft.skeleton_rows(layout).steps)
+
+
+def test_N2_buoc_ai_thieu_mo_ta_lay_ten_buoc_va_canh_bao():
+	steps = [
+		{"phase": "Thực hiện", "step_title": "Nhuộm", "description": " "},
+		{"phase": "Kết thúc", "step_title": "Trả kết quả", "description": "Ghi sổ."},
+	]
+	draft = ai_draft.parse_draft({"sections": {}, "steps": steps})
+	assert [s["description"] for s in draft.steps] == ["Nhuộm", "Ghi sổ."]
+	assert [w for w in draft.warnings if "chưa ghi mô tả" in w] == [
+		"Bước 1: AI chưa ghi mô tả, tạm lấy tên bước; cần soạn thêm."
+	]
+
+
 def test_T10_tac_dong_doanh_thu():
 	assert pr.revenue_impact(120000, 150000, 1000) == Decimal(30000000)
 	assert pr.revenue_impact(150000, 120000, 10) == Decimal(-300000)

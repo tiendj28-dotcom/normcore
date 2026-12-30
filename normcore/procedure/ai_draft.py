@@ -70,11 +70,16 @@ SKELETON_LAB_SECTIONS = {
 	"monitoring": "5. NHỮNG SAI SÓT VÀ XỬ TRÍ\n" + LAB_QUALITY_HEAD,
 }
 SKELETON_LAB_STEPS = (
-	{"phase": "Thực hiện", "step_title": "Tiến hành kỹ thuật", "description": "", "reference_minutes": None},
+	{
+		"phase": "Thực hiện",
+		"step_title": "Tiến hành kỹ thuật",
+		"description": "[Cần điền] Ghi từng thao tác kỹ thuật theo thứ tự, mỗi thao tác tách thành một bước.",
+		"reference_minutes": None,
+	},
 	{
 		"phase": "Kết thúc",
 		"step_title": "Nhận định và trả kết quả",
-		"description": "",
+		"description": "[Cần điền] Ghi cách nhận định kết quả, cách trả kết quả và lưu hồ sơ.",
 		"reference_minutes": None,
 	},
 )
@@ -135,13 +140,15 @@ def parse_draft(data):
 
 	steps = []
 	for i, st in enumerate(raw_steps, 1):
-		if (
-			not isinstance(st, dict)
-			or not str(st.get("step_title") or "").strip()
-			or not str(st.get("description") or "").strip()
-		):
+		if not isinstance(st, dict) or not str(st.get("step_title") or "").strip():
 			errors.append(f"bước {i} thiếu tên hoặc mô tả")
 			continue
+		if "description" not in st:  # sai cấu trúc, khác với ô mô tả để trống
+			errors.append(f"bước {i} thiếu tên hoặc mô tả")
+			continue
+		if not str(st.get("description") or "").strip():  # N2: không bỏ cả bản nháp vì một bước thiếu mô tả
+			st = dict(st, description=str(st["step_title"]).strip())
+			warnings.append(f"Bước {i}: AI chưa ghi mô tả, tạm lấy tên bước; cần soạn thêm.")
 		phase = st.get("phase")
 		if phase not in PHASES:
 			warnings.append(f"Bước {i}: giai đoạn '{phase}' không hợp lệ, đặt '{DEFAULT_PHASE}'.")
@@ -405,7 +412,10 @@ def skeleton_rows(layout=CLINICAL):
 _STEP_HEAD = re.compile(r"^\s*[46]\.(\d{1,2})\.?(?=\s|$)", re.MULTILINE)
 _STEP_TITLE = re.compile(r"^\s*[46]\.\d{1,2}\.?\s*(?:Bước\s*\d+\s*[:.\-]?\s*)?(.*?)\s*:?\s*$", re.IGNORECASE)
 MAX_STEP_TITLE = 140
-_TABLE_HEAD = re.compile(r"^\s*Các bước\s+Nội dung\s*$", re.IGNORECASE)
+_TABLE_HEAD = re.compile(
+	r"^\s*(?:Các )?bước\s+Nội dung\s*$", re.IGNORECASE
+)  # PDF có lúc ngắt "Các" lên dòng trên
+_TABLE_HEAD_TOP = re.compile(r"^\s*Các\s*$", re.IGNORECASE)
 _TABLE_ROW = re.compile(r"^\s*(\d{1,2})\s+(\S.*)$")
 _SECTION_NO = re.compile(r"^\s*\d+(?:\.\d+)*\.?\s*")
 
@@ -419,6 +429,11 @@ def split_table_rows(chunk):
 	for raw in chunk.split("\n"):
 		lines.append((pos, pos + len(raw), raw))
 		pos += len(raw) + 1
+	lines = [
+		x
+		for i, x in enumerate(lines)
+		if not (_TABLE_HEAD_TOP.match(x[2]) and i + 1 < len(lines) and _TABLE_HEAD.match(lines[i + 1][2]))
+	]
 	heads = [i for i, (_a, _b, raw) in enumerate(lines) if _TABLE_HEAD.match(raw)]
 	if not heads:
 		return None
@@ -434,9 +449,72 @@ def split_table_rows(chunk):
 			cur = [_a + m.start(2), _b]
 		elif cur:
 			cur[1] = _b
+		else:  # dòng đầu bảng mất số thứ tự khi đọc PDF: vẫn giữ nội dung
+			cur = [_a, _b]
 	if cur:
 		rows.append(cur)
-	return opening, [chunk[a:b].rstrip() for a, b in rows]
+	return opening, [chunk[a:b].strip() for a, b in rows]
+
+
+_OPERATIONS = re.compile(r"^(?:các bước thực hiện|kỹ thuật)\b", re.IGNORECASE)
+_BULLET = re.compile(r"^\s*[-\u2013•]\s+(?=\S)")
+_LAB_SUB = re.compile(r"^\s*4\.\d+\.\d+\.?(?=\s|$)")
+_NOTE = re.compile(r"^\s*(?:lưu ý|chú ý|ghi chú)\b", re.IGNORECASE)
+_BULLET_NO = re.compile(r"^Bước\s*\d+\s*[:.\-]\s*", re.IGNORECASE)
+_PREPARE = re.compile(r"^(?:xử lý|lấy|chuẩn bị|thu thập)\b.*(?:bệnh phẩm|mẫu)", re.IGNORECASE)
+
+
+def _one_line(text):
+	return " ".join(text.split())
+
+
+def split_operations(chunk):
+	"""Mục "4.n Các bước thực hiện" liệt kê thao tác bằng gạch đầu dòng (NORM-115 N4): mỗi thao tác một bước
+	`(tên, mô tả, giai đoạn)`; mô tả là chuỗi con nguyên văn (DI-08). Dưới hai gạch đầu dòng → `None`.
+
+	Mục con không có gạch đầu dòng là một bước; mục con chỉ dẫn vào danh sách thì đi cùng phần mở đầu hoặc thao tác đầu.
+	Câu mới (viết hoa, sau câu đã kết thúc bằng dấu chấm) là một thao tác, trừ dòng "Lưu ý".
+	"""
+	first, _, rest = chunk.partition("\n")
+	title = _STEP_TITLE.match(first).group(1).strip()
+	if not _OPERATIONS.match(title) or sum(bool(_BULLET.match(ln)) for ln in rest.split("\n")) < 2:
+		return None
+	items, pos, ended = [], len(first) + 1, False  # item = [loại, đầu, cuối]
+	for raw in rest.split("\n"):
+		start, end = pos, pos + len(raw)
+		pos = end + 1
+		if not raw.strip():
+			continue
+		if _BULLET.match(raw):
+			items.append(["bullet", start + _BULLET.match(raw).end(), end])
+		elif _LAB_SUB.match(raw):
+			items.append(["sub", start, end])
+		elif not items or (
+			ended and items[-1][0] != "sub" and raw.strip()[0].isupper() and not _NOTE.match(raw)
+		):
+			items.append(["text", start, end])
+		else:
+			items[-1][2] = end
+		ended = raw.rstrip().endswith(".")
+	out, lead, preparing = [], None, False
+	for i, (kind, start, end) in enumerate(items):
+		body = chunk[start:end].strip()
+		if kind == "sub":
+			name = _SECTION_NO.sub("", _one_line(body), count=1).strip()
+			preparing = bool(_PREPARE.match(name))
+			if i + 1 < len(items) and items[i + 1][0] != "sub":  # dẫn vào danh sách thao tác bên dưới
+				if out and out[-1][3] == "sub" and len(out) == 1:
+					out[0] = (out[0][0], chunk[items[0][1] : end].strip(), out[0][2], "lead")
+				else:
+					lead = start
+				continue
+			out.append((name.rstrip(":"), body, "Chuẩn bị" if preparing else DEFAULT_PHASE, kind))
+			continue
+		name = _BULLET_NO.sub("", _one_line(body))
+		if lead is not None:
+			body, lead = chunk[lead:end].strip(), None
+		out.append((name, body, "Chuẩn bị" if preparing else DEFAULT_PHASE, kind))
+	return [(t[:MAX_STEP_TITLE], b, p) for t, b, p, _k in out]
 
 
 TARGET_STEP = re.compile(r"^step:(\d+)$")
@@ -474,18 +552,22 @@ def split_steps(text):
 			for row in rows:
 				out.append((" ".join(row.split())[:MAX_STEP_TITLE], row, DEFAULT_PHASE))
 			continue
+		operations = split_operations(chunk) if at is not None else None
+		if operations:
+			out += operations
+			continue
 		if at is None:
 			title = first.strip().rstrip(":")
 			body, phase = chunk, "Chuẩn bị"
 		else:
-			title = _STEP_TITLE.match(first).group(1).strip()
+			title = _STEP_TITLE.match(first).group(1).lstrip(" .").rstrip()
 			body = rest.strip() or first.strip()
 			if not title:
 				title = _first_line(rest)
 			low = title.casefold()
 			phase = (
 				"Kết thúc"
-				if "kết thúc" in low or low.startswith("nhận định kết quả")
+				if "kết thúc" in low or low.startswith("trả kết quả")
 				else ("Chuẩn bị" if low.startswith("vô cảm") else DEFAULT_PHASE)
 			)
 		out.append((title[:MAX_STEP_TITLE] or "Bước", body, phase))

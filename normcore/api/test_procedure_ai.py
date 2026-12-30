@@ -357,6 +357,42 @@ class TestAIDraft(AIDraftBase):
 		self.assertEqual(doc.indications or "", "")
 		self.assertIn("5.8. Kiểm tra hồ sơ", doc.preparation_notes or "")
 
+	def test_N2_xet_nghiem_khong_nguon_tao_duoc_khung(self):
+		"""Trước đây khung xét nghiệm có hai bước trống mô tả nên lưu báo MandatoryError."""
+		frappe.set_user("Administrator")
+		svc = "DV-TEST-XN-NOSRC"
+		frappe.get_doc(
+			{
+				"doctype": "NC Technical Service",
+				"service_code": svc,
+				"service_name": "Xét nghiệm không nguồn",
+				"is_active": 1,
+				"is_paraclinical": 1,
+				"cls_group": "Vi sinh",
+				"result_unit": "Kết quả xét nghiệm",
+			}
+		).insert(ignore_permissions=True)
+		frappe.set_user(self.clin)
+		st = self.run_draft(FakeProvider(ai_json(self.sec)), service=svc, confirm_no_source=1)
+		self.assertEqual((st["status"], st.get("skeleton")), ("done", 1), st)
+		doc = self.draft(st["procedure"])
+		self.assertEqual(doc.qtkt_layout, "Xét nghiệm")
+		self.assertEqual([s.phase for s in doc.steps], ["Thực hiện", "Kết thúc"])
+		self.assertTrue(all(s.description.startswith("[Cần điền]") and s.ai_suggested for s in doc.steps))
+
+	def test_N2_loi_he_thong_bao_bang_tieng_viet(self):
+		prov = FakeProvider(ai_json(self.sec))
+		for error in (
+			frappe.MandatoryError("[NC Clinical Procedure, QT-X]: description, description"),
+			KeyError("description"),
+		):
+			with patch.object(api, "_write_ai_draft", side_effect=error):
+				st = self.run_draft(prov)
+			self.assertEqual(st["status"], "failed")
+			self.assertTrue(st["error"].startswith("Chưa lưu được bản nháp do lỗi hệ thống"), st["error"])
+			for raw in ("Error", "description", "NC Clinical Procedure"):
+				self.assertNotIn(raw, st["error"])
+
 	def test_QTKT_tu_tim_quy_trinh_cua_bo_theo_ten_dich_vu(self):
 		"""AMD-QTKT-01: chưa ánh xạ thì gợi ý mục QTKT của Bộ trùng tên dịch vụ; mục trùng hẳn dùng làm nguồn."""
 		frappe.set_user("Administrator")
