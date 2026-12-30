@@ -9,7 +9,7 @@ import frappe
 from normcore.api import access, test_home, test_price_proposal
 from normcore.api import procedure_workflow as wf
 from normcore.core import email_setup
-from normcore.tests.utils import make_base, make_procedure, make_user
+from normcore.tests.utils import fill_sections, make_base, make_procedure, make_user
 
 HOST = "https://normcore.example.vn"
 DT = "NC Clinical Procedure"
@@ -104,7 +104,7 @@ def _role_users(role):
 class TestProcedureEmailSteps(EmailMixin, test_home.HomeBase):
 	def setUp(self):
 		super().setUp()
-		self.proc = make_procedure(self.service, test_home.K)
+		self.proc = fill_sections(make_procedure(self.service, test_home.K))
 		frappe.db.set_value(DT, self.proc.name, "owner", self.clin)
 		self.name = self.proc.name
 		self.director = make_user("dir.n100@normcore.test", "NC Director")

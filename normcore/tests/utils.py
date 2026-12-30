@@ -92,6 +92,23 @@ def make_procedure(service, department, minutes=10, job="DD", version=1):
 	return proc
 
 
+SECTION_FIELDS = (
+	"overview",
+	"indications",
+	"contraindications",
+	"cautions",
+	"preparation_notes",
+	"monitoring",
+	"references",
+)
+
+
+def fill_sections(proc, **values):
+	"""Điền đủ 7 phần văn bản bắt buộc để quy trình gửi, duyệt được (ASM-NORM115-29); `values` thay từng phần."""
+	proc.db_set({**dict.fromkeys(SECTION_FIELDS, "Không có"), **values}, update_modified=False)
+	return proc
+
+
 def to_state(proc, state, decision_no=None, effective_date=None):
 	"""Dựng dữ liệu: đặt trạng thái quy trình bằng `db_set` (ASM-007-16). Chỉ dùng trong test để dựng
 	dữ liệu sẵn; hook sổ sự kiện vẫn ghi chuyển trạng thái. Test kiểm hành vi duyệt, ban hành đi đường thật."""

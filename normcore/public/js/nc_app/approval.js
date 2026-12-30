@@ -42,7 +42,7 @@ export function placeOf(text, p) {
 	if (step) return "buoc-" + step.step_id;
 	const res = p.resources.find((r) => text.includes(r.resource_row_id));
 	if (res) return "buoc-" + res.step_id;
-	const sec = p.sections.find((s) => text.includes("(" + s.label + ")"));
+	const sec = p.sections.find((s) => text.startsWith("Phần " + s.title + " còn trống") || text.includes("(" + s.label + ")"));
 	return sec ? "phan-" + sec.key : /bước|giai đoạn/i.test(text) ? "phan-steps" : "";
 }
 export function goPlace(id) {
@@ -53,8 +53,10 @@ export function goPlace(id) {
 	box.focus({ preventScroll: true });
 }
 
+// Người soạn ghi "Không có" cho phần không áp dụng (ASM-NORM115-29): không cần trích dẫn.
+const notApplicable = (v) => /^không có\.?$/i.test(plainText(v).trim());
+// Phần trống là lỗi chặn do máy chủ báo, không nằm ở đây.
 const warningLines = (w) => [
-	...(w.empty_sections.length ? [{ text: __("{0} phần văn bản còn trống: {1}", [w.empty_sections.length, w.empty_sections.map((x) => x.label).join(", ")]), place: "phan-" + w.empty_sections[0].key }] : []),
 	...(w.steps_without_resources.length ? [{ text: __("{0} bước chưa có nguồn lực: {1}", [w.steps_without_resources.length, w.steps_without_resources.map((x) => x.step_id).join(", ")]), place: "buoc-" + w.steps_without_resources[0].step_id }] : []),
 ];
 // Kết quả kiểm trước khi gửi: lỗi (máy chủ quyết), cảnh báo, điều đã đạt; mỗi dòng kèm chỗ cần sửa.
@@ -65,7 +67,7 @@ export function checkOf(chk, p, review) {
 	const none = p.citations.filter((c) => c.relation === "Chưa có căn cứ");
 	if (none.length) warnings.push({ text: __("{0} chỗ ghi Chưa có căn cứ: {1}", [none.length, [...new Set(none.map(where))].join(", ")]), place: at(none[0]) });
 	const bare = [
-		...p.sections.filter((s) => !["steps", "references"].includes(s.key) && plainText(s.value).trim() && !p.relations["section:" + s.label]).map((s) => ({ name: s.title, place: "phan-" + s.key })),
+		...p.sections.filter((s) => !["steps", "references"].includes(s.key) && plainText(s.value).trim() && !notApplicable(s.value) && !p.relations["section:" + s.label]).map((s) => ({ name: s.title, place: "phan-" + s.key })),
 		...p.steps.filter((s) => !p.relations["step:" + s.step_id]).map((s) => ({ name: s.step_id, place: "buoc-" + s.step_id })),
 	];
 	if (bare.length) warnings.push({ text: __("Chưa có trích dẫn: {0}", [bare.map((x) => x.name).join(", ")]), place: bare[0].place });
@@ -73,6 +75,7 @@ export function checkOf(chk, p, review) {
 	const dev = p.citations.filter((c) => c.relation === "Khác biệt");
 	const has = (v) => !!String(v || "").trim();
 	const passed = [
+		[!chk.warnings.empty_sections.length, __("Đủ 7 phần bắt buộc")],
 		[p.steps.some((s) => s.phase === "Thực hiện"), __("Có bước ở giai đoạn Thực hiện")],
 		[p.steps.length && p.steps.every((s) => has(s.description)), __("Mọi bước có mô tả")],
 		[p.resources.length && p.resources.every((r) => r.quantity > 0 && has(r.uom)), __("Mọi nguồn lực có số lượng và đơn vị")],

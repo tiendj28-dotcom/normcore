@@ -18,14 +18,14 @@ def _columns():
 		{"fieldname": "variance", "label": _("Variance"), **money},
 		{"fieldname": "variance_pct", "label": _("Variance (%)"), "fieldtype": "Percent", "width": 110},
 		{"fieldname": "remainder", "label": _("Remainder"), **money},
-		{"fieldname": "state", "label": _("State"), "fieldtype": "Data", "width": 200},
+		{"fieldname": "state", "label": _("State"), "fieldtype": "Data", "width": 250},
 		{"fieldname": "explanation", "label": _("Explanation"), "fieldtype": "Small Text", "width": 220},
 	]
 
 
 def _state(line) -> str:
 	if not line["over_tolerance"]:
-		return "Theo dõi"
+		return "Thấp hơn sổ, đã phân bổ gián tiếp" if line["below_books"] else "Theo dõi"
 	return "Vượt ngưỡng · cần giải trình" if line["needs_explanation"] else "Vượt ngưỡng · đã giải trình"
 
 

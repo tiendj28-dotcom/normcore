@@ -11,7 +11,7 @@ from normcore.api import costing as costing_api
 from normcore.api import price_proposal as pp_api
 from normcore.benchmark import proposal as logic
 from normcore.tests import costing_fixtures as cf
-from normcore.tests.utils import ensure, make_base, make_procedure, make_user, to_state
+from normcore.tests.utils import ensure, fill_sections, make_base, make_procedure, make_user, to_state
 
 PASSWORD = "NcUi#2026-thu"  # tài khoản thử trên site thử; không phải bí mật
 ROLES = {
@@ -77,7 +77,7 @@ def _procedures(dept):
 	):
 		svc = f"DV-UI-{i + 1}"
 		make_base(svc, dept)
-		p = make_procedure(svc, dept, minutes=10 + i)
+		p = fill_sections(make_procedure(svc, dept, minutes=10 + i))
 		if state != "Nháp":
 			kw = (
 				{"decision_no": f"QĐ-UI-{i}", "effective_date": "2026-01-01"}
@@ -236,7 +236,7 @@ def seed_norm_sets(prefix="DV-UI-N", n=2):
 	for i in range(start + 1, start + n + 1):
 		svc = f"{prefix}{i}"
 		make_base(svc, "KHOA-TEST")
-		proc = make_procedure(svc, "KHOA-TEST", minutes=10)
+		proc = fill_sections(make_procedure(svc, "KHOA-TEST", minutes=10))
 		publish_procedure(proc, f"QĐ-N{i}", "2026-01-01")
 		out.append(make_norm_set(proc.name))
 	frappe.db.commit()

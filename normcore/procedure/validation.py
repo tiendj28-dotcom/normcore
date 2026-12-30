@@ -52,8 +52,19 @@ def _html_blank(value):
 	return not text.strip()
 
 
+def section_errors(sections, titles):
+	"""Mỗi phần văn bản bắt buộc còn trống là một lỗi, nêu tên phần như người soạn thấy trên màn hình
+	(ASM-NORM115-29). Phần không áp dụng thì người soạn ghi "Không có", tính là đã điền."""
+	return [
+		f'Phần {titles.get(key, key)} còn trống; không áp dụng thì ghi "Không có"'
+		for key, value in sections.items()
+		if _html_blank(value)
+	]
+
+
 def submit_warnings(sections, steps, resources, labels=None):
-	"""Cảnh báo (không chặn) trước khi duyệt (NORM-115 G1, G35, ASM-NORM115-03)."""
+	"""Phần còn trống và bước chưa có nguồn lực (NORM-115 G1, G35). Bước chưa có nguồn lực chỉ là cảnh báo; phần
+	trống thì `section_errors` đã chặn (ASM-NORM115-29)."""
 	labels = labels or {}
 	empty = [
 		{"key": key, "label": labels.get(key, key)} for key, value in sections.items() if _html_blank(value)

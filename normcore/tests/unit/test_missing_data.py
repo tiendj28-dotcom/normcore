@@ -55,6 +55,17 @@ class TestCollect(unittest.TestCase):
 		)
 		self.assertEqual(m.collect([p]), [])
 
+	def test_N3_dich_vu_dang_loi_luon_co_mat(self):
+		a = m.PairData("A", "K", plain("A", rate=False))
+		b = m.PairData("B", "K", None, error="Chưa dựng được đơn giá")
+		gaps = m.collect([a, b])
+		self.assertEqual([(g.service, g.kind) for g in gaps], [("A", m.PRICE), ("B", m.ERROR)])
+		failed = [("A", "K", "Dòng thiếu đơn giá"), ("B", "K", "x"), ("C", "K", "Dòng thiếu đơn giá: L1 (X)")]
+		out = m.failed_gaps("TG-1", failed, gaps)
+		self.assertEqual([(g.service, g.kind) for g in out], [("C", m.ERROR)])
+		self.assertIn("TG-1 báo: Dòng thiếu đơn giá: L1 (X).", out[0].detail)
+		self.assertEqual([g.service for g in m.ordered([*out, *gaps])], ["A", "B", "C"])
+
 	def test_chan_doan_hinh_anh_khong_can_ke_hoach(self):
 		p = m.PairData("A", "K", None, systems_without_plan=("S1",), imaging=True)
 		self.assertEqual(m.collect([p]), [])

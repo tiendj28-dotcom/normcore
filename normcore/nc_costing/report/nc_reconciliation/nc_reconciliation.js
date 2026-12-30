@@ -1,6 +1,6 @@
 // SCR-DSK-024 (FEAT-017): bảng đối soát. Dữ liệu và quyền do normcore.api.costing quyết định.
 const API = "normcore.api.costing.";
-const STATE_COLOR = { "Vượt ngưỡng · cần giải trình": "red", "Vượt ngưỡng · đã giải trình": "green", "Theo dõi": "gray" };
+const STATE_COLOR = { "Vượt ngưỡng · cần giải trình": "red", "Vượt ngưỡng · đã giải trình": "green", "Thấp hơn sổ, đã phân bổ gián tiếp": "blue", "Theo dõi": "gray" };
 
 function esc(v) {
 	return frappe.utils.escape_html(v === null || v === undefined ? "" : String(v));

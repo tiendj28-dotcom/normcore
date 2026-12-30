@@ -49,13 +49,19 @@ def _layout_sections(doc):
 		{"key": key, "label": labels[key], "title": title, "value": None if key == "steps" else doc.get(key)}
 		for key, title in order
 	]
-	if doc.qtkt_layout == "Xét nghiệm":  # ô lâm sàng không có trong mẫu nhưng đã có nội dung thì vẫn hiện
+	if (
+		doc.qtkt_layout == "Xét nghiệm"
+	):  # hai phần không có trong mẫu nhưng bắt buộc (ASM-NORM115-29) nên luôn hiện
 		rows += [
 			{"key": key, "label": labels[key], "title": labels[key], "value": doc.get(key)}
 			for key in ("indications", "contraindications")
-			if doc.get(key)
 		]
 	return rows
+
+
+def section_titles(doc):
+	"""Tên từng phần đúng như người soạn thấy trên màn hình theo mẫu QTKT."""
+	return {row["key"]: row["title"] for row in _layout_sections(doc)}
 
 
 def _sections_html(doc):
@@ -1030,7 +1036,7 @@ def _write_ai_draft(technical_service, department, doctor_request, built, log_na
 			"ai_log": log_name,
 			"qtkt_layout": layout or ai_draft.CLINICAL,
 			**built.sections,
-			"steps": built.steps,
+			"steps": [dict(s, description=s["description"] or s["step_title"]) for s in built.steps],
 		}
 	)
 	doc.insert()  # controller cấp step_id (DI-01)
@@ -1047,6 +1053,17 @@ def _write_ai_draft(technical_service, department, doctor_request, built, log_na
 			doc.append("citations", dict(c, **where))
 	_save(doc)
 	return doc
+
+
+def _draft_error(exc):
+	"""N2: câu tiếng Việt cho người soạn. Lỗi hệ thống không in ra màn hình mà ghi Error Log, kèm mã để tra."""
+	known = isinstance(exc, (frappe.ValidationError, frappe.PermissionError, ProviderError))
+	if known and not isinstance(exc, frappe.MandatoryError) and str(exc).strip():
+		return str(exc)
+	log = frappe.log_error(title="AI soạn dự thảo quy trình", message=frappe.get_traceback())
+	return _(
+		"Chưa lưu được bản nháp do lỗi hệ thống. Thử soạn lại; nếu vẫn lỗi, báo quản trị mã lỗi {0}."
+	).format(log.name if log else "—")
 
 
 def run_ai_draft(draft_job, technical_service, department, doctor_request, extra_sections, user):
@@ -1125,7 +1142,7 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 			doc = _write_ai_draft(technical_service, department, doctor_request, built, res.log_name, layout)
 		except Exception as e:
 			frappe.db.rollback(save_point="ai_draft")
-			state = {"status": "failed", "user": user, "error": str(e), "log": res.log_name}
+			state = {"status": "failed", "user": user, "error": _draft_error(e), "log": res.log_name}
 			state["existing_procedure"] = getattr(e, "existing", None)
 			return _job_set(draft_job, **state)
 		_job_set(
@@ -1138,7 +1155,7 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 			warnings=built.warnings,
 		)
 	except Exception as e:  # không để tác vụ nền ném lỗi; người gọi đọc trạng thái từ cache
-		_job_set(draft_job, status="failed", user=user, error=f"{type(e).__name__}: {e}")
+		_job_set(draft_job, status="failed", user=user, error=_draft_error(e))
 	finally:
 		frappe.set_user(previous)
 

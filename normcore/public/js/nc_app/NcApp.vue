@@ -12,6 +12,7 @@
 				<NcState v-else state="wip" />
 			</main>
 			<div v-if="toastText" class="toast on" role="status">{{ toastText }}</div>
+			<NcConfirm v-if="leaving" :title="__('Còn nội dung chưa lưu')" :ok-label="__('Rời đi, bỏ phần chưa lưu')" :cancel-label="__('Ở lại')" :consequence="__('Rời màn hình này thì mất nội dung chưa lưu: {0}.', [leaving.parts.join(', ')])" @close="leaving = null" @ok="leave" />
 		</template>
 	</div>
 </template>
@@ -20,13 +21,14 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import NcTopBar from "./components/NcTopBar.vue";
 import NcState from "./components/NcState.vue";
+import NcConfirm from "./components/NcConfirm.vue";
 import NcRolePicker from "./views/NcRolePicker.vue";
 import NcBusinessMap from "./views/NcBusinessMap.vue";
 import NcData from "./views/NcData.vue";
 import NcHelp from "./views/NcHelp.vue";
 import { VIEWS } from "./views/index.js";
 import { recordOf } from "./routes.js";
-import { toastText, onNavigate } from "./load.js";
+import { toastText, onNavigate, guardLeave, unsavedNow } from "./load.js";
 import { __ } from "./i18n.js";
 
 const read = () => (location.hash || "").replace(/^#/, "").split("/")[0];
@@ -34,7 +36,7 @@ const readArg = () => decodeURIComponent((location.hash || "").replace(/^#/, "")
 
 export default {
 	name: "NcApp",
-	components: { NcTopBar, NcState, NcRolePicker, NcBusinessMap, NcHelp, NcData },
+	components: { NcTopBar, NcState, NcConfirm, NcRolePicker, NcBusinessMap, NcHelp, NcData },
 	setup() {
 		const boot = window.nc_boot.boot;
 		const screen = ref(read());
@@ -42,7 +44,21 @@ export default {
 		const go = (s) => {
 			location.hash = "#" + s;
 		};
+		const leaving = ref(null); // { hash, parts }: chỗ định tới khi còn nội dung chưa lưu
+		let here = location.hash;
+		const leave = () => {
+			const { hash } = leaving.value;
+			leaving.value = null;
+			guardLeave(null);
+			location.hash = hash;
+		};
 		const onHash = () => {
+			const parts = location.hash === here ? [] : unsavedNow();
+			if (parts.length) {
+				leaving.value = { hash: location.hash, parts };
+				return history.replaceState(null, "", location.pathname + location.search + here); // giữ nguyên màn đang soạn
+			}
+			here = location.hash;
 			const before = screen.value;
 			screen.value = read();
 			arg.value = readArg();
@@ -76,7 +92,7 @@ export default {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
 			location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname); // đăng nhập lại thì về đúng giao diện này
 		};
-		return { boot, screen, arg, toastText, __, view: computed(() => VIEWS[screen.value] || null), persona, navPersona, viewOnly: computed(() => boot.read_only || (!!extra.value && (extra.value.read_only || screen.value === "bs.xem")) || !!(persona.value && persona.value.view_only)), allowed: computed(() => !!persona.value || !!extra.value || boot.read_only), logout };
+		return { boot, screen, arg, toastText, leaving, leave, __, view: computed(() => VIEWS[screen.value] || null), persona, navPersona, viewOnly: computed(() => boot.read_only || (!!extra.value && (extra.value.read_only || screen.value === "bs.xem")) || !!(persona.value && persona.value.view_only)), allowed: computed(() => !!persona.value || !!extra.value || boot.read_only), logout };
 	},
 };
 </script>

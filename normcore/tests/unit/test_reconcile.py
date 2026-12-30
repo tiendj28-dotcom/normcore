@@ -58,6 +58,42 @@ class TestReconcile(unittest.TestCase):
 		)
 
 
+class TestBelowBooks(unittest.TestCase):
+	"""NORM-115 mục 2.2 (ASM-NORM115-30): nhãn "Thấp hơn sổ, đã phân bổ gián tiếp", không đổi BR-COST-015."""
+
+	def _flags(self, *pools):
+		rows = r.reconcile(list(pools), 10, True)
+		lines = [
+			{
+				"cost_center": x.cost_center,
+				"cost_category": x.cost_category,
+				"variance_pct": x.variance_pct,
+				"over_tolerance": x.over_tolerance,
+			}
+			for x in rows
+		]
+		return {x["cost_category"]: r.below_books(x, 10) for x in lines}, lines
+
+	def test_nhan_luc_khau_hao_dien_nuoc_thap_hon_qua_nguong(self):
+		cats = ("LABOR", "DEPRECIATION", "UTILITY", "DRUG_SUPPLY")
+		flags, lines = self._flags(*(pool(c, 100, 50) for c in cats))
+		self.assertEqual(flags, {"LABOR": True, "DEPRECIATION": True, "UTILITY": True, "DRUG_SUPPLY": False})
+		self.assertEqual(r.lock_blockers(lines), ["K1 · DRUG_SUPPLY"])  # chỉ thuốc, vật tư phải giải trình
+
+	def test_dung_nguong_va_cao_hon_so_khong_gan_nhan(self):
+		self.assertEqual(self._flags(pool("LABOR", 100, 90))[0], {"LABOR": False})
+		self.assertEqual(self._flags(pool("LABOR", 1000, 899))[0], {"LABOR": True})
+		flags, lines = self._flags(pool("LABOR", 100, 150))
+		self.assertEqual(flags, {"LABOR": False})
+		self.assertEqual(r.lock_blockers(lines), ["K1 · LABOR"])
+
+	def test_so_bang_khong_hoac_dong_vat_chat(self):
+		self.assertFalse(r.below_books({"cost_category": "LABOR", "variance_pct": None}, 10))
+		self.assertFalse(
+			r.below_books({"recon_type": r.MATERIAL, "cost_category": "LABOR", "variance_pct": -50}, 10)
+		)
+
+
 class TestLockBlockers(unittest.TestCase):
 	def test_giai_trinh_rong_hoac_khoang_trang(self):
 		lines = [

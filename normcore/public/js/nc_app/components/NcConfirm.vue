@@ -1,5 +1,5 @@
 <template>
-	<NcDialog :title="title" :ok-label="okLabel" :busy="busy" :valid="valid" :error="error" @close="$emit('close')" @ok="$emit('ok')">
+	<NcDialog :title="title" :ok-label="okLabel" :cancel-label="cancelLabel" :busy="busy" :valid="valid" :error="error" @close="$emit('close')" @ok="$emit('ok')">
 		<p v-if="identity" class="id"><NcName :name="identity.name" :code="identity.code" :sub="identity.sub" /></p>
 		<p v-if="consequence">{{ consequence }}</p>
 		<div v-if="warnings && warnings.length" class="note w" role="status">
@@ -23,6 +23,7 @@ export default {
 	props: {
 		title: String,
 		okLabel: String,
+		cancelLabel: { type: String, default: "" },
 		consequence: { type: String, default: "" },
 		identity: { type: Object, default: null }, // { name, code, sub }
 		warnings: { type: Array, default: () => [] },

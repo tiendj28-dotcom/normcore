@@ -416,7 +416,7 @@ def get_explanation(service_cost):
 	}
 
 
-def _recon_view(row) -> dict:
+def _recon_view(row, tolerance) -> dict:
 	costed, acc = row.costed_amount or 0, row.accounting_amount or 0
 	return {
 		"name": row.name,
@@ -431,6 +431,7 @@ def _recon_view(row) -> dict:
 		"over_tolerance": row.over_tolerance,
 		"explanation": row.explanation,
 		"needs_explanation": reconcile.needs_explanation(row),
+		"below_books": reconcile.below_books(row, tolerance),
 	}
 
 
@@ -472,9 +473,10 @@ def get_reconciliation(run):
 	order = {c: i for i, c in enumerate(allocation.CATEGORIES)}
 	rows.sort(key=lambda r: (r.cost_center, order.get(r.cost_category, len(order))))
 	centers = _names("NC Cost Center", "cost_center_name", {r.cost_center for r in rows})
+	tolerance = frappe.db.get_value("NC Costing Parameter Set", doc.parameter_set, "reconciliation_tolerance")
 	lines = []
 	for r in rows:
-		v = _recon_view(r)
+		v = _recon_view(r, tolerance)
 		v["cost_center_name"] = centers.get(r.cost_center)
 		lines.append(v)
 	blocked = sum(1 for r in all_rows if reconcile.needs_explanation(r))
@@ -486,7 +488,6 @@ def get_reconciliation(run):
 		"volume_warnings": sum(1 for r in all_rows if _kind(r) == reconcile.VOLUME and r.over_tolerance),
 	}
 	include_depr = bool(frappe.db.get_value("NC Price Category", doc.price_category, "include_depreciation"))
-	tolerance = frappe.db.get_value("NC Costing Parameter Set", doc.parameter_set, "reconciliation_tolerance")
 	calculated = doc.status == CALCULATED
 	return {
 		"run": doc.name,
