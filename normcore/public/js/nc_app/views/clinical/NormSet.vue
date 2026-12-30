@@ -102,7 +102,14 @@ export default {
 			canConfirm: computed(() => draft.value && !props.readOnly && props.confirmMode),
 			title: computed(() => (props.confirmMode ? __("Xác nhận định mức") : __("Định mức"))),
 			sub: computed(() => (props.confirmMode ? __("Xác nhận từng dòng rồi xác nhận chuyên môn cả bộ.") : __("Sửa định mức từng dòng ở bộ Nháp."))),
-			hint: computed(() => (!props.arg ? __("Chọn một bộ định mức.") : d.value && d.value.blockers.length ? __("Còn dòng chưa đủ điều kiện xác nhận.") : __("Bộ định mức đủ điều kiện xác nhận chuyên môn."))),
+			hint: computed(() => {
+				if (!props.arg) return __("Chọn một bộ định mức.");
+				if (!d.value) return "";
+				const st = d.value.doc.status;
+				if (st === "Nháp") return d.value.blockers.length ? __("Còn {0} dòng chưa xác nhận.", [d.value.blockers.length]) : __("Bộ định mức đủ điều kiện xác nhận chuyên môn.");
+				if (st === "Đã xác nhận chuyên môn") return __("Đã xác nhận chuyên môn — chờ Tài chính khóa.");
+				return __("Bộ định mức {0}.", [st.toLowerCase()]);
+			}),
 			saveQty: (l, v) => run(() => call("normcore.api.norm.save_line", { norm_set: props.arg, line_id: l.line_id, values: { hospital_qty: Number(v) } }), __("Đã lưu dòng {0}", [l.line_id])),
 			confirmLine: (l) => run(() => call("normcore.api.norm.confirm_line", { norm_set: props.arg, line_id: l.line_id }), __("Đã xác nhận dòng {0}", [l.line_id])),
 			confirm,

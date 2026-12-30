@@ -187,7 +187,16 @@ def list_procedures(state=None, department=None, needs_review=None):
 	rows = frappe.get_list(
 		DT,
 		filters=filters,
-		fields=["name", "technical_service", "department", "version_no", "workflow_state", "needs_review"],
+		fields=[
+			"name",
+			"technical_service",
+			"department",
+			"version_no",
+			"workflow_state",
+			"needs_review",
+			"decision_no",
+			"effective_date",
+		],
 		order_by="modified desc",
 		limit_page_length=100,
 	)

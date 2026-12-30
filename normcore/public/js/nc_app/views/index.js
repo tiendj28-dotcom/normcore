@@ -2,6 +2,7 @@
 import BsServices from "./clinical/BsServices.vue";
 import BsProcedures from "./clinical/BsProcedures.vue";
 import TkApprove from "./clinical/TkApprove.vue";
+import ReviewView from "./clinical/ReviewView.vue";
 import TkCompare from "./clinical/TkCompare.vue";
 import TkReview from "./clinical/TkReview.vue";
 import NcHome from "./finance/NcHome.vue";
@@ -32,9 +33,12 @@ export const VIEWS = {
 	"dd.phieu": { component: DdSheet },
 	"bs.ds": { component: BsProcedures },
 	"gd.ds": { component: BsProcedures, props: { initial: "Đã ban hành", canWithdraw: true } },
-	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt", proposalScreen: "tk.pa" } },
-	"hd.td": { component: TkApprove, props: { titleText: "Thẩm định", approveAction: "Thông qua", waitState: "Chờ hội đồng thẩm định", council: true } },
-	"gd.qd": { component: TkApprove, props: { titleText: "Cần quyết định", approveAction: "Ban hành", waitState: "Chờ ban hành", proposalScreen: "gd.pa" } },
+	"tk.duyet": { component: TkApprove, props: { waitState: "Chờ trưởng khoa duyệt", proposalScreen: "tk.pa", viewScreen: "tk.xem" } },
+	"tk.xem": { component: ReviewView },
+	"hd.xem": { component: ReviewView },
+	"gd.xem": { component: ReviewView },
+	"hd.td": { component: TkApprove, props: { titleText: "Thẩm định", approveAction: "Thông qua", waitState: "Chờ hội đồng thẩm định", council: true, viewScreen: "hd.xem" } },
+	"gd.qd": { component: TkApprove, props: { titleText: "Cần quyết định", approveAction: "Ban hành", waitState: "Chờ ban hành", proposalScreen: "gd.pa", viewScreen: "gd.xem" } },
 	"tk.ss": { component: TkCompare },
 	"tk.rs": { component: TkReview },
 	"tc.nay": { component: NcHome, props: { title: "Hôm nay", sub: "Việc chờ và số dịch vụ theo bước của chuỗi." } },
