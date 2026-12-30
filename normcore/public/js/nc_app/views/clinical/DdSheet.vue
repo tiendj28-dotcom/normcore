@@ -6,15 +6,15 @@
 				<table class="t">
 					<thead><tr><th>{{ __("Phiếu") }}</th><th>{{ __("Dịch vụ") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Ngày") }}</th><th></th></tr></thead>
 					<tbody>
-						<tr v-for="r in list" :key="r.name"><td>{{ r.name }}</td><td>{{ r.technical_service }}</td><td>{{ r.department }}</td><td>{{ ngay(r.observed_on) }}</td>
+						<tr v-for="r in list" :key="r.name"><td><NcName :name="r.service_name" :code="r.name" /></td><td>{{ r.service_name || r.technical_service }}</td><td>{{ r.department_name || r.department }}</td><td>{{ ngay(r.observed_on) }}</td>
 							<td><a class="b" :href="'#dd.phieu/' + encodeURIComponent(r.name)">{{ __("Mở") }}</a></td></tr>
 						<tr v-if="!list.length"><td colspan="5" class="mut">{{ __("Chưa có phiếu bấm giờ nào.") }}</td></tr>
 					</tbody>
 				</table>
 			</div>
 			<form v-if="!readOnly" class="seg" @submit.prevent="create">
-				<label>{{ __("Dịch vụ") }} <input v-model="nw.service" type="text" /></label>
-				<label>{{ __("Khoa") }} <input v-model="nw.department" type="text" /></label>
+				<NcPicker v-model="nw.service" doctype="NC Technical Service" title-field="service_name" :label="__('Dịch vụ')" />
+				<NcPicker v-model="nw.department" doctype="NC Department" title-field="department_name" :label="__('Khoa')" />
 				<label>{{ __("Ngày") }} <input v-model="nw.on" type="date" /></label>
 				<button type="submit" class="b p" :disabled="busy || !nw.service || !nw.department || !nw.on">{{ __("Lập phiếu mới") }}</button>
 			</form>
@@ -46,6 +46,8 @@
 <script>
 import { computed, onBeforeUnmount, reactive, ref } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
+import NcPicker from "../../components/NcPicker.vue";
+import NcName from "../../components/NcName.vue";
 import { call, getDoc, getList, save } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { n2, ngay } from "../../format.js";
@@ -54,13 +56,25 @@ import { __ } from "../../i18n.js";
 // dd.phieu (SCR-DSK-015): đồng hồ chạy ở client, chỉ ghi số phút đo được vào NC Time Study (controller kiểm). Không tính tiền.
 export default {
 	name: "DdSheet",
-	components: { NcScreen },
+	components: { NcScreen, NcPicker, NcName },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
+		// Danh sách phiếu kèm tên dịch vụ, khoa (tên trước, mã sau).
+		async function listWithNames() {
+			const rows = await getList("NC Time Study", null, ["name", "technical_service", "department", "observed_on"], { order_by: "observed_on desc" });
+			const names = async (doctype, field, codes) => {
+				if (!codes.length) return {};
+				const found = await getList(doctype, { name: ["in", codes] }, ["name", field]);
+				return Object.fromEntries(found.map((x) => [x.name, x[field]]));
+			};
+			const sv = await names("NC Technical Service", "service_name", [...new Set(rows.map((r) => r.technical_service))]);
+			const dp = await names("NC Department", "department_name", [...new Set(rows.map((r) => r.department))]);
+			return rows.map((r) => ({ ...r, service_name: sv[r.technical_service], department_name: dp[r.department] }));
+		}
 		const { state, data, error, reload } = useLoad(() =>
 			props.arg
 				? call("normcore.api.time_study.get_entry", { name: props.arg })
-				: getList("NC Time Study", null, ["name", "technical_service", "department", "observed_on"], { order_by: "observed_on desc" })
+				: listWithNames()
 		);
 		const rows = reactive({});
 		const busy = ref(false);

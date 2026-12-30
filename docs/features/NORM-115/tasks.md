@@ -31,7 +31,7 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 
 ## Đợt 2 — dễ dùng trên các màn hình đang có (49 việc)
 
-- [ ] T20 Tên trước mã, ô chọn có tìm (UI 2.2, 2.3; C1, C2): `NcName`, `NcPicker` áp vào mọi màn hình nêu ở TD mục 5 — done-when: trên site dev các màn So sánh phiên bản, Lập phiếu, Kết quả bấm giờ, So hai lần tính, hai màn Đối soát, Nhật ký, Soạn mới không còn ô gõ mã; tiêu đề quy trình là tên dịch vụ; ghi log
+- [x] T20 Tên trước mã, ô chọn có tìm (UI 2.2, 2.3; C1, C2): `NcName`, `NcPicker` áp vào mọi màn hình nêu ở TD mục 5 — done-when: trên site dev các màn So sánh phiên bản, Lập phiếu, Kết quả bấm giờ, So hai lần tính, hai màn Đối soát, Nhật ký, Soạn mới không còn ô gõ mã; tiêu đề quy trình là tên dịch vụ; ghi log
 - [ ] T21 Soạn mới, trình soạn (UI 3.1, 3.2; L7, G8, L8, G5, G6, G7, G39) — done-when: trên site dev mở `#bs.moi/THU-F002-B` chỉ báo "Còn thiếu: khoa"; `#bs.soan` không tham số hiện danh sách nháp, không có nút gửi; thêm bước không tải lại trang; lỗi hiện cạnh nút, mỗi lỗi một dòng; ghi log
 - [ ] T22 Các màn duyệt (UI 3.3, 3.4; G12, G14, G24, G36, G37, G38, G42, G43, C6) — done-when: trên site dev Xem của trưởng khoa mở `#tk.xem/<tên>` có Đồng ý/Từ chối; Đồng ý có hộp, ý kiến tùy chọn; quy trình gửi lại hiện "Gửi lại lần 2" kèm lý do ở mọi cấp; các hộp Từ chối, Ban hành, Thu hồi có khối nhận diện; `gd.ds` có cột số quyết định, ngày hiệu lực, đủ bộ lọc; ghi log
 - [ ] T23 Định mức và bấm giờ (UI 3.6, 3.7; L9, L12, G17, G34, C4, C5, C8) — done-when: trên site dev `#xn.dm` bộ GLU hiện đơn giá hoặc "Chưa có đơn giá" từng dòng; đơn giá có đơn vị; "Xác nhận tất cả" xác nhận được 3 dòng của một bộ THU; phiếu bấm giờ dùng được ở 1024 × 768, nút ≥ 48px; số thập phân dùng dấu phẩy; ghi log

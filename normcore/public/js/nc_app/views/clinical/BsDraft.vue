@@ -218,8 +218,8 @@ export default {
 			review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, resCount, missingNew, editing, edit, startEdit, move,
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
-			title: computed(() => (p.value ? p.value.name : "")),
-			sub: computed(() => (p.value ? p.value.workflow_state : "")),
+			title: computed(() => (p.value ? p.value.service_name || p.value.name : "")),
+			sub: computed(() => (p.value ? [p.value.name, p.value.department_name, "v" + p.value.version_no, p.value.workflow_state].filter(Boolean).join(" · ") : "")),
 			saveText: () => run(() => call("normcore.api.procedure.save_sections", { procedure: proc(), sections: Object.fromEntries(Object.entries(draft).filter(([k, v]) => v !== original[k])) }), __("Đã lưu các phần")),
 			addStep: () => run(async () => {
 				await call("normcore.api.procedure.add_step", { procedure: proc(), phase: nstep.phase, step_title: nstep.title, description: nstep.desc });

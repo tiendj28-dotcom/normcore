@@ -2,8 +2,9 @@
 	<NcScreen :title="__('So sánh phiên bản')" :sub="__('Chọn hai phiên bản cùng một quy trình để xem khác biệt.')" :state="state" :error="error" read-only @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<form class="seg" @submit.prevent="run">
-				<label>{{ __("Phiên bản gốc") }} <input v-model="base" type="text" /></label>
-				<label>{{ __("Phiên bản so") }} <input v-model="target" type="text" /></label>
+				<NcPicker v-model="proc" doctype="NC Clinical Procedure" :label="__('Quy trình')" />
+				<label>{{ __("Phiên bản gốc") }} <select v-model="base"><option value="">—</option><option v-for="v in versions" :key="v.name" :value="v.name">v{{ v.version_no }} · {{ v.workflow_state }}</option></select></label>
+				<label>{{ __("Phiên bản so") }} <select v-model="target"><option value="">—</option><option v-for="v in versions" :key="v.name" :value="v.name">v{{ v.version_no }} · {{ v.workflow_state }}</option></select></label>
 				<button type="submit" class="b p" :disabled="!base || !target">{{ __("So sánh") }}</button>
 			</form>
 			<p v-if="err" class="note e" role="alert">{{ err }}</p>
@@ -27,9 +28,10 @@
 </template>
 
 <script>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcName from "../../components/NcName.vue";
+import NcPicker from "../../components/NcPicker.vue";
 import { call } from "../../api.js";
 import { __ } from "../../i18n.js";
 
@@ -37,14 +39,25 @@ import { __ } from "../../i18n.js";
 const STATUS = { added: "Thêm", removed: "Bỏ", changed: "Sửa" };
 export default {
 	name: "TkCompare",
-	components: { NcScreen, NcName },
+	components: { NcScreen, NcName, NcPicker },
 	props: { arg: { type: String, default: "" } },
 	setup(props) {
 		const [b0, t0] = (props.arg || "").split("/");
 		const base = ref(b0 || "");
 		const target = ref(t0 || "");
-		const res = ref(null);
 		const err = ref("");
+		const proc = ref(b0 || "");
+		const versions = ref([]);
+		watch(proc, async (v) => {
+			versions.value = [];
+			if (!v) return;
+			try {
+				versions.value = await call("normcore.api.procedure.list_versions", { procedure: v });
+			} catch (e) {
+				err.value = e.message;
+			}
+		}, { immediate: true });
+		const res = ref(null);
 		async function run() {
 			err.value = "";
 			res.value = null;
@@ -68,7 +81,7 @@ export default {
 			}
 			return out;
 		});
-		return { base, target, res, err, run, changes, summaryLines, STATUS, state: ref("ok"), error: ref(""), reload: () => {}, __ };
+		return { proc, versions, base, target, res, err, run, changes, summaryLines, STATUS, state: ref("ok"), error: ref(""), reload: () => {}, __ };
 	},
 };
 </script>

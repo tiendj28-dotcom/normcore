@@ -2,7 +2,10 @@
 	<NcScreen :title="title" :sub="sub" :state="state" :error="error" :read-only="!writable" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<form v-if="fields.length" class="seg" @submit.prevent="applied++">
-				<label v-for="f in fields" :key="f[0]">{{ __(f[1]) }} <input v-model="values[f[0]]" :type="f[2] || 'text'" /></label>
+				<template v-for="f in fields" :key="f[0]">
+					<NcPicker v-if="f[3]" v-model="values[f[0]]" :doctype="f[3].doctype" :title-field="f[3].titleField || ''" :label="__(f[1])" />
+					<label v-else>{{ __(f[1]) }} <input v-model="values[f[0]]" :type="f[2] || 'text'" /></label>
+				</template>
 				<button type="submit" class="b">{{ __("Xem") }}</button>
 			</form>
 			<p v-if="message" class="note">{{ message }}</p>
@@ -26,6 +29,7 @@
 <script>
 import { computed, reactive, ref } from "vue";
 import NcScreen from "./NcScreen.vue";
+import NcPicker from "./NcPicker.vue";
 import { runReport } from "../api.js";
 import { useLoad } from "../load.js";
 import { n0, n2, ngay } from "../format.js";
@@ -36,7 +40,7 @@ import { deskUrlFromSlug } from "../desk.js";
 const NUM = new Set(["Currency", "Float", "Int", "Percent"]);
 export default {
 	name: "NcReport",
-	components: { NcScreen },
+	components: { NcScreen, NcPicker },
 	props: {
 		report: { type: String, required: true },
 		title: String,

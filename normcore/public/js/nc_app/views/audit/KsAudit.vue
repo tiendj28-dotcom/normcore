@@ -2,8 +2,9 @@
 	<NcScreen :title="__('Nhật ký')" :sub="__('Sự kiện hệ thống, chỉ đọc. Lọc theo người, loại bản ghi, khoảng ngày.')" :state="state" :error="error" read-only @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<form class="seg" @submit.prevent="apply">
-				<label>{{ __("Người dùng") }} <input v-model="f.user" type="text" /></label>
-				<label>{{ __("Loại bản ghi") }} <input v-model="f.ref_doctype" type="text" /></label>
+				<NcPicker v-model="f.user" doctype="User" title-field="full_name" :label="__('Người dùng')" />
+				<label>{{ __("Loại bản ghi") }}
+					<select v-model="f.ref_doctype"><option value="">{{ __("Tất cả") }}</option><option v-for="d in DOCTYPES" :key="d[0]" :value="d[0]">{{ d[1] }}</option></select></label>
 				<label>{{ __("Từ ngày") }} <input v-model="f.from_time" type="date" /></label>
 				<label>{{ __("Đến ngày") }} <input v-model="f.to_time" type="date" /></label>
 				<button type="submit" class="b">{{ __("Lọc") }}</button>
@@ -32,15 +33,22 @@
 <script>
 import { computed, reactive, ref } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
+import NcPicker from "../../components/NcPicker.vue";
 import { call } from "../../api.js";
 import { useLoad } from "../../load.js";
 import { ngay } from "../../format.js";
 import { __ } from "../../i18n.js";
 
+// Loại bản ghi hay tra ở nhật ký, nhãn tiếng Việt (NORM-115 C2); người kiểm soát không đọc được danh sách DocType.
+const DOCTYPES = [
+	["NC Clinical Procedure", "Quy trình kỹ thuật"], ["NC Norm Set", "Bộ định mức"], ["NC Time Study", "Phiếu bấm giờ"], ["NC Costing Run", "Lần tính giá"],
+	["NC Service Cost", "Kết quả tính giá dịch vụ"], ["NC Price Proposal", "Phương án giá"], ["NC Accounting Import", "Nạp số liệu kế toán"],
+	["NC Costing Parameter Set", "Bộ tham số tính giá"], ["NC Settings", "Cài đặt Normcore"], ["NC AI Log", "Nhật ký AI"],
+];
 // ks.nk (SCR-DSK-030): audit.get_events, chỉ đọc.
 export default {
 	name: "KsAudit",
-	components: { NcScreen },
+	components: { NcScreen, NcPicker },
 	setup() {
 		const f = reactive({ user: "", ref_doctype: "", from_time: "", to_time: "" });
 		const applied = ref(0);
@@ -60,7 +68,7 @@ export default {
 			applied.value++;
 		};
 		return {
-			f, PAGE, start, go, total: computed(() => (data.value ? data.value.total : 0)),
+			f, DOCTYPES, PAGE, start, go, total: computed(() => (data.value ? data.value.total : 0)),
 			apply: () => ((start.value = 0), applied.value++),
 			rows: computed(() => (data.value ? data.value.rows : [])), state, error, reload, ngay, __,
 		};

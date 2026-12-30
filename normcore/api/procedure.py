@@ -344,7 +344,9 @@ def get_procedure(name, step_id=None, section=None):
 	return {
 		"name": doc.name,
 		"technical_service": doc.technical_service,
+		"service_name": frappe.db.get_value("NC Technical Service", doc.technical_service, "service_name"),
 		"department": doc.department,
+		"department_name": frappe.db.get_value("NC Department", doc.department, "department_name"),
 		"version_no": doc.version_no,
 		"workflow_state": doc.workflow_state,
 		"needs_review": doc.needs_review,
