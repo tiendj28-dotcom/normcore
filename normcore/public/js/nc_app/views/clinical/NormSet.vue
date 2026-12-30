@@ -343,9 +343,9 @@ export default {
 			note.value = "";
 			let done = 0;
 			try {
-				for (const id of ids) {
+				for (const line_id of ids) {
 					progress.value = __("Đang xác nhận {0}/{1}", [done + 1, ids.length]);
-					await call("normcore.api.norm.confirm_line", { norm_set: id, line_id: id });
+					await call("normcore.api.norm.confirm_line", { norm_set: id, line_id });
 					done++;
 				}
 				toast(__("Đã xác nhận {0} dòng: {1}", [done, what()]));

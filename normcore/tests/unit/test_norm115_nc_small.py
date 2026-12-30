@@ -21,6 +21,20 @@ class TestSmallItems(unittest.TestCase):
 		self.assertIn("tc.gia.pa", r["price"])
 		self.assertEqual(r["persona"], "gd")
 
+	def test_G33_xac_nhan_nhieu_dong_goi_dung_bo_va_dong(self):
+		r = scenario("confirm_lines")
+		want = [{"norm_set": "DM-1", "line_id": x} for x in ("L001", "L002")]
+		self.assertEqual(r["sent"], want, r["note"])
+
+	def test_N1_them_buoc_khong_mat_chu_chua_luu(self):
+		self.assertEqual(scenario("add_step"), {"sent": 1, "steps": 1, "kept": "chữ gõ dở"})
+
+	def test_L4_tach_dong_thap_do_lam_tron(self):
+		r = scenario("below")
+		self.assertEqual(r["both"], "1 dòng dưới giá thành, 2 dòng thấp hơn giá thành do làm tròn")
+		self.assertEqual(r["rounding"], "1 dòng thấp hơn giá thành do làm tròn")
+		self.assertEqual(r["none"], "")
+
 	def test_N8_dong_ho_dang_chay_thi_hoi_truoc_khi_sang_buoc(self):
 		r = scenario("clock")
 		self.assertEqual(r["free"], [1, False])  # đồng hồ không chạy thì đi luôn
@@ -60,5 +74,6 @@ class TestSmallItems(unittest.TestCase):
 		self.assertEqual(r["parens"], "Loại chi phí tạm")
 		self.assertEqual(r["keep"], "Ống (5 ml)")
 		self.assertEqual((r["hash"], r["code"]), (True, False))
+		self.assertEqual(r["missing"], '"K9" không tồn tại trong danh mục Khoa')
 		self.assertEqual(r["type"], "Dịch vụ kỹ thuật")
 		self.assertNotEqual(r["option"], "ON_COST")

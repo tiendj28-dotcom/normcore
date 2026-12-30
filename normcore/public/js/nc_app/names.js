@@ -35,6 +35,8 @@ const DOCTYPE_LABEL = {
 	"NC Technical Service": "Dịch vụ kỹ thuật", "NC Technique Catalog": "Danh mục kỹ thuật", "NC Specialty": "Chuyên khoa", "NC Department": "Khoa", "NC Legal Document": "Văn bản", "NC Legal Section": "Mục văn bản", "NC Settings": "Cài đặt Normcore", "NC AI Settings": "Cấu hình AI", "NC AI Log": "Nhật ký AI", "NC Prompt Template": "Mẫu lệnh AI", User: "Người dùng",
 };
 export const doctypeLabel = (d) => DOCTYPE_LABEL[d] || d || "—";
+// Tên kỹ thuật của loại bản ghi nằm trong câu báo lỗi → tên hiện ra (C12).
+export const boTenKyThuat = (text) => String(text || "").replace(/\bNC(?: [A-Z][A-Za-z]*)+/g, (d) => (DOCTYPE_LABEL[d] ? `danh mục ${DOCTYPE_LABEL[d]}` : d));
 
 // Giá trị lưu bằng mã của các ô chọn → chữ hiện ra (C12). Giá trị lưu giữ nguyên.
 export const OPTION_LABEL = {

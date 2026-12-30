@@ -117,11 +117,60 @@ const run = {
 		await wait();
 		return { groups: o.groups.value.map((g) => [g.key, g.count]), kinds: results.map(o.kindOf) };
 	},
+	// Trưởng khoa xác nhận nhiều dòng: mỗi lần gọi mang đúng mã bộ định mức và mã dòng
+	async confirm_lines() {
+		const sent = [];
+		const view = { doc: { name: "DM-1", status: "Nháp", technical_service_name: "A" }, lines: [], steps: [], confirmable: ["L001", "L002"], blockers: [], set_blockers: [], actions: ["confirm_line"], options: {} };
+		const call = async (m, args) => {
+			if (m.endsWith(".confirm_line")) sent.push(args);
+			return m.endsWith("get_norm_view") ? view : {};
+		};
+		const v = load("views/clinical/NormSet.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default;
+		const o = v.setup({ arg: "DM-1", screen: "tk.dm", readOnly: false, confirmMode: true }, { emit() {} });
+		await wait();
+		await o.confirmLines(["L001", "L002"]);
+		return { sent, note: o.note.value };
+	},
+	// N1: thêm bước khi còn chữ chưa lưu ở phần khác thì chữ ở lại
+	async add_step() {
+		const section = { key: "indications", label: "Chỉ định", title: "Chỉ định", value: "cũ" };
+		const doc = { name: "QT-1", can_edit: true, workflow_state: "Nháp", sections: [section], steps: [], citations: [], relations: {}, resources: [] };
+		const sent = [];
+		const call = async (m) => {
+			if (m.endsWith(".add_step")) sent.push(m), doc.steps.push({ step_id: "S001", step_title: "Rửa tay", phase: "Thực hiện", description: "x" });
+			if (m.endsWith("get_review")) return { comments_by_step: {}, comments_by_section: {}, comments_general: [], open_comments: 0, actions: [], returns: [] };
+			return JSON.parse(JSON.stringify(doc));
+		};
+		const e = load("views/clinical/BsDraft.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default.setup({ arg: "QT-1", readOnly: false }, { emit() {} });
+		mount();
+		await wait();
+		flush();
+		e.draft.indications = "chữ gõ dở";
+		Object.assign(e.nstep, { title: "Rửa tay", desc: "x" });
+		await e.addStep();
+		await wait();
+		flush();
+		return { sent: sent.length, steps: e.p.value.steps.length, kept: e.draft.indications };
+	},
+	// L4: đếm riêng dòng thấp thật và dòng thấp do làm tròn
+	async below() {
+		let got = null;
+		const call = async () => got;
+		const of = async (...reasons) => {
+			const items = reasons.map((why, i) => ({ name: "I" + i, below_cost: why ? 1 : 0, below_cost_reason: why }));
+			got = { doc: { name: "PA-1", workflow_state: "Nháp", price_category: "" }, items, actions: [], summary: { count: items.length, below_cost: items.filter((i) => i.below_cost).length } };
+			const v = load("views/finance/PriceProposal.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default;
+			const o = v.setup({ arg: "PA-1", readOnly: true, screen: "tc.gia.pa" }, { emit() {} });
+			await wait();
+			return o.below.value;
+		};
+		return { both: await of("rounding", "real", "rounding", ""), rounding: await of("rounding"), none: await of("") };
+	},
 	// L4: câu tóm tắt tách dòng thấp thật và dòng thấp do làm tròn; C12: bỏ mã, mã ngẫu nhiên
 	text() {
 		const f = load("format.js");
 		const n = load("names.js", { "i18n.js": i18n, "api.js": {} });
-		return { rule: f.boMa("Quy tắc BR-ADJ-003: đổi mặt hàng"), parens: f.boMa("Loại chi phí tạm (TBD-14)"), keep: f.boMa("Ống (5 ml)"), hash: f.maNgauNhien("k3f9a0b1c2"), code: f.maNgauNhien("DV-0001"), option: n.optionLabel("ON_COST"), type: n.doctypeLabel("NC Technical Service") };
+		return { missing: n.boTenKyThuat('"K9" không tồn tại trong NC Department'), rule: f.boMa("Quy tắc BR-ADJ-003: đổi mặt hàng"), parens: f.boMa("Loại chi phí tạm (TBD-14)"), keep: f.boMa("Ống (5 ml)"), hash: f.maNgauNhien("k3f9a0b1c2"), code: f.maNgauNhien("DV-0001"), option: n.optionLabel("ON_COST"), type: n.doctypeLabel("NC Technical Service") };
 	},
 };
 
