@@ -222,7 +222,7 @@ Năm việc G27–G30, G49 sửa tệp Desk: phiếu cho phép (mục 2); NORM-1
 | T6 | `bs.dm`: tạo bộ (`create_norm_set`/`copy_norm_set`), thêm bớt dòng, sửa hao hụt (`save_line`, `delete_line`, `save_head`) | T43 |
 | T4 | `tc.dv.kt`, `tc.dv.sl`: nạp tệp (`importer.import_file`), xem lỗi ánh xạ, `reapply_mapping`, `finalize` | T44 |
 | T5 | `tc.gia.ss`: gợi ý (`generate_suggestions`), chọn (`decide_suggestion`), kịch bản (`scenario.*`) | T44 |
-| T10 | Phương án giá: giá hiện hành (từ `NC Service Price History`), % thay đổi, tác động doanh thu (= chênh × sản lượng kỳ, **chỉ khi** có hàm sẵn có hoặc BR; không có BR thì hiện giá hiện hành và % thay đổi, tác động doanh thu chờ chủ dự án cung cấp công thức) | T44 |
+| T10 | Phương án giá: giá hiện hành (từ `NC Service Price History`), % thay đổi, tác động doanh thu (= chênh × sản lượng kỳ, **chỉ khi** có hàm sẵn có hoặc BR; không có BR thì hiện giá hiện hành và % thay đổi, tác động doanh thu chờ chủ dự án cung cấp công thức). Chủ dự án chốt công thức ngày 30/12/2026: (giá đề xuất − giá hiện hành) × sản lượng (ASM-NORM115-24) | T44 |
 | T9, G11 | Chuông thông báo đọc `Notification Log` của người dùng (thông báo sẵn có của `core.notify`), hộp việc cần làm từ `procedure_hub.get_tasks`/`home.get_home`; ô tìm chung (tìm quy trình, dịch vụ, bộ định mức theo tên, mã qua `frappe.client.get_list`); trợ giúp theo màn hình (văn bản tĩnh trong `screens.js`) | T45 |
 | T14 | Lập kế hoạch (tệp `docs/features/NORM-115/ke-hoach-t14.md`) đưa việc của Kỹ thuật viên trưởng, Quản lý nguồn lực, Quản lý văn bản, Quản trị lên `/nc` sau T1–T7; không làm mã trong NORM-115 | T46 |
 

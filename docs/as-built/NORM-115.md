@@ -1,0 +1,48 @@
+# As-Built NORM-115 — Sửa và hoàn thiện giao diện `/nc`
+
+Phiếu AMD-NORM115-01 (93 việc). Thiết kế: `docs/features/NORM-115/technical-design.md`, `ui-design.md`; nhật ký: `implementation-log.md`; giả định: `docs/decisions/assumptions/NORM-115.md`. Không đổi công thức, golden, ma trận quyền. Đợt 1 và T20, T21 đã vào `develop` từ trước; tài liệu này ghi phần còn lại.
+
+## Máy chủ
+- `api/norm_view.py`: dữ liệu bộ định mức cho `/nc`, đơn giá và thành tiền từng dòng do máy chủ tính. `api/norm.py` không đổi (ASM-NORM115-16).
+- `api/item.py::get_effective_prices`, `api/equipment.py::get_indicative_rates`: đơn giá theo lô cho danh sách.
+- `api/home.py::get_department_funnel`: tiến độ từng khoa. `api/qc_plan.py::list_plans`: kế hoạch chất lượng trong một lần gọi.
+- `api/nc_portal.py`: `search`, `get_inbox`, `mark_read`; kết quả lọc theo quyền của người gọi.
+- `benchmark/proposal.py::current_price`, `price_change`: giá hiện hành và thay đổi trong phương án giá (ASM-NORM115-18).
+- `procedure/ai_draft.py`: khung bước riêng cho dịch vụ cận lâm sàng (ASM-NORM115-21).
+- `setup.py::ensure_global_search` (`after_install`, `after_migrate`): quy trình, dịch vụ, bộ định mức vào ô Tìm của Desk (ASM-NORM115-19).
+
+## Giao diện `/nc`
+- Dùng chung: tên trước mã, ô chọn có tìm, danh sách có lọc, sắp xếp, phân trang; thanh ba chặng; chuông, ô tìm, trợ giúp; menu cho màn hình hẹp.
+- Lâm sàng: soạn mới có AI, nguồn lực theo bước, xử lý đề xuất AI, phiên bản, sao chép, PDF/DOCX; màn xem của người duyệt; ý kiến hội đồng theo phần và bước; tạo, sửa bộ định mức; phiếu bấm giờ cho máy tính bảng.
+- Tài chính: nạp, gán loại, chốt số liệu kế toán; chạy, khóa, nhân bản lần tính; so sánh giá, gợi ý, kịch bản; phương án giá có giá hiện hành.
+- Quản trị: nhập Excel có nạp thử; nhãn tham số tiếng Việt.
+
+## Desk
+Menu "Thao tác khác" tự đóng; một đường tạo quy trình (`normcore.procedure.start_new`); ô chọn không cho tạo mới danh mục; bước Nguồn không còn báo "0 mục" khi đã chọn nguồn.
+
+## Bổ sung ngày 30/12/2026
+- **Quản trị xem đủ 12 vai** (ASM-NORM115-23): chỉ xem ở vai không có quyền ghi.
+- **Rút lại** (G2, AMD-NORM115-03): người soạn hoặc người đã gửi rút quy trình về Nháp khi trưởng khoa chưa xử lý.
+- **Tác động doanh thu** (T10, ASM-NORM115-24): (giá đề xuất − giá hiện hành) × sản lượng. Chủ dự án chốt công thức ngày 30/12/2026.
+- **T14** (AMD-NORM115-04): `api/nc_form.py` và `NcForm.vue`; bốn vai thêm, sửa ngay trên `/nc`.
+- **T61** (AMD-NORM115-05): `/nc` không còn liên kết sang Desk và làm được mọi việc của Desk: người dùng, mật khẩu, ma trận quyền (`api/nc_users.py`), danh mục dùng chung, cấu hình và nhật ký AI, logo, dịch vụ kỹ thuật, bộ tham số, sản lượng, phân bổ, ánh xạ tài khoản, lần tính giá, đối soát, độ nhạy, giá tham chiếu, kết quả phê duyệt giá, trích dẫn, yêu cầu sửa quy trình. Email mở `/nc`. Hai giao diện dùng chung dữ liệu, có test ghi và đọc hai chiều.
+
+## Kết luận các mục cần kiểm tra
+| Mã | Kết luận |
+| :-- | :-- |
+| G16 | Không thiếu phiếu, không cần có phiếu bị xóa. `autoname` dạng `format:…{####}` của Frappe dùng chung một bộ đếm cho tám DocType (phiếu bấm giờ, đơn giá, phương án giá, giá tham chiếu, hồ sơ tuân thủ, gợi ý điều chỉnh, CPI, yêu cầu sửa quy trình), nên số nhảy khi các loại kia tăng. Mã vẫn duy nhất. Muốn đánh số liền từng loại thì cần đổi cách cấp mã và patch bộ đếm: chưa làm |
+| G50 | Tách mục đúng nguyên văn 2633/QĐ-BYT quy trình 10 (trang PDF 88–91). Mục 2.2 "Thiết bị y tế" trong văn bản gốc gồm cả thuốc nhuộm, cồn, găng, khẩu trang; mục 2.2 ghi cồn 70% và 90%, bước 2 ghi cồn 96°. Mục 5 và 6 gộp vào một ô là thiết kế của mẫu xét nghiệm, tiêu đề mục 6 được giữ. Còn cho chuyên gia: dùng nồng độ cồn nào, có tách thuốc nhuộm khỏi thiết bị không |
+
+## Chưa làm
+| Mã | Lý do |
+| :-- | :-- |
+| D1, C14 | Xóa dữ liệu, chờ chủ dự án xác nhận danh sách |
+| T13 | Ngoài phiếu này, theo yêu cầu riêng về Nghị định 192 |
+
+## Giới hạn đã biết
+- Đã thử trên site cục bộ với dữ liệu giả, chưa thử trên dữ liệu THU của site rà soát.
+- Nội dung do AI thật soạn chưa được thử; luồng đã thử khi AI không trả lời.
+- Trưởng khoa không đọc được NC Costing Run nên thấy mã thay cho tên lần tính.
+
+## Sau khi triển khai
+`bench --site <site> migrate`, `bench build --app normcore`, rồi khởi động lại tiến trình web và worker.

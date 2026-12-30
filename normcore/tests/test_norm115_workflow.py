@@ -88,6 +88,15 @@ class TestNorm115CouncilAndHistory(FrappeTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			wf.council_queue()
 
+	def test_quan_tri_xem_duoc_hang_cho_khong_co_hanh_dong(self):
+		"""ASM-NORM115-23: NC Admin xem được hàng chờ, không duyệt thay hội đồng."""
+		frappe.set_user(make_user("n115.admin@example.com", "NC Admin"))
+		out = wf.council_queue()
+		self.assertFalse(out["is_secretary"])
+		self.assertEqual(self._item()["actions"], [])
+		with self.assertRaises(frappe.PermissionError):
+			wf.apply_action(self.proc.name, "Thông qua")
+
 	def test_hai_lan_tu_choi_hai_cap(self):
 		to_state(self.proc, "Chờ trưởng khoa duyệt")
 		wf.apply_action(self.proc.name, "Từ chối", reason="thiếu bước")
@@ -119,3 +128,73 @@ class TestNorm115SectionsHtml(FrappeTestCase):
 		self.assertIn("<p>a</p>", out["sections_html"]["overview"])
 		self.assertNotIn("<script", out["sections_html"]["overview"])
 		self.assertEqual(out["sections_html"]["indications"], "")
+
+
+class TestNorm115Recall(FrappeTestCase):
+	"""G2, AMD-NORM115-03: người soạn rút lại khi trưởng khoa chưa xử lý."""
+
+	def setUp(self):
+		from normcore.core import permissions
+
+		frappe.set_user("Administrator")
+		service, department, _job = make_base()
+		self.author = make_user("n115.author@example.com", "NC Clinician")
+		self.other = make_user("n115.other@example.com", "NC Clinician")
+		self.head = make_user("n115.head@example.com", "NC Department Head")
+		for user in (self.author, self.other, self.head):
+			permissions.assign_department(user, department)
+		frappe.db.set_value("NC Department", department, "head_user", self.head)
+		self.proc = make_procedure(service, department)
+		frappe.db.set_value(wf.DT, self.proc.name, "owner", self.author)
+		frappe.set_user(self.author)
+		wf.apply_action(self.proc.name, "Gửi duyệt")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _state(self):
+		return frappe.db.get_value(wf.DT, self.proc.name, "workflow_state")
+
+	def _unread(self, text):
+		return frappe.db.count(
+			"Notification Log",
+			{
+				"for_user": self.head,
+				"document_name": self.proc.name,
+				"read": 0,
+				"subject": ["like", f"%{text}%"],
+			},
+		)
+
+	def test_nguoi_soan_rut_lai_ve_nhap_va_gui_lai_duoc(self):
+		self.assertIn("Rút lại", wf.get_review(self.proc.name)["actions"])
+		self.assertEqual(self._unread("chờ trưởng khoa"), 1)
+		wf.apply_action(self.proc.name, "Rút lại", reason="gửi nhầm")
+		self.assertEqual(self._state(), "Nháp")
+		self.assertEqual(self._unread("chờ trưởng khoa"), 0)
+		self.assertEqual(self._unread("rút lại"), 1)
+		review = wf.get_review(self.proc.name)
+		self.assertEqual(review["returns"], [])
+		self.assertIsNone(review["last_reject"])
+		wf.apply_action(self.proc.name, "Gửi duyệt")
+		self.assertEqual(self._state(), "Chờ trưởng khoa duyệt")
+
+	def test_nguoi_khac_khong_rut_duoc(self):
+		frappe.set_user("Administrator")
+		auditor = make_user("n115.aud@example.com", "NC Auditor")
+		admin = make_user("n115.adm@example.com", "NC Admin")
+		for user in (self.other, self.head, auditor, admin):
+			frappe.set_user(user)
+			self.assertNotIn("Rút lại", wf.get_review(self.proc.name)["actions"], user)
+			with self.assertRaises(frappe.PermissionError):
+				wf.apply_action(self.proc.name, "Rút lại")
+		self.assertEqual(self._state(), "Chờ trưởng khoa duyệt")
+
+	def test_truong_khoa_da_dong_y_thi_khong_rut_duoc(self):
+		frappe.set_user(self.head)
+		wf.apply_action(self.proc.name, "Đồng ý")
+		frappe.set_user(self.author)
+		with self.assertRaises(frappe.ValidationError):
+			wf.apply_action(self.proc.name, "Rút lại")
+		self.assertEqual(self._state(), "Chờ hội đồng thẩm định")

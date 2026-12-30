@@ -1,7 +1,7 @@
 """Thông báo và việc chờ xử lý dùng chung (FR-NOTI-001..003, FEAT-002).
 
 Email (FR-NOTI-002): Frappe bỏ qua email cho Notification Log loại "Alert" (hook notification_skip_email_types),
-nên `notify` tự gọi `send_notification_email` của Frappe (cùng mẫu thư, cùng liên kết bản ghi) khi người nhận
+nên `notify` tự gọi `send_notification_email` của Frappe (cùng mẫu thư, liên kết mở giao diện /nc) khi người nhận
 chưa tắt email trong Notification Settings. Không có Email Account gửi đi thì chỉ ghi log lỗi, thông báo
 trong ứng dụng vẫn có (ASM-002-14).
 """
@@ -53,6 +53,15 @@ def close_for_doc(ref_doctype, ref_name, users=None) -> int:
 	return len(names)
 
 
+def record_url(doctype, name):
+	"""Địa chỉ mở một bản ghi trên giao diện /nc (NcApp.vue đọc `mo` rồi chọn màn theo vai của người mở)."""
+	from urllib.parse import quote
+
+	if not (doctype and name):
+		return None
+	return frappe.utils.get_url("/normcore/home?mo=" + quote(f"{doctype}:{name}", safe=""))
+
+
 def _email(log):
 	from frappe.desk.doctype.notification_log.notification_log import send_notification_email
 	from frappe.desk.doctype.notification_settings.notification_settings import is_email_notifications_enabled
@@ -62,6 +71,8 @@ def _email(log):
 	# NORM-100: frappe.throw ghi message_log trước khi ném lỗi; cắt về độ dài cũ để người duyệt không thấy hộp
 	# "Vui lòng cấu hình Tài khoản Email đi mặc định" (thông báo trong ứng dụng vẫn có, ASM-002-14).
 	n_msgs = len(frappe.local.message_log or [])
+	# NORM-115 T61: thư mở thẳng giao diện /nc; chỉ đặt trên bản trong bộ nhớ, không ghi vào Notification Log.
+	log.link = record_url(log.document_type, log.document_name)
 	try:
 		send_notification_email(log)
 	except Exception:

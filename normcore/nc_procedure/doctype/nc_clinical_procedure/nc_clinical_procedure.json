@@ -32,6 +32,7 @@
  "fields": [
   {
    "fieldname": "technical_service",
+   "in_global_search": 1,
    "label": "Dịch vụ kỹ thuật",
    "fieldtype": "Link",
    "reqd": 1,
@@ -245,6 +246,7 @@
    "report": 1
   }
  ],
+ "show_name_in_global_search": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],

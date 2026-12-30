@@ -33,28 +33,32 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 
 - [x] T20 Tên trước mã, ô chọn có tìm (UI 2.2, 2.3; C1, C2): `NcName`, `NcPicker` áp vào mọi màn hình nêu ở TD mục 5 — done-when: trên site dev các màn So sánh phiên bản, Lập phiếu, Kết quả bấm giờ, So hai lần tính, hai màn Đối soát, Nhật ký, Soạn mới không còn ô gõ mã; tiêu đề quy trình là tên dịch vụ; ghi log
 - [x] T21 Soạn mới, trình soạn (UI 3.1, 3.2; L7, G8, L8, G5, G6, G7, G39) — done-when: trên site dev mở `#bs.moi/THU-F002-B` chỉ báo "Còn thiếu: khoa"; `#bs.soan` không tham số hiện danh sách nháp, không có nút gửi; thêm bước không tải lại trang; lỗi hiện cạnh nút, mỗi lỗi một dòng; ghi log
-- [ ] T22 Các màn duyệt (UI 3.3, 3.4; G12, G14, G24, G36, G37, G38, G42, G43, C6) — done-when: trên site dev Xem của trưởng khoa mở `#tk.xem/<tên>` có Đồng ý/Từ chối; Đồng ý có hộp, ý kiến tùy chọn; quy trình gửi lại hiện "Gửi lại lần 2" kèm lý do ở mọi cấp; các hộp Từ chối, Ban hành, Thu hồi có khối nhận diện; `gd.ds` có cột số quyết định, ngày hiệu lực, đủ bộ lọc; ghi log
-- [ ] T23 Định mức và bấm giờ (UI 3.6, 3.7; L9, L12, G17, G34, C4, C5, C8) — done-when: trên site dev `#xn.dm` bộ GLU hiện đơn giá hoặc "Chưa có đơn giá" từng dòng; đơn giá có đơn vị; "Xác nhận tất cả" xác nhận được 3 dòng của một bộ THU; phiếu bấm giờ dùng được ở 1024 × 768, nút ≥ 48px; số thập phân dùng dấu phẩy; ghi log
-- [ ] T24 Tính giá, phương án giá, Hôm nay, so sánh giá (UI 3.8, 3.9, 3.11; L11, G18, G19, G20, G25, G44, G45, T11, C9, C11) — done-when: trên site dev `#tc.tg.kq/<mã>` mở đúng lần tính; nút kiểm số liệu chỉ bật khi đã khóa; danh sách có mã, ngày, người tạo; `#gd.pa` mặc định chỉ "Chờ phê duyệt"; có cột chênh với giá thành; nhãn Cảnh báo mở danh sách cảnh báo; `#tc.nay` chỉ việc của Tài chính; thời gian tải trước/sau của 4 màn chậm ghi vào log
-- [ ] T25 Toàn bộ `/nc` (UI 2.4–2.7; C3, C7, C10, C12, C13, L10, G23, G47, T12) — done-when: trên site dev danh sách có lọc, sắp xếp, phân trang; `grep -rn -i "server\|SCR-DSK\|Phương sai\|Kiểm ảnh chụp" normcore/public/js/nc_app/` không còn chuỗi hiện lên giao diện (ghi kết quả); `#qt.ts` nhãn tiếng Việt; 500px dùng được ở `tk.dm`, `tc.gia.ss`, `gd.tq` (ảnh chụp); ghi log
-- [ ] T26 Trình soạn Desk và trình hướng dẫn AI (UI 4; G27, G28, G29, G30, G49) — done-when: trên Desk site dev ô Tìm ra `QT-...` theo mã và tên dịch vụ; menu Thao tác khác tự đóng; chỉ còn một đường tạo quy trình; ô chọn không còn "Tạo …", "Tìm Kiếm Nâng Cao"; bước Nguồn một danh sách; `RT normcore.api.test_procedure_hub` vẫn `OK`; ghi log
+- [x] T22 Các màn duyệt (UI 3.3, 3.4; G12, G14, G24, G36, G37, G38, G42, G43, C6) — done-when: trên site dev Xem của trưởng khoa mở `#tk.xem/<tên>` có Đồng ý/Từ chối; Đồng ý có hộp, ý kiến tùy chọn; quy trình gửi lại hiện "Gửi lại lần 2" kèm lý do ở mọi cấp; các hộp Từ chối, Ban hành, Thu hồi có khối nhận diện; `gd.ds` có cột số quyết định, ngày hiệu lực, đủ bộ lọc; ghi log
+- [x] T23 Định mức và bấm giờ (UI 3.6, 3.7; L9, L12, G17, G34, C4, C5, C8) — done-when: trên site dev `#xn.dm` bộ GLU hiện đơn giá hoặc "Chưa có đơn giá" từng dòng; đơn giá có đơn vị; "Xác nhận tất cả" xác nhận được 3 dòng của một bộ THU; phiếu bấm giờ dùng được ở 1024 × 768, nút ≥ 48px; số thập phân dùng dấu phẩy; ghi log
+- [x] T24 Tính giá, phương án giá, Hôm nay, so sánh giá (UI 3.8, 3.9, 3.11; L11, G18, G19, G20, G25, G44, G45, T11, C9, C11) — done-when: trên site dev `#tc.tg.kq/<mã>` mở đúng lần tính; nút kiểm số liệu chỉ bật khi đã khóa; danh sách có mã, ngày, người tạo; `#gd.pa` mặc định chỉ "Chờ phê duyệt"; có cột chênh với giá thành; nhãn Cảnh báo mở danh sách cảnh báo; `#tc.nay` chỉ việc của Tài chính; thời gian tải trước/sau của 4 màn chậm ghi vào log
+- [x] T25 Toàn bộ `/nc` (UI 2.4–2.7; C3, C7, C10, C12, C13, L10, G23, G47, T12) — done-when: trên site dev danh sách có lọc, sắp xếp, phân trang; `grep -rn -i "server\|SCR-DSK\|Phương sai\|Kiểm ảnh chụp" normcore/public/js/nc_app/` không còn chuỗi hiện lên giao diện (ghi kết quả); `#qt.ts` nhãn tiếng Việt; 500px dùng được ở `tk.dm`, `tc.gia.ss`, `gd.tq` (ảnh chụp); ghi log
+- [x] T26 Trình soạn Desk và trình hướng dẫn AI (UI 4; G27, G28, G29, G30, G49) — done-when: trên Desk site dev ô Tìm ra `QT-...` theo mã và tên dịch vụ; menu Thao tác khác tự đóng; chỉ còn một đường tạo quy trình; ô chọn không còn "Tạo …", "Tìm Kiếm Nâng Cao"; bước Nguồn một danh sách; `RT normcore.api.test_procedure_hub` vẫn `OK`; ghi log
 - [ ] T27 **Điểm dừng Đợt 2** — done-when: như T19 cho 49 mã của Đợt 2; chờ chủ dự án rà soát và **chốt Q1** rồi mới làm T40
 
 ## Đợt 3 — đưa việc đang làm trên Desk lên `/nc` (13 việc; chỉ bắt đầu khi Q1 đã chốt, ASM-NORM115-01)
 
-- [ ] T40 Hợp nhất trình soạn, AI soạn dự thảo trên `/nc` (TD mục 5 Đợt 3; T15, T1) — done-when: trên site dev tạo dự thảo AI cho một dịch vụ THU từ `/nc` (provider giả lập ở site test; site dev dùng cấu hình sẵn có), xem và sửa tại chỗ; ghi log
-- [ ] T41 Bước, nguồn lực, đề xuất AI, phiên bản, tải tệp (T2, G40, T7) — done-when: trên site dev bản nháp do AI tạo gửi được sau khi Chấp nhận/Bỏ hết đề xuất trên `/nc`; gán nguồn lực theo bước; tải PDF/DOCX; ghi log
-- [ ] T42 Ý kiến hội đồng theo bước (T3) — done-when: trên site dev thành viên ghi ý kiến vào một bước, thư ký thấy và đánh dấu đã xử lý; ghi log
-- [ ] T43 Tạo, sửa bộ định mức trên `/nc` (T6) — done-when: trên site dev tạo bộ cho dịch vụ THU có quy trình ban hành, thêm/bớt dòng, sửa hao hụt; ghi log
-- [ ] T44 Tài chính: nạp, chốt số liệu; gợi ý, kịch bản; phương án giá có giá hiện hành (T4, T5, T10) — done-when: trên site dev nạp một tệp mẫu kế toán, xem lỗi ánh xạ, chốt; tạo một kịch bản; phương án hiện giá hiện hành và % thay đổi; ghi log
-- [ ] T45 Thông báo, việc cần làm, tìm chung, trợ giúp (T9, G11) — done-when: trên site dev người soạn bị từ chối thấy thông báo trên chuông `/nc`; ô tìm ra quy trình theo tên; ghi log
-- [ ] T46 Kế hoạch T14 `docs/features/NORM-115/ke-hoach-t14.md` — done-when: tệp có danh sách việc của 4 vai, API sẵn có cho từng việc, thứ tự đề xuất; `python3 docs/tools/build_rtm.py docs` in `VAN DE: 0`
+- [x] T40 Hợp nhất trình soạn, AI soạn dự thảo trên `/nc` (TD mục 5 Đợt 3; T15, T1) — done-when: trên site dev tạo dự thảo AI cho một dịch vụ THU từ `/nc` (provider giả lập ở site test; site dev dùng cấu hình sẵn có), xem và sửa tại chỗ; ghi log
+- [x] T41 Bước, nguồn lực, đề xuất AI, phiên bản, tải tệp (T2, G40, T7) — done-when: trên site dev bản nháp do AI tạo gửi được sau khi Chấp nhận/Bỏ hết đề xuất trên `/nc`; gán nguồn lực theo bước; tải PDF/DOCX; ghi log
+- [x] T42 Ý kiến hội đồng theo bước (T3) — done-when: trên site dev thành viên ghi ý kiến vào một bước, thư ký thấy và đánh dấu đã xử lý; ghi log
+- [x] T43 Tạo, sửa bộ định mức trên `/nc` (T6) — done-when: trên site dev tạo bộ cho dịch vụ THU có quy trình ban hành, thêm/bớt dòng, sửa hao hụt; ghi log
+- [x] T44 Tài chính: nạp, chốt số liệu; gợi ý, kịch bản; phương án giá có giá hiện hành (T4, T5, T10) — done-when: trên site dev nạp một tệp mẫu kế toán, xem lỗi ánh xạ, chốt; tạo một kịch bản; phương án hiện giá hiện hành và % thay đổi; ghi log
+- [x] T45 Thông báo, việc cần làm, tìm chung, trợ giúp (T9, G11) — done-when: trên site dev người soạn bị từ chối thấy thông báo trên chuông `/nc`; ô tìm ra quy trình theo tên; ghi log
+- [x] T46 Kế hoạch T14 `docs/features/NORM-115/ke-hoach-t14.md` — done-when: tệp có danh sách việc của 4 vai, API sẵn có cho từng việc, thứ tự đề xuất; `python3 docs/tools/build_rtm.py docs` in `VAN DE: 0`
 
 ## Đợt 4 — kiểm tra và dọn dữ liệu (8 việc)
 
-- [ ] T50 Kiểm tra K1, G16, G22, G31 — done-when: mỗi mã có kết luận trong `implementation-log.md` (lỗi thật kèm commit sửa và test; hoặc đúng thiết kế kèm giải thích); lỗi thật có test xanh
-- [ ] T51 Kiểm tra G46, G50 — done-when: kết quả nạp một tệp Excel thật trên site dev ghi vào log; G50 có danh sách chỗ nghi do tách mục và phần cần người có chuyên môn xét nghiệm đối chiếu
+- [x] T50 Kiểm tra K1, G16, G22, G31 — done-when: mỗi mã có kết luận trong `implementation-log.md` (lỗi thật kèm commit sửa và test; hoặc đúng thiết kế kèm giải thích); lỗi thật có test xanh
+- [x] T51 Kiểm tra G46, G50 — done-when: kết quả nạp một tệp Excel thật trên site dev ghi vào log; G50 có danh sách chỗ nghi do tách mục và phần cần người có chuyên môn xét nghiệm đối chiếu
 - [ ] T52 Dọn dữ liệu kiểm thử D1, C14 (ASM-NORM115-08) — done-when: chủ dự án đã xác nhận danh sách trên issue; danh sách bản ghi đã xóa ghi vào log; không có thay đổi mã
+
+## Đợt 5 — bỏ hẳn giao diện Frappe khỏi `/nc`
+
+- [x] T61 `/nc` đủ chức năng của Desk, không còn liên kết sang Desk (AMD-NORM115-05) — done-when: `test_norm115_t61.py`, `test_nc_users.py`, `test_nc_form.py` xanh; nhập trên `/nc` đọc và sửa được ở Desk và ngược lại; ghi log
 
 ## Kết thúc
 

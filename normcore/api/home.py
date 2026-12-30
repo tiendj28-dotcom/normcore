@@ -59,15 +59,24 @@ def readable_stages():
 	return tuple(s for s in chain.STAGES if s in out)
 
 
-def _service_flags(department=None):
-	"""[(service, has_procedure, has_norm, has_cost, has_price)] cho dịch vụ đang hoạt động trong phạm vi."""
+def _load_flag_rows(department=None):
+	"""Dữ liệu nguồn của cờ tình trạng, đọc một lần: {services, by_service, limit, procedure, norm, cost, price}."""
+	empty = {
+		"services": [],
+		"by_service": {},
+		"limit": None,
+		"procedure": [],
+		"norm": [],
+		"cost": [],
+		"price": [],
+	}
 	if not frappe.has_permission(SERVICE, "read"):
-		return []
+		return empty
 	allowed = _scope_departments()
 	_check_department(department, allowed)
 	services = frappe.get_list(SERVICE, {"is_active": 1}, ["name"], limit_page_length=0, pluck="name")
 	if not services:
-		return []
+		return empty
 	by_service = {}
 	for row in frappe.get_all(
 		"NC Service Department",
@@ -79,38 +88,23 @@ def _service_flags(department=None):
 	limit = {department} if department else allowed
 	if limit is not None:
 		services = [s for s in services if by_service.get(s, set()) & limit]
-
-	def keep(rows):
-		return [r for r in rows if limit is None or r["department"] in limit]
-
-	today = getdate(nowdate())
-	has_p, has_n, has_c = {}, {}, {}
+	out = {**empty, "services": services, "by_service": by_service, "limit": limit}
 	if _can_read(*SOURCES["procedure"]):
-		rows = keep(
-			frappe.get_list(
-				"NC Clinical Procedure",
-				{"workflow_state": "Đã ban hành"},
-				["technical_service", "department", "version_no", "effective_date"],
-				limit_page_length=0,
-			)
+		out["procedure"] = frappe.get_list(
+			"NC Clinical Procedure",
+			{"workflow_state": "Đã ban hành"},
+			["technical_service", "department", "version_no", "effective_date"],
+			limit_page_length=0,
 		)
-		for svc, group in _group(rows):
-			picked = chain.pick_procedures(group, today)
-			has_p[svc] = any(not p["not_effective"] for p in picked.values())
 	if _can_read(*SOURCES["norm_locked"]):
-		for r in keep(
-			frappe.get_list(
-				"NC Norm Set", {"status": "Đã khóa"}, ["technical_service", "department"], limit_page_length=0
-			)
-		):
-			has_n[r["technical_service"]] = True
+		out["norm"] = frappe.get_list(
+			"NC Norm Set", {"status": "Đã khóa"}, ["technical_service", "department"], limit_page_length=0
+		)
 	if _can_read(*SOURCES["costed"]):
-		costs = keep(
-			frappe.get_list(
-				"NC Service Cost",
-				fields=["technical_service", "department", "costing_run"],
-				limit_page_length=0,
-			)
+		costs = frappe.get_list(
+			"NC Service Cost",
+			fields=["technical_service", "department", "costing_run"],
+			limit_page_length=0,
 		)
 		runs = {}
 		if costs:
@@ -120,11 +114,10 @@ def _service_flags(department=None):
 			runs = {
 				r["name"]: r for r in frappe.get_list("NC Costing Run", fields=fields, limit_page_length=0)
 			}
-		rows = []
 		for c in costs:
 			run = runs.get(c["costing_run"])
 			if run:
-				rows.append(
+				out["cost"].append(
 					{
 						**c,
 						"name": c["costing_run"],
@@ -134,13 +127,9 @@ def _service_flags(department=None):
 						"based_on_run": run.get("based_on_run"),
 					}
 				)
-		for svc, group in _group(rows):
-			if chain.pick_costs(group):
-				has_c[svc] = True
-	has_price = {}
 	if _can_read("NC Price Proposal"):  # NORM-115 L5, ASM-NORM115-05, -17: đúng một truy vấn cố định
 		item, prop = frappe.qb.DocType("NC Price Proposal Item"), frappe.qb.DocType("NC Price Proposal")
-		rows = (
+		out["price"] = (
 			frappe.qb.from_(item)
 			.join(prop)
 			.on(item.parent == prop.name)
@@ -148,12 +137,34 @@ def _service_flags(department=None):
 			.where(prop.workflow_state.isin(["Đã duyệt", "Đã được cấp thẩm quyền duyệt"]))
 			.run(as_dict=True)
 		)
-		for r in keep(rows):
-			has_price[r["technical_service"]] = True
+	return out
+
+
+def _flags_from(loaded, limit):
+	"""[(service, has_procedure, has_norm, has_cost, has_price)] khi chỉ tính bản ghi của các khoa trong `limit`."""
+
+	def keep(rows):
+		return [r for r in rows if limit is None or r["department"] in limit]
+
+	today = getdate(nowdate())
+	has_p, has_c = {}, {}
+	for svc, group in _group(keep(loaded["procedure"])):
+		picked = chain.pick_procedures(group, today)
+		has_p[svc] = any(not p["not_effective"] for p in picked.values())
+	for svc, group in _group(keep(loaded["cost"])):
+		if chain.pick_costs(group):
+			has_c[svc] = True
+	has_n = {r["technical_service"] for r in keep(loaded["norm"])}
+	has_price = {r["technical_service"] for r in keep(loaded["price"])}
 	return [
-		(s, has_p.get(s, False), has_n.get(s, False), has_c.get(s, False), has_price.get(s, False))
-		for s in services
+		(s, has_p.get(s, False), s in has_n, has_c.get(s, False), s in has_price) for s in loaded["services"]
 	]
+
+
+def _service_flags(department=None):
+	"""[(service, has_procedure, has_norm, has_cost, has_price)] cho dịch vụ đang hoạt động trong phạm vi."""
+	loaded = _load_flag_rows(department)
+	return _flags_from(loaded, loaded["limit"])
 
 
 def _group(rows):
@@ -220,6 +231,35 @@ def get_home(department=None):
 		"departments": departments,
 		"department": department,
 	}
+
+
+@frappe.whitelist()
+def get_department_funnel():
+	"""NORM-115 C7: mỗi khoa một dòng, số dịch vụ ở từng mức chuỗi; chỉ khoa trong phạm vi của người gọi."""
+	_require_login()
+	loaded = _load_flag_rows()
+	readable = readable_stages()
+	names = dict(
+		frappe.get_all("NC Department", ["name", "department_name"], as_list=True, limit_page_length=0)
+	)
+	members = {}
+	for svc in loaded["services"]:
+		for dept in loaded["by_service"].get(svc, ()):
+			members.setdefault(dept, set()).add(svc)
+	rows = []
+	for dept in sorted(members, key=lambda d: names.get(d) or d):
+		if loaded["limit"] is not None and dept not in loaded["limit"]:
+			continue
+		flags = _flags_from({**loaded, "services": sorted(members[dept])}, {dept})
+		rows.append(
+			{
+				"department": dept,
+				"department_name": names.get(dept) or dept,
+				"total": len(flags),
+				"stages": chain.count_stages(flags, readable),
+			}
+		)
+	return rows
 
 
 @frappe.whitelist()

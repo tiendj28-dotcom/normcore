@@ -30,3 +30,24 @@ def ensure_list_view_settings():
 				ignore_permissions=True
 			)
 	frappe.db.commit()
+
+
+# NORM-115 G27: ô Tìm của Desk chỉ tra các DocType có trong Global Search Settings. Thêm ba danh mục của Normcore lên đầu,
+# không bỏ dòng của app khác (site có thể dùng chung với app khác).
+GLOBAL_SEARCH_DOCTYPES = ("NC Clinical Procedure", "NC Technical Service", "NC Norm Set")
+
+
+def ensure_global_search():
+	doc = frappe.get_single("Global Search Settings")
+	have = [r.document_type for r in doc.allowed_in_global_search]
+	missing = [d for d in GLOBAL_SEARCH_DOCTYPES if d not in have and frappe.db.exists("DocType", d)]
+	if not missing:
+		return
+	doc.set("allowed_in_global_search", [{"document_type": d} for d in missing + have])
+	doc.save(ignore_permissions=True)
+	from frappe.utils.global_search import rebuild_for_doctype
+
+	for doctype in missing:
+		rebuild_for_doctype(doctype)
+	if not frappe.flags.in_test:
+		frappe.db.commit()

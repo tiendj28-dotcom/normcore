@@ -1,6 +1,7 @@
 """Trang /normcore/home (tên cũ /nc): giao diện theo vai trò (NORM-114, AMD-NORM114-01, -02)."""
 
 import json
+from urllib.parse import quote
 
 import frappe
 
@@ -13,10 +14,13 @@ OLD_PATH = "/nc"
 
 
 def _login_url():
-	"""Đăng nhập xong quay lại đúng địa chỉ người dùng đã mở (chỉ hai giá trị cố định)."""
+	"""Đăng nhập xong quay lại đúng địa chỉ đã mở: hai đường dẫn cố định, kèm `mo` (bản ghi mở từ email) nếu có."""
 	request = getattr(frappe.local, "request", None)
 	path = (getattr(request, "path", None) or "").rstrip("/")
-	return "/login?redirect-to=" + (HOME_PATH if path == HOME_PATH else OLD_PATH)
+	url = "/login?redirect-to=" + (HOME_PATH if path == HOME_PATH else OLD_PATH)
+	record = (getattr(request, "args", None) or {}).get("mo")
+	# mã hóa hai lần: một cho `mo`, một cho `redirect-to`
+	return url + (quote("?mo=" + quote(str(record), safe=""), safe="") if record else "")
 
 
 def get_context(context):

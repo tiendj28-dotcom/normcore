@@ -13,6 +13,7 @@ from normcore.costing import pricing
 
 ITEM = "NC Item"
 PRICE = "NC Item Price"
+MAX_ITEMS = 100  # một trang danh sách
 PRICE_FIELDS = [
 	"name",
 	"unit_price",
@@ -25,20 +26,44 @@ PRICE_FIELDS = [
 ]
 
 
+def _to_record(r):
+	return pricing.PriceRecord(
+		name=r.name,
+		unit_price=Decimal(str(r.unit_price)),
+		price_source=r.price_source,
+		document_date=getdate(r.document_date),
+		valid_from=getdate(r.valid_from),
+		valid_to=getdate(r.valid_to) if r.valid_to else None,
+		verified=r.verification_status == "Đã xác minh",
+	)
+
+
 def _records(item):
 	rows = frappe.get_list(PRICE, filters={"item": item}, fields=PRICE_FIELDS, limit_page_length=0)
-	return [
-		pricing.PriceRecord(
-			name=r.name,
-			unit_price=Decimal(str(r.unit_price)),
-			price_source=r.price_source,
-			document_date=getdate(r.document_date),
-			valid_from=getdate(r.valid_from),
-			valid_to=getdate(r.valid_to) if r.valid_to else None,
-			verified=r.verification_status == "Đã xác minh",
-		)
-		for r in rows
-	]
+	return [_to_record(r) for r in rows]
+
+
+@frappe.whitelist()
+def get_effective_prices(items):
+	"""NORM-115 T12: đơn giá hiệu lực hôm nay của nhiều mặt hàng (một trang danh sách), một truy vấn.
+	Mặt hàng không có đơn giá hiệu lực thì không có khóa trong kết quả."""
+	frappe.has_permission(PRICE, "read", throw=True)
+	codes = [str(x) for x in (frappe.parse_json(items) or [])][:MAX_ITEMS]
+	if not codes:
+		return {}
+	rows = frappe.get_list(
+		PRICE, filters={"item": ["in", codes]}, fields=["item", *PRICE_FIELDS], limit_page_length=0
+	)
+	by_item = {}
+	for r in rows:
+		by_item.setdefault(r.item, []).append(_to_record(r))
+	on = getdate(nowdate())
+	out = {}
+	for code, records in by_item.items():
+		picked = pricing.select_price(records, on)
+		if picked is not None:
+			out[code] = {"unit_price": str(picked.unit_price), "verified": picked.verified}
+	return out
 
 
 @frappe.whitelist()

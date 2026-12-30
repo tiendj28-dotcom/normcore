@@ -27,7 +27,10 @@ TRANSITIONS = (
 
 # Thu hồi không nằm trong TRANSITIONS/fixture Workflow (ASM-008-02); đi đường hệ thống như "Đã thay thế"
 WITHDRAW = (PUBLISHED, "Thu hồi", WITHDRAWN, "NC Director")
-ACTIONS = (*TRANSITIONS, WITHDRAW)
+# Tác giả rút lại khi trưởng khoa chưa xử lý (NORM-115 G2, AMD-NORM115-03); cũng đi đường hệ thống
+RECALL = (WAIT_HEAD, "Rút lại", DRAFT, "NC Clinician")
+RECALL_MARK = "[Rút lại]"  # đầu `detail` của sự kiện, để không tính là một lần bị trả lại
+ACTIONS = (*TRANSITIONS, WITHDRAW, RECALL)
 
 _LEVELS = {WAIT_HEAD: "trưởng khoa", WAIT_COUNCIL: "hội đồng", WAIT_PUBLISH: "giám đốc"}
 
@@ -84,6 +87,10 @@ def overdue(pending, today, days):
 	return [p for p in pending if (today - p["entered_on"]).days >= days]
 
 
+def is_recall(event):
+	return (event.get("detail") or "").startswith(RECALL_MARK)
+
+
 def return_history(events):
 	"""Lịch sử trả lại và gửi lại từ các sự kiện chuyển trạng thái, theo thời gian (NORM-115 G9, G24, G41, G42)."""
 	returns, submits = [], 0
@@ -91,7 +98,7 @@ def return_history(events):
 		frm, to = e.get("from_state"), e.get("to_state")
 		if frm == DRAFT and to == WAIT_HEAD:
 			submits += 1
-		elif to == DRAFT and frm in _LEVELS:
+		elif to == DRAFT and frm in _LEVELS and not is_recall(e):
 			returns.append(
 				{
 					"level": _LEVELS[frm],

@@ -50,9 +50,10 @@ PERSONAS = [
 			["xn.cl", "Kế hoạch chất lượng"],
 			["xn.nk", "Ngoại kiểm"],
 			["xn.dm", "Định mức một kết quả"],
+			["xn.xl", "Nhập Excel"],
 		],
 	),
-	_p("hd", "Thư ký hội đồng", ["NC Council Member"], [["hd.td", "Thẩm định"]]),
+	_p("hd", "Hội đồng chuyên môn", ["NC Council Member"], [["hd.td", "Thẩm định"]]),
 	_p(
 		"gd",
 		"Giám đốc",
@@ -72,7 +73,7 @@ PERSONAS = [
 			["tc.gia.ss", "So sánh và giá"],
 		],
 		{  # NORM-115 T8: mười màn hình trước chỉ vào được qua Bản đồ
-			"Đầu vào": ["tc.dv.ts", "tc.dv.kt", "tc.dv.sl", "tc.dv.cls", "tc.tg.thieu"],
+			"Đầu vào": ["tc.dv.ts", "tc.dv.kt", "tc.dv.sl", "tc.dv.cls", "tc.tg.thieu", "tc.xl"],
 			"Tính giá": ["tc.kh", "tc.tg.kq", "tc.tg.gt", "tc.tg.dn", "tc.tg.ss"],
 			"Đối soát": ["tc.ds.cp", "tc.ds.vc"],
 			"So sánh và giá": ["tc.gia.tc", "tc.gia.ss", "tc.gia.pa", "tc.gia.xh"],
@@ -82,13 +83,23 @@ PERSONAS = [
 		"nl",
 		"Quản lý nguồn lực",
 		["NC Resource Manager"],
-		[["nl.mh", "Mặt hàng và đơn giá"], ["nl.tb", "Thiết bị và phòng"], ["nl.hs", "Hồ sơ tuân thủ"]],
+		[
+			["nl.mh", "Mặt hàng và đơn giá"],
+			["nl.tb", "Thiết bị và phòng"],
+			["nl.hs", "Hồ sơ tuân thủ"],
+			["nl.xl", "Nhập Excel"],
+		],
 	),
 	_p(
 		"vb",
 		"Quản lý văn bản",
 		["NC Document Controller"],
-		[["vb.tv", "Thư viện văn bản"], ["vb.dm", "Danh mục kỹ thuật"], ["vb.ax", "Ánh xạ hướng dẫn"]],
+		[
+			["vb.tv", "Thư viện văn bản"],
+			["vb.dm", "Danh mục kỹ thuật"],
+			["vb.ax", "Ánh xạ hướng dẫn"],
+			["vb.xl", "Nhập Excel"],
+		],
 	),
 	_p(
 		"qt",
@@ -96,11 +107,12 @@ PERSONAS = [
 		["NC Admin"],
 		[
 			["qt.vt", "Vai trò và quyền"],
-			["qt.nd", "Khoa và người dùng"],
-			["qt.xl", "Nhập từ Excel"],
+			["qt.nd", "Khoa, người dùng"],
+			["qt.dm", "Danh mục"],
+			["qt.xl", "Nhập Excel"],
 			["qt.mau", "Mẫu định mức"],
 			["qt.ai", "AI và mẫu lệnh"],
-			["qt.ts", "Tham số vận hành"],
+			["qt.ts", "Tham số"],
 		],
 	),
 	_p("ks", "Kiểm soát nội bộ", ["NC Auditor"], [["ks.nk", "Nhật ký"], ["ks.gt", "Truy vết một con số"]]),
@@ -108,7 +120,7 @@ PERSONAS = [
 		"tv",
 		"Tư vấn triển khai",
 		["NC Consultant"],
-		[["tv.bg", "Kết quả bấm giờ"], ["tv.gtc", "Giá tham chiếu"], ["tv.thieu", "Dữ liệu còn thiếu"]],
+		[["tv.bg", "Kết quả bấm giờ"], ["tv.gtc", "Giá tham chiếu"], ["tv.xl", "Nhập Excel"]],
 	),
 ]
 
@@ -117,6 +129,19 @@ def personas_for(roles, is_admin=False):
 	"""Các vai mở được: giao `roles` ∩ `required` ≠ ∅; quản trị hệ thống thấy cả 12 (ASM-NORM114-03)."""
 	have = set(roles or [])
 	return [p for p in PERSONAS if is_admin or have & set(p["required"])]
+
+
+# Vai mà NC Admin có quyền ghi theo ma trận data-model mục 4 (mặt hàng, thiết bị, phòng, văn bản, dịch vụ).
+ADMIN_EDITABLE = ("qt", "nl", "vb")
+
+
+def visible_personas(roles, is_admin=False):
+	"""Vai hiện trên /nc: vai đang giữ; NC Admin thấy thêm mọi vai còn lại (ASM-NORM115-23). `view_only`: chỉ xem,
+	vì NC Admin không có quyền ghi dữ liệu của vai đó. Quyền thật vẫn do máy chủ kiểm ở từng API."""
+	own = {p["key"] for p in personas_for(roles, is_admin)}
+	if "NC Admin" not in set(roles or []):
+		return [{**p, "view_only": False} for p in PERSONAS if p["key"] in own]
+	return [{**p, "view_only": p["key"] not in own and p["key"] not in ADMIN_EDITABLE} for p in PERSONAS]
 
 
 def is_read_only(roles):
@@ -139,5 +164,12 @@ def persona_cards(personas):
 		if x["key"] in seen:
 			continue
 		seen.add(x["key"])
-		cards.append({"key": x["key"], "label": x["label"], "home": x["home"]})
+		cards.append(
+			{
+				"key": x["key"],
+				"label": x["label"],
+				"home": x["home"],
+				"view_only": bool(x.get("view_only")),
+			}
+		)
 	return cards

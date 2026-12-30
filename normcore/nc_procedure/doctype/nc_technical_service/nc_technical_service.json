@@ -58,6 +58,7 @@
   },
   {
    "fieldname": "service_code",
+   "in_global_search": 1,
    "label": "Mã dịch vụ",
    "fieldtype": "Data",
    "reqd": 1,
@@ -67,6 +68,7 @@
   },
   {
    "fieldname": "service_name",
+   "in_global_search": 1,
    "label": "Tên dịch vụ",
    "fieldtype": "Data",
    "reqd": 1,
@@ -313,6 +315,7 @@
    "report": 1
   }
  ],
+ "show_name_in_global_search": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],

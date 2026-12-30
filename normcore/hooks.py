@@ -128,6 +128,7 @@ after_install = [
 	"normcore.install.after_install",
 	"normcore.setup.fix_home_page",
 	"normcore.setup.ensure_list_view_settings",
+	"normcore.setup.ensure_global_search",  # NORM-115 G27
 ]
 
 # Migration
@@ -135,6 +136,7 @@ after_install = [
 after_migrate = [
 	"normcore.setup.fix_home_page",
 	"normcore.setup.ensure_list_view_settings",
+	"normcore.setup.ensure_global_search",  # NORM-115 G27
 	"normcore.install.ensure_norm_templates",  # FEAT-034, ASM-034-18
 ]
 

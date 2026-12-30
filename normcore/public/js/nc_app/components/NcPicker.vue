@@ -1,6 +1,6 @@
 <template>
-	<div class="nc-picker" style="position:relative;display:inline-block;min-width:240px">
-		<label>{{ label }}
+	<div class="nc-picker">
+		<label>{{ label }}{{ required ? " *" : "" }}
 			<input
 				type="text"
 				role="combobox"
@@ -16,7 +16,7 @@
 				@blur="close"
 			/>
 		</label>
-		<button v-if="modelValue && !open" type="button" class="b" :aria-label="__('Bỏ chọn')" style="position:absolute;right:2px;bottom:2px;min-height:28px;padding:0 8px" @mousedown.prevent="clear">×</button>
+		<button v-if="modelValue && !open" type="button" class="b" :aria-label="__('Bỏ chọn')" style="position:absolute;right:6px;bottom:8px;min-height:28px;padding:0 8px" @mousedown.prevent="clear">×</button>
 		<ul v-if="open" :id="listId" role="listbox" class="card" style="position:absolute;z-index:20;left:0;right:0;max-height:260px;overflow:auto;margin:2px 0 0;padding:4px;list-style:none">
 			<li v-for="(o, i) in options" :key="o.name" role="option" :aria-selected="i === active ? 'true' : 'false'"
 				:style="{ padding: '6px 8px', cursor: 'pointer', background: i === active ? 'var(--tint-2, #eef3f5)' : 'transparent' }"
@@ -29,7 +29,7 @@
 </template>
 
 <script>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import NcName from "./NcName.vue";
 import { getList } from "../api.js";
 import { __ } from "../i18n.js";
@@ -41,12 +41,15 @@ export default {
 	components: { NcName },
 	props: {
 		modelValue: { type: String, default: "" },
-		doctype: { type: String, required: true },
+		doctype: { type: String, default: "" },
+		fetcher: { type: Function, default: null }, // async (từ khóa) → [{ name, title }]; thay cho đọc DocType
+		title: { type: String, default: "" }, // tên của giá trị đang chọn khi dùng `fetcher`
+		required: Boolean,
 		titleField: { type: String, default: "" }, // trường tên hiển thị; bỏ trống thì chỉ tìm theo mã
 		label: { type: String, default: "" },
 		filters: { type: [Object, Array], default: null },
 	},
-	emits: ["update:modelValue"],
+	emits: ["update:modelValue", "picked"],
 	setup(props, { emit }) {
 		const listId = "ncp-" + ++seq;
 		const open = ref(false);
@@ -62,6 +65,13 @@ export default {
 			const mine = ++token;
 			loading.value = true;
 			try {
+				if (props.fetcher) {
+					const found = await props.fetcher(query.value.trim());
+					if (mine !== token) return;
+					options.value = found;
+					active.value = 0;
+					return;
+				}
 				const fields = props.titleField ? ["name", props.titleField] : ["name"];
 				const like = "%" + query.value.trim() + "%";
 				const or = query.value.trim() ? [["name", "like", like], ...(props.titleField ? [[props.titleField, "like", like]] : [])] : null;
@@ -76,8 +86,8 @@ export default {
 			}
 		}
 		async function resolveTitle() {
-			titleOf.value = "";
-			if (!props.modelValue || !props.titleField) return;
+			titleOf.value = props.title || "";
+			if (props.fetcher || !props.modelValue || !props.titleField) return;
 			try {
 				const rows = await getList(props.doctype, { name: props.modelValue }, ["name", props.titleField], { limit_page_length: 1 });
 				if (rows.length) titleOf.value = rows[0][props.titleField] || "";
@@ -101,7 +111,8 @@ export default {
 		};
 		const pick = (o) => {
 			emit("update:modelValue", o.name);
-			titleOf.value = o.title;
+			emit("picked", o);
+			nextTick(() => (titleOf.value = o.title));
 			open.value = false;
 		};
 		const clear = () => emit("update:modelValue", "");

@@ -61,6 +61,44 @@ class TestProposalCreate(ProposalCase):
 			self.assertEqual(i["benchmark_median"] or None, cmp[svc]["median"])  # Currency rỗng lưu 0
 		self.assertEqual(data["summary"], {"count": 2, "adjusted": 0, "below_cost": 0, "unacked": 0})
 
+	def test_NORM115_T10_tac_dong_doanh_thu(self):
+		"""ASM-NORM115-24: (giá đề xuất - giá hiện hành) x sản lượng; thiếu giá hiện hành thì để trống."""
+		name = self._create()
+		doc = frappe.get_doc(DT, name)
+		service = frappe.get_doc("NC Technical Service", "DV-TEST-A")
+		service.append(
+			"approved_prices",
+			{
+				"price_category": doc.price_category,
+				"price": 300000,
+				"effective_date": "2020-01-01",
+				"price_proposal": "PA-CU",
+			},
+		)
+		service.flags.ignore_permissions = True
+		service.flags.price_history_write = True
+		service.flags.ignore_links = True  # phương án cũ không cần có thật
+		service.save()
+		volume = frappe.db.get_value(
+			"NC Service Volume",
+			{
+				"technical_service": "DV-TEST-A",
+				"fiscal_year": self.run.fiscal_year,
+				"scenario": self.run.volume_scenario,
+			},
+			"volume",
+		)
+		frappe.set_user(self.fin)
+		data = api.get_proposal(name)
+		items = {i["technical_service"]: i for i in data["items"]}
+		self.assertGreater(volume, 0)
+		self.assertEqual(float(items["DV-TEST-A"]["revenue_impact"]), 2100 * volume)
+		self.assertIsNone(items["DV-TEST-B"]["revenue_impact"])
+		self.assertEqual(float(data["revenue"]["total"]), 2100 * volume)
+		self.assertEqual((data["revenue"]["known"], data["revenue"]["count"]), (1, 2))
+		frappe.set_user(self.cons)  # không có quyền đọc sản lượng
+		self.assertIsNone(api.get_proposal(name)["revenue"])
+
 	def test_TC_PRICE_01_lan_tinh_chua_khoa_bi_tu_choi(self):
 		frappe.db.set_value("NC Costing Run", self.run.name, "status", "Đã tính")
 		frappe.set_user(self.fin)

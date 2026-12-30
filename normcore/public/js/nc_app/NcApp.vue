@@ -1,18 +1,15 @@
 <template>
 	<div>
-		<NcRolePicker v-if="screen === 'chon'" :personas="boot.personas" @logout="logout" />
+		<NcRolePicker v-if="screen === 'chon'" :cards="boot.persona_cards" @logout="logout" />
 		<NcBusinessMap v-else-if="screen === 'ban-do'" />
+		<NcHelp v-else-if="screen === 'tro-giup'" :persona-key="arg" :personas="boot.personas" />
 		<template v-else>
 			<NcTopBar :persona="persona" :screen="screen" :boot="boot" />
-			<component :is="view.component" v-if="allowed && view" :key="screen + arg" v-bind="{ ...(view.props || {}), readOnly: boot.read_only, arg }" />
+			<component :is="view.component" v-if="allowed && view" :key="view.keep ? screen : screen + arg" v-bind="{ ...(view.props || {}), readOnly: viewOnly || !!view.readOnly, arg }" />
 			<main v-else class="cols">
 				<NcState v-if="!allowed" state="perm" />
-				<NcState v-else state="wip" :desk-url="deskBase()" />
+				<NcState v-else state="wip" />
 			</main>
-			<section v-if="allowed && desk.length" class="card nc-desk" style="margin:12px 24px">
-				<h2>{{ __("Làm trên Desk") }}</h2>
-				<ul><li v-for="d in desk" :key="d[0]">{{ __(d[0]) }}: <a :href="d[1]" target="_blank" rel="noopener">{{ __("Mở trên Desk") }}</a></li></ul>
-			</section>
 			<div v-if="toastText" class="toast on" role="status">{{ toastText }}</div>
 		</template>
 	</div>
@@ -24,18 +21,18 @@ import NcTopBar from "./components/NcTopBar.vue";
 import NcState from "./components/NcState.vue";
 import NcRolePicker from "./views/NcRolePicker.vue";
 import NcBusinessMap from "./views/NcBusinessMap.vue";
+import NcHelp from "./views/NcHelp.vue";
 import { VIEWS } from "./views/index.js";
-import { toastText } from "./load.js";
-import { deskLinks } from "./screens.js";
+import { screenOf } from "./routes.js";
+import { toastText, onNavigate } from "./load.js";
 import { __ } from "./i18n.js";
-import { deskBase } from "./desk.js";
 
 const read = () => (location.hash || "").replace(/^#/, "").split("/")[0];
 const readArg = () => decodeURIComponent((location.hash || "").replace(/^#/, "").split("/").slice(1).join("/"));
 
 export default {
 	name: "NcApp",
-	components: { NcTopBar, NcState, NcRolePicker, NcBusinessMap },
+	components: { NcTopBar, NcState, NcRolePicker, NcBusinessMap, NcHelp },
 	setup() {
 		const boot = window.nc_boot.boot;
 		const screen = ref(read());
@@ -44,13 +41,22 @@ export default {
 			location.hash = "#" + s;
 		};
 		const onHash = () => {
+			const before = screen.value;
 			screen.value = read();
 			arg.value = readArg();
+			onNavigate(); // thông báo nổi tắt khi đổi màn hình (NORM-115 G47)
 			if (!screen.value) return go(start());
-			window.scrollTo(0, 0);
+			if (!(before === screen.value && VIEWS[before] && VIEWS[before].keep)) window.scrollTo(0, 0);
 		};
 		// Một vai: vào thẳng màn hình đầu (UI mục 1); nhiều vai: chọn vai.
+		// Mở từ email (?mo=<loại>:<mã>, core/notify.record_url): vào màn của bản ghi rồi bỏ tham số khỏi địa chỉ.
 		function start() {
+			const [, doctype, name] = (new URLSearchParams(location.search).get("mo") || "").match(/^([^:]+):(.+)$/) || [];
+			if (doctype) {
+				history.replaceState(null, "", location.pathname);
+				const at = screenOf(doctype, name);
+				if (at) return at.slice(1);
+			}
 			return boot.personas.length === 1 ? boot.personas[0].home : "chon";
 		}
 		onMounted(() => {
@@ -61,9 +67,9 @@ export default {
 		const persona = computed(() => boot.personas.find((p) => p.key === screen.value.split(".")[0]) || null);
 		const logout = async () => {
 			await fetch("/api/method/logout", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": window.nc_boot.csrf_token } });
-			location.href = "/login";
+			location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname); // đăng nhập lại thì về đúng giao diện này
 		};
-		return { boot, screen, arg, toastText, deskBase, __, desk: computed(() => deskLinks(screen.value, arg.value)), view: computed(() => VIEWS[screen.value] || null), persona, allowed: computed(() => !!persona.value || boot.read_only), logout };
+		return { boot, screen, arg, toastText, __, view: computed(() => VIEWS[screen.value] || null), persona, viewOnly: computed(() => boot.read_only || !!(persona.value && persona.value.view_only)), allowed: computed(() => !!persona.value || boot.read_only), logout };
 	},
 };
 </script>

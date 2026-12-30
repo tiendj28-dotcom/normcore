@@ -11,6 +11,8 @@ def event_label(row):
 	"""Từ chối quy trình được ghi là "Chuyển trạng thái" (giữ nguyên); gọi tên khi hiển thị."""
 	event_type = row.get("event_type")
 	if event_type == "Chuyển trạng thái" and row.get("to_state") == "Nháp":
+		if (row.get("detail") or "").startswith("[Rút lại]"):  # procedure/approval.py::RECALL_MARK
+			return "Rút lại"
 		level = _REJECT_LEVEL.get(row.get("from_state"))
 		if level:
 			return f"Từ chối (cấp {level})"
