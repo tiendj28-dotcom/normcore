@@ -14,10 +14,15 @@ from normcore.nc_costing.doctype.nc_costing_run.nc_costing_run import EDITABLE_I
 
 # skip: trường không đưa lên form; create: cho tạo mới; once: chỉ đặt lúc tạo; depends: điều kiện hiện thêm
 # filters: {trường liên kết: điều kiện của ô chọn}; frozen: hàm (tên) -> True khi bản ghi đã khóa sửa
+# T62, cùng cách ô nhập phản ứng trên Desk (bảng con ghi "bảng.trường"):
+#   link_by: {trường liên kết: {trường của DocType đích: trường trên form}} lọc ô chọn theo ô khác
+#   filters_when: {trường: [(điều kiện, bộ lọc)]}; hide_options: {trường: (điều kiện, giá trị bỏ khỏi ô chọn)}
+#   fetch: {trường liên kết: {trường trên form: (trường của DocType đích, ghi đè)}} tự điền sau khi chọn
+#   lock: {trường: điều kiện} khóa ô của bản ghi đã lưu (trường có trong lock_new: khóa cả lúc thêm mới); hints: {trường: câu chỉ dẫn dưới ô}
 FORMS = {
 	"NC Test System": {},
 	"NC QC Plan": {},
-	"NC EQA Program": {},
+	"NC EQA Program": {"filters": {"services.technical_service": {"is_paraclinical": 1}}},
 	"NC Item": {},
 	"NC Item Price": {},
 	"NC Equipment": {},
@@ -27,7 +32,18 @@ FORMS = {
 	"NC Technical Service": {
 		"once": ("catalog_code", "out_of_catalog"),
 		# dịch vụ trong danh mục QĐ 2538 lấy tên, chuyên khoa từ danh mục (FR-SVC-013)
-		"depends": {"service_name": "out_of_catalog", "specialty": "out_of_catalog"},
+		"lock": {"specialty": "eval:!doc.out_of_catalog", "service_name": "eval:!doc.out_of_catalog"},
+		"lock_new": ("service_name",),
+		"link_by": {"catalog_code": {"chapter": "specialty"}},
+		"fetch": {
+			"catalog_code": {
+				"specialty": ("chapter", True),
+				"service_name": ("technique_name", True),
+				"moh_stt": ("moh_stt", True),
+				"legacy_codes": ("legacy_codes", True),
+				"pttt_class": ("pttt_class", True),
+			}
+		},
 	},
 	"NC Norm Template": {},
 	"NC Department": {},
@@ -42,10 +58,23 @@ FORMS = {
 	"NC Cost Center": {},
 	"NC Costing Parameter Set": {"frozen": is_in_use},
 	"NC Service Volume": {},
-	"NC Test System Volume": {},
+	"NC Test System Volume": {
+		"hints": dict.fromkeys(
+			("iqc_tests", "calibration_tests", "rerun_tests", "eqa_tests"),
+			"Để trống thì khi tính giá số này được ước tính từ kế hoạch chất lượng.",
+		)
+	},
 	"NC Stock Issue Actual": {},
-	"NC Equipment Usage": {},
-	"NC Allocation Rule": {},
+	"NC Equipment Usage": {"hints": {"equipment": "Chỉ dùng cho thiết bị chia chi phí theo phút chiếm máy."}},
+	"NC Allocation Rule": {
+		"filters_when": {
+			"cost_center": [
+				("eval:doc.level === 'Cấp 2'", {"center_type": "Lâm sàng"}),
+				("eval:doc.level !== 'Cấp 2'", {"center_type": "Hỗ trợ"}),
+			]
+		},
+		"hide_options": {"driver": ("eval:doc.level === 'Cấp 2'", ["REVENUE", "HEADCOUNT", "AREA"])},
+	},
 	"NC Cost Center Driver": {},
 	"NC Account Mapping": {},
 	"NC Costing Run": {
@@ -54,7 +83,9 @@ FORMS = {
 		"frozen": lambda name: frappe.db.get_value("NC Costing Run", name, "status") not in EDITABLE_INPUTS,
 	},
 	"NC Benchmark Facility": {},
-	"NC Benchmark Price": {},
+	"NC Benchmark Price": {
+		"fetch": {"technical_service": {"service_name_raw": ("service_name", False)}},
+	},
 	"NC CPI Index": {},
 	"NC Procedure Change Request": {"create": False},
 	"NC Technique Catalog": {"create": False},  # chỉ tra cứu: không vai trò nào có quyền ghi
@@ -88,7 +119,14 @@ def _is_code(df):
 	return frappe.get_meta(df.parent).autoname == f"field:{df.fieldname}"
 
 
-def _field(df, config, section_depends=None):
+def _link_filters(df):
+	"""Điều kiện của ô liên kết khai ngay trong DocType ("Link Filters") → {trường: giá trị hoặc [phép so, giá trị]}."""
+	rows = frappe.parse_json(df.link_filters) if df.get("link_filters") else []
+	return {r[1]: r[3] if r[2] == "=" else [r[2], r[3]] for r in rows}
+
+
+def _field(df, config, section_depends=None, table=None):
+	key = f"{table}.{df.fieldname}" if table else df.fieldname
 	out = {
 		"fieldname": df.fieldname,
 		"label": _(df.label or df.fieldname),
@@ -97,7 +135,7 @@ def _field(df, config, section_depends=None):
 		"reqd": cint(df.reqd),
 		"editable": _editable(df, config),
 		"set_only_once": cint(df.set_only_once or _is_code(df) or df.fieldname in config.get("once", ())),
-		"description": _(df.description) if df.description else "",
+		"description": _(df.description or config.get("hints", {}).get(key) or ""),
 		"default": df.default,
 		"depends_on": [
 			x for x in (section_depends, df.depends_on, config.get("depends", {}).get(df.fieldname)) if x
@@ -110,7 +148,24 @@ def _field(df, config, section_depends=None):
 		out.update(fieldtype="Select", options="\n" + "\n".join(choices))
 	elif df.fieldtype == "Link":
 		out["title_field"] = _title_field(df.options)
-		out["filters"] = config.get("filters", {}).get(df.fieldname)
+		out["filters"] = {**_link_filters(df), **config.get("filters", {}).get(key, {})} or None
+		out["link_by"] = config.get("link_by", {}).get(key)
+		out["filters_when"] = config.get("filters_when", {}).get(key)
+		out["fetch"] = config.get("fetch", {}).get(key)
+		meta = frappe.get_meta(df.options)
+		if df.options != "User" and meta.search_fields:
+			names = [x.strip() for x in meta.search_fields.split(",")]
+			text = {"Data", "Small Text", "Text"}
+			out["search"] = [
+				n
+				for n in names
+				if n != meta.title_field and meta.has_field(n) and meta.get_field(n).fieldtype in text
+			]
+	if config.get("hide_options", {}).get(key):
+		out["hide_options"] = config["hide_options"][key]
+	if config.get("lock", {}).get(key):
+		out["lock_when"] = config["lock"][key]
+		out["lock_new"] = key in config.get("lock_new", ())
 	return out
 
 
@@ -130,7 +185,12 @@ def _fields(doctype, config):
 		if df.fieldtype in TABLES:
 			f["fieldtype"] = "Table"  # ô chọn nhiều của Desk cũng là bảng con
 			child = frappe.get_meta(df.options)
-			f["columns"] = [_field(c, {}) for c in child.fields if c.fieldtype not in LAYOUT and not c.hidden]
+			near = {k: config[k] for k in ("filters", "link_by", "filters_when", "fetch") if k in config}
+			f["columns"] = [
+				_field(c, near, table=df.fieldname)
+				for c in child.fields
+				if c.fieldtype not in LAYOUT and not c.hidden
+			]
 		current["fields"].append(f)
 	return [s for s in sections if s["fields"]]
 
@@ -178,8 +238,8 @@ def _titles(values, fields):
 
 
 @frappe.whitelist()
-def get_form(doctype, name=None):
-	"""Cấu trúc form và giá trị của một bản ghi (bỏ trống `name`: bản ghi mới)."""
+def get_form(doctype, name=None, copy_from=None):
+	"""Cấu trúc form và giá trị của một bản ghi (bỏ trống `name`: bản ghi mới, `copy_from`: nhân bản)."""
 	config = _config(doctype)
 	meta = frappe.get_meta(doctype)
 	if meta.issingle:
@@ -195,6 +255,11 @@ def get_form(doctype, name=None):
 	else:
 		_check_create(doctype, config)
 		doc, can_write, frozen = frappe.new_doc(doctype), True, False
+		if copy_from:
+			source = frappe.get_doc(doctype, copy_from)
+			if not frappe.has_permission(doctype, "read", doc=source):
+				frappe.throw(_("Bạn không có quyền xem bản ghi này"), frappe.PermissionError)
+			doc = frappe.copy_doc(source)
 	sections = _fields(doctype, config)
 	fields = _all_fields(sections)
 	values = _values(doc, fields)
@@ -205,6 +270,9 @@ def get_form(doctype, name=None):
 		"modified": str(doc.modified) if name and doc.modified else None,
 		"can_write": can_write,
 		"frozen": frozen,
+		"can_create": bool(
+			config.get("create", True) and not meta.issingle and frappe.has_permission(doctype, "create")
+		),
 		"can_delete": bool(
 			name and not meta.issingle and not frozen and frappe.has_permission(doctype, "delete", doc=doc)
 		),

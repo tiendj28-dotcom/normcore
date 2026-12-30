@@ -4,6 +4,8 @@ const vi = (n, d) =>
 
 export const n0 = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(Math.round(n), 0));
 export const n2 = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(n, 2));
+// Số lượng: tối đa 6 chữ số thập phân, bỏ số 0 thừa, để 0,0035 không hiện thành 0,00 (NORM-115 T62).
+export const nq = (n) => (n == null || n === "" || isNaN(n) ? "—" : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(Number(n)));
 export const dg = (n) => (n == null || n === "" || isNaN(n) ? "—" : n0(n) + " đ");
 export const pc = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(n, 1) + "%");
 export const ngay = (s) => {

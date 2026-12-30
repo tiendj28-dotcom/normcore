@@ -274,6 +274,7 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .pp .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;margin-top:26px;font-weight:600;padding-bottom:44px}
 #nc-app .toast{position:fixed;left:50%;top:68px;transform:translate(-50%,24px);max-width:min(560px,calc(100vw - 32px));background:var(--ink);color:#fff;border-radius:8px;padding:14px 18px;opacity:0;pointer-events:none;transition:.2s;z-index:9}
 #nc-app .toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1500px){#nc-app .top{column-gap:7px;padding-inline:16px}#nc-app .top nav a{padding:0 7px;font-size:14px}#nc-app .top .who{max-width:96px}#nc-app .bell>button,#nc-app .top .hlp{padding:0 4px}}
 @media (max-width:640px){#nc-app .top,#nc-app .band,#nc-app .cols{padding-inline:16px}
 #nc-app .act .i{color:var(--ink);border-color:#fff}
 #nc-app .wrapact{padding-inline:16px}
@@ -386,3 +387,19 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .nc-form small.err{color:var(--err)}
 #nc-app .fro b{display:block}
 #nc-app .fro a{display:inline-block}
+/* NORM-115 T62: bộ lọc tự thêm, chọn cột, ghi chép kèm bản ghi */
+#nc-app .nc-conds{display:flex;flex-direction:column;gap:10px}
+#nc-app .nc-cond{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:8px}
+#nc-app .nc-cond>*{margin:0;min-width:0}
+#nc-app .nc-tools{justify-content:flex-start;flex-wrap:wrap}
+#nc-app .nc-cols{display:flex;flex-wrap:wrap;gap:8px 20px;padding:12px;border:1px solid var(--line);border-radius:8px}
+#nc-app .nc-act summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+#nc-app .nc-act-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+#nc-app .nc-act-grid section>*+*,#nc-app .nc-act-grid form>*+*{margin-top:10px}
+#nc-app .nc-note{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#nc-app .nc-x{min-width:28px;min-height:28px;border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer}
+#nc-app .nc-hist{padding-left:20px}
+#nc-app .nc-hist li+li{margin-top:6px}
+#nc-app .nc-sum{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0}
+#nc-app .nc-sum dt{color:var(--mut)}
+#nc-app .nc-sum dd{margin:0;font-weight:600}

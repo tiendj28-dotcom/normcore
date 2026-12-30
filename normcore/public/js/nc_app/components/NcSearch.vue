@@ -16,7 +16,7 @@
 import { ref } from "vue";
 import NcName from "./NcName.vue";
 import { call } from "../api.js";
-import { screenOf } from "../routes.js";
+import { recordOf } from "../routes.js";
 import { __ } from "../i18n.js";
 
 // Ô tìm chung trên /nc (NORM-115 T9): nc_portal.search, chỉ trả bản ghi người dùng đọc được.
@@ -38,7 +38,7 @@ export default {
 				const out = await call("normcore.api.nc_portal.search", { txt: q.value.trim() });
 				if (my !== token) return;
 				groups.value = out
-					.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, href: screenOf(g.doctype, r.name, r.state) })).filter((r) => r.href) }))
+					.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, href: recordOf(g.doctype, r.name, r.state) })).filter((r) => r.href) }))
 					.filter((g) => g.rows.length);
 			} catch (e) {
 				if (my === token) groups.value = [];

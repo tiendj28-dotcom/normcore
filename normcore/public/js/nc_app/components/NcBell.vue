@@ -4,7 +4,11 @@
 		<div v-if="open" class="card pop">
 			<h3>{{ __("Việc cần làm") }} ({{ box.pending.length }})</h3>
 			<component :is="p.href ? 'a' : 'p'" v-for="p in box.pending" :key="p.doctype + p.name" :href="p.href || null" @click="open = false">{{ p.task }}: {{ p.title || p.name }}<small class="mut"> · {{ ngay(p.since) }}{{ p.overdue ? " · " + __("Quá hạn") : "" }}</small></component>
-			<p v-if="!box.pending.length" class="mut">{{ __("Không có việc chờ bạn.") }}</p>
+			<template v-if="box.assigned.length">
+				<h3>{{ __("Được giao") }} ({{ box.assigned.length }})</h3>
+				<a v-for="t in box.assigned" :key="t.name" :href="t.href" @click="open = false">{{ t.description }}<small class="mut"> · {{ t.reference_name }}{{ t.date ? " · " + __("hạn {0}", [ngay(t.date)]) : "" }}</small></a>
+			</template>
+			<p v-if="!box.pending.length && !box.assigned.length" class="mut">{{ __("Không có việc chờ bạn.") }}</p>
 			<h3>{{ __("Thông báo") }}</h3>
 			<a v-for="n in box.notifications" :key="n.name" :class="{ un: !n.read }" :href="n.href || '#' + here()" @click="read(n)">{{ n.subject }}<small class="mut"> · {{ ngayGio(n.creation) }}</small></a>
 			<p v-if="!box.notifications.length" class="mut">{{ __("Chưa có thông báo nào.") }}</p>
@@ -17,7 +21,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { call } from "../api.js";
 import { withTaskNames } from "../names.js";
-import { screenOf } from "../routes.js";
+import { recordOf, screenOf } from "../routes.js";
 import { ngay, ngayGio } from "../format.js";
 import { __ } from "../i18n.js";
 
@@ -25,7 +29,7 @@ import { __ } from "../i18n.js";
 export default {
 	name: "NcBell",
 	setup() {
-		const box = reactive({ unread: 0, pending: [], notifications: [] });
+		const box = reactive({ unread: 0, assigned: [], pending: [], notifications: [] });
 		const open = ref(false);
 		const root = ref(null);
 		let last = 0;
@@ -35,8 +39,9 @@ export default {
 			try {
 				const r = await call("normcore.api.nc_portal.get_inbox");
 				box.unread = r.unread;
+				box.assigned = (r.assigned || []).map((t) => ({ ...t, href: recordOf(t.reference_type, t.reference_name) }));
 				box.pending = (await withTaskNames(r.pending)).map((p) => ({ ...p, href: screenOf(p.doctype, p.name, p.state) }));
-				box.notifications = r.notifications.map((n) => ({ ...n, subject: String(n.subject || "").replace(/<[^>]+>/g, ""), href: screenOf(n.document_type, n.document_name) }));
+				box.notifications = r.notifications.map((n) => ({ ...n, subject: String(n.subject || "").replace(/<[^>]+>/g, ""), href: n.document_type && n.document_name ? recordOf(n.document_type, n.document_name) : "" }));
 			} catch (e) {
 				/* chuông không chặn màn hình đang mở */
 			}

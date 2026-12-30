@@ -26,8 +26,12 @@ def get_entry(name):
 	"""Dữ liệu cho bảng ghi theo bước (SCR-DSK-015). Nhãn chức danh/thiết bị đọc ở máy chủ."""
 	doc = _load(name)
 	proc = frappe.get_doc("NC Clinical Procedure", doc.procedure)
-	options = {}
+	options, machines = {}, {}
 	for r in proc.resources:
+		if r.resource_type == "Thiết bị" and r.linked_doctype == "NC Equipment" and r.linked_name:
+			machine = {"value": r.linked_name, "label": _label("NC Equipment", r.linked_name)}
+			if machine not in machines.setdefault(r.step_id, []):
+				machines[r.step_id].append(machine)
 		if r.resource_type == "Nhân lực" and r.linked_doctype == "NC Job Title" and r.linked_name:
 			entry = {"value": r.linked_name, "label": _label("NC Job Title", r.linked_name)}
 			bucket = options.setdefault(r.step_id, [])
@@ -39,6 +43,7 @@ def get_entry(name):
 	]
 	return {
 		"all_job_titles": all_titles,
+		"observer_name": frappe.utils.get_fullname(doc.observer) if doc.observer else "",
 		"doc": {
 			k: doc.get(k)
 			for k in ("name", "technical_service", "department", "procedure", "observed_on", "observer")
@@ -50,6 +55,7 @@ def get_entry(name):
 				"phase": s.phase,
 				"idx": s.idx,
 				"job_title_options": options.get(s.step_id, []),
+				"equipment_options": machines.get(s.step_id, []),
 			}
 			for s in proc.steps
 		],

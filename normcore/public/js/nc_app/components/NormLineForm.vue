@@ -1,19 +1,22 @@
 <template>
 	<form class="form-grid" @submit.prevent="$emit('save', payload())">
 		<label>{{ __("Thành phần") }} *
-			<select v-model="f.component" :disabled="!!line" @change="f.resource = ''"><option v-for="c in options.component" :key="c" :value="c">{{ LABEL[c] || c }}</option></select></label>
+			<select v-model="f.component" @change="f.resource = ''"><option v-for="c in options.component" :key="c" :value="c">{{ LABEL[c] || c }}</option></select></label>
 		<NcPicker v-model="f.resource" :fetcher="find" :title="title" :label="__('Nguồn lực')" required />
 		<label v-if="f.component === 'LABOR'">{{ __("Số người") }} <input v-model.number="f.headcount" type="number" min="1" step="1" /></label>
 		<label>{{ __("Định mức bệnh viện") }} * <input v-model="f.hospital_qty" type="text" inputmode="decimal" /></label>
 		<label>{{ __("Đơn vị") }} <input v-model="f.uom" type="text" /></label>
-		<label v-if="material">{{ __("Hao hụt (%)") }} <input v-model="f.wastage_rate" type="text" inputmode="decimal" /></label>
+		<label v-if="material">{{ __("Hao hụt (%)") }} <input v-model="f.wastage_rate" type="text" inputmode="decimal" :disabled="kOn" /><small v-if="kOn">{{ __("Hao hụt đã nằm trong hệ số k.") }}</small></label>
 		<label v-if="material && num(f.wastage_rate) > cap">{{ __("Lý do hao hụt vượt {0}%", [n2(cap)]) }} * <input v-model="f.wastage_reason" type="text" /></label>
 		<label>{{ __("Căn cứ") }} <select v-model="f.basis"><option value="">—</option><option v-for="b in options.basis" :key="b" :value="b">{{ b }}</option></select></label>
 		<label>{{ __("Ghi rõ căn cứ") }} <input v-model="f.basis_ref" type="text" /></label>
 		<label>{{ __("Định mức cơ quan ban hành") }} <input v-model="f.authority_qty" type="text" inputmode="decimal" /></label>
 		<label v-if="num(f.authority_qty) > 0">{{ __("Văn bản của định mức ban hành") }} <input v-model="f.authority_ref" type="text" /></label>
 		<label v-if="paraclinical">{{ __("Mức tính chi phí") }} <select v-model="f.cost_level"><option v-for="o in options.cost_level" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
-		<label v-if="paraclinical"><input v-model="f.apply_k" type="checkbox" :true-value="1" :false-value="0" /> {{ __("Nhân hệ số k") }}</label>
+		<label v-if="attachable">{{ __("Gắn với") }} * <select v-model="f.attach_to"><option value="">—</option><option v-for="a in attachChoices" :key="a" :value="a">{{ a }}</option></select></label>
+		<NcPicker v-if="attachable && f.attach_to === 'Thiết bị'" v-model="f.attach_equipment" :fetcher="findEquipment" :title="f.attach_equipment" :label="__('Thiết bị gắn với')" required />
+		<label v-if="paraclinical && kAllowed"><input v-model="f.apply_k" type="checkbox" :true-value="1" :false-value="0" /> {{ __("Nhân hệ số k") }}</label>
+		<label v-if="templateItems.length">{{ __("Khoản mục của mẫu") }} <select v-model="f.template_item"><option value="">—</option><option v-for="t in templateItems" :key="t.item_name" :value="t.item_name">{{ t.item_name }}</option></select></label>
 		<label><input v-model="f.is_excluded" type="checkbox" :true-value="1" :false-value="0" /> {{ __("Loại trừ, không tính vào giá") }}</label>
 		<label v-if="f.is_excluded">{{ __("Lý do loại trừ") }} * <select v-model="f.exclude_reason"><option value="">—</option><option v-for="x in options.exclude_reason" :key="x" :value="x">{{ x }}</option></select></label>
 		<p v-if="error" class="note e full" role="alert">{{ error }}</p>
@@ -26,37 +29,50 @@
 </template>
 
 <script>
-import { computed, reactive } from "vue";
+import { computed, reactive, watch } from "vue";
 import NcPicker from "./NcPicker.vue";
 import { call } from "../api.js";
 import { n2, num } from "../format.js";
 import { COMPONENT_LABEL } from "../names.js";
 import { __ } from "../i18n.js";
 
-const FIELDS = ["component", "resource", "headcount", "hospital_qty", "uom", "wastage_rate", "wastage_reason", "basis", "basis_ref", "authority_qty", "authority_ref", "is_excluded", "exclude_reason", "cost_level", "apply_k"];
+const FIELDS = ["component", "resource", "headcount", "hospital_qty", "uom", "wastage_rate", "wastage_reason", "basis", "basis_ref", "authority_qty", "authority_ref", "is_excluded", "exclude_reason", "cost_level", "apply_k", "attach_to", "attach_equipment", "template_item"];
 const NUM = ["hospital_qty", "wastage_rate", "authority_qty"];
 // Form thêm/sửa một dòng định mức trên /nc (NORM-115 T6). Mọi ràng buộc do norm.save_line kiểm; ở đây chỉ nhắc ô bắt buộc.
 export default {
 	name: "NormLineForm",
 	components: { NcPicker },
-	props: { normSet: String, line: { type: Object, default: null }, options: { type: Object, required: true }, cap: { type: Number, default: 0 }, paraclinical: Boolean, busy: Boolean, error: { type: String, default: "" } },
+	props: { normSet: String, line: { type: Object, default: null }, options: { type: Object, required: true }, cap: { type: Number, default: 0 }, paraclinical: Boolean, hasSystem: Boolean, templateItems: { type: Array, default: () => [] }, busy: Boolean, error: { type: String, default: "" } },
 	emits: ["save", "cancel"],
 	setup(props) {
-		const src = props.line || { component: "LABOR", headcount: 1, cost_level: "RESULT" };
+		const src = props.line || { component: "LABOR", headcount: 1, cost_level: "RESULT", basis: (props.options.basis || []).includes("Ước tính") ? "Ước tính" : "" };
 		const show = (v) => (v == null || v === "" ? "" : String(v).replace(".", ","));
 		const f = reactive(Object.fromEntries(FIELDS.map((k) => [k, NUM.includes(k) ? show(src[k]) : src[k] ?? ""])));
-		const missing = computed(() => [!f.resource && __("nguồn lực"), !(num(f.hospital_qty) > 0) && !f.is_excluded && __("định mức"), f.is_excluded && !f.exclude_reason && __("lý do loại trừ")].filter(Boolean).join(", "));
+		// Dòng theo ngày-máy, theo kỳ phải gắn với hệ thống hoặc một thiết bị (ASM-034-09); k chỉ cho dòng theo kết quả (DI-17).
+		const attachable = computed(() => props.paraclinical && ["DAY", "PERIOD"].includes(f.cost_level));
+		const kAllowed = computed(() => props.hasSystem && f.cost_level === "RESULT" && ["DRUG", "SUPPLY"].includes(f.component));
+		const kOn = computed(() => props.paraclinical && kAllowed.value && !!+f.apply_k);
+		const attachChoices = computed(() => (props.options.attach_to || []).filter((a) => props.hasSystem || a !== "Hệ thống xét nghiệm"));
+		watch(attachable, (on) => on && !f.attach_to && props.hasSystem && (f.attach_to = "Hệ thống xét nghiệm"));
+		const missing = computed(() => [!f.resource && __("nguồn lực"), !(num(f.hospital_qty) > 0) && !f.is_excluded && __("định mức"), f.is_excluded && !f.exclude_reason && __("lý do loại trừ"), attachable.value && !f.attach_to && __("gắn với"), attachable.value && f.attach_to === "Thiết bị" && !f.attach_equipment && __("thiết bị gắn với")].filter(Boolean).join(", "));
 		return {
-			f, missing, num, n2, __, LABEL: COMPONENT_LABEL,
+			f, missing, attachable, attachChoices, kAllowed, kOn, num, n2, __, LABEL: COMPONENT_LABEL,
 			title: props.line ? String(props.line.resource_label || "").replace(props.line.resource + " — ", "") : "",
 			material: computed(() => ["DRUG", "SUPPLY", "UTILITY"].includes(f.component)),
 			find: async (txt) => (await call("normcore.api.norm.search_resources", { norm_set: props.normSet, component: f.component, txt })).map((o) => ({ name: o.value, title: o.label.replace(o.value + " — ", "") })),
+			findEquipment: async (txt) => (await call("normcore.api.norm.search_resources", { norm_set: props.normSet, component: "EQUIPMENT", txt })).map((o) => ({ name: o.value, title: o.label.replace(o.value + " — ", "") })),
 			payload: () => {
 				const out = { resource_doctype: props.options.resource_doctype_by_component[f.component] };
 				FIELDS.forEach((k) => (out[k] = NUM.includes(k) ? num(f[k]) || 0 : f[k]));
 				out.headcount = f.component === "LABOR" ? f.headcount || 1 : 0;
-				if (!props.paraclinical) delete out.cost_level, delete out.apply_k;
-				if (props.line) delete out.component;
+				if (!props.paraclinical) for (const k of ["cost_level", "apply_k", "attach_to", "attach_equipment"]) delete out[k];
+				else {
+					if (!kAllowed.value) out.apply_k = 0;
+					out.attach_to = attachable.value ? f.attach_to || null : null;
+					out.attach_equipment = out.attach_to === "Thiết bị" ? f.attach_equipment || null : null;
+				}
+				if (props.templateItems.length) out.template_item = f.template_item || null;
+				else delete out.template_item;
 				return out;
 			},
 		};

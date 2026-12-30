@@ -2,7 +2,7 @@
 	<section class="card" style="flex:1 1 640px">
 		<h2>{{ __("Đơn giá của mặt hàng") }}</h2>
 		<p v-if="note" class="note e" role="alert">{{ note }}</p>
-		<p v-if="now && now.price">{{ __("Đang áp dụng") }}: <b>{{ dg(now.price.unit_price) }}</b><template v-if="now.norm_unit_price != null"> · {{ __("mỗi đơn vị định mức {0} đ", [n2(now.norm_unit_price)]) }}</template></p>
+		<p v-if="now && now.price">{{ __("Đang áp dụng") }}: <b>{{ dg(now.price.unit_price) }}</b> · {{ now.price.price_source }}<template v-if="now.norm_unit_price != null"> · {{ __("{0} đ mỗi {1}", [q4(now.norm_unit_price), now.norm_uom || __("đơn vị định mức")]) }}</template></p>
 		<p v-else-if="now" class="note w">{{ __("Hôm nay chưa có đơn giá nào có hiệu lực.") }}</p>
 		<ul v-if="now && now.warnings.length" class="note w"><li v-for="(w, i) in now.warnings" :key="i">{{ w.message || w }}</li></ul>
 		<div class="tw"><table class="t">
@@ -28,16 +28,17 @@
 </template>
 
 <script>
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { call, getList } from "../../api.js";
 import { toast } from "../../load.js";
-import { dg, n2, ngay } from "../../format.js";
+import { dg, ngay } from "../../format.js";
+import { q4 } from "../clinical/clinical.js";
 import { __ } from "../../i18n.js";
 
 // Đơn giá của một mặt hàng dưới form mặt hàng (NORM-115 T14): item.verify_price, cần tệp chứng từ (FR-RES-016).
 export default {
 	name: "ItemPrices",
-	props: { name: { type: String, required: true }, readOnly: Boolean },
+	props: { name: { type: String, required: true }, readOnly: Boolean, version: { type: String, default: "" } },
 	setup(props) {
 		const rows = ref([]);
 		const note = ref("");
@@ -52,12 +53,14 @@ export default {
 			}
 		};
 		const same = ref([]);
-		onMounted(async () => {
+		const all = async () => {
 			await load();
 			same.value = await call("normcore.api.item.get_equivalent_items", { item: props.name }).catch(() => []);
-		});
+		};
+		onMounted(all);
+		watch(() => props.version, all); // vừa lưu form
 		return {
-			rows, same, note, busy, now, dg, n2, ngay, __,
+			rows, same, note, busy, now, dg, q4, ngay, __,
 			verify: async (r) => {
 				busy.value = true;
 				note.value = "";

@@ -305,6 +305,9 @@ def export_file(file_type, run=None, service_cost=None, norm_set=None):
 	return _send(filename, content, file_type, NS, ns.name)
 
 
+BUNDLE_ERROR_SECONDS = 86400
+
+
 def _bundle_job_id(run):
 	return f"nc-export-bundle-{run}"
 
@@ -318,6 +321,7 @@ def export_bundle(run):
 
 	if is_job_enqueued(job_id):
 		return {"queued": False, "running": True}
+	frappe.cache().delete_value(_bundle_error_key(run))
 	frappe.enqueue(
 		"normcore.api.export.build_bundle",
 		queue="long",
@@ -328,6 +332,24 @@ def export_bundle(run):
 		deduplicate=True,
 	)
 	return {"queued": True, "job_id": job_id}
+
+
+def _bundle_error_key(run):
+	return f"nc_export_bundle_error:{run}"
+
+
+@frappe.whitelist()
+def get_bundle_status(run):
+	"""NORM-115 T62: tình trạng đóng gói hồ sơ cho màn hình hỏi định kỳ. Chỉ đọc, cần quyền đọc lần tính."""
+	_locked_run(run)
+	from frappe.utils.background_jobs import is_job_enqueued
+
+	recs = _bundle_records(run)
+	return {
+		"running": bool(is_job_enqueued(_bundle_job_id(run))),
+		"error": frappe.cache().get_value(_bundle_error_key(run)) or "",
+		"bundle": {"file_url": recs[0].file_url, "creation": recs[0].creation} if recs else None,
+	}
 
 
 def _bundle_files(run_doc, user):
@@ -413,6 +435,9 @@ def build_bundle(run, user):
 		if not frappe.flags.in_test:  # test dùng giao dịch của người gọi
 			frappe.db.rollback()
 		frappe.log_error(title=f"Xuất hồ sơ nén {run}")
+		frappe.cache().set_value(
+			_bundle_error_key(run), str(e) or type(e).__name__, expires_in_sec=BUNDLE_ERROR_SECONDS
+		)
 		notify.notify([user], _("Lỗi đóng gói hồ sơ {0}").format(run), RUN, run)
 		frappe.publish_realtime(
 			"nc_export_bundle", {"run": run, "status": "error", "message": str(e)}, user=user

@@ -7,6 +7,7 @@
 		</nav>
 		<NcSearch />
 		<NcBell />
+		<a class="hlp" href="#du-lieu" :aria-current="screen === 'du-lieu' ? 'page' : null">{{ __("Dữ liệu") }}</a>
 		<a class="hlp" :href="'#tro-giup' + (persona ? '/' + persona.key : '')">{{ __("Trợ giúp") }}</a>
 		<a class="who" href="#chon" :title="(persona ? __(persona.label) + ': ' : '') + boot.full_name">{{ persona ? __(persona.label) + ": " : "" }}{{ boot.full_name }}</a>
 	</header>

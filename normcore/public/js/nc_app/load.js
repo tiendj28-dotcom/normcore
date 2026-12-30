@@ -1,6 +1,6 @@
 // Nạp dữ liệu cho một màn hình và quy về 5 trạng thái của NcState (UI mục 3).
 import { ref, onBeforeUnmount, onMounted, watch } from "vue";
-import { NcError } from "./api.js";
+import { NcError, call } from "./api.js";
 
 export function useLoad(fetcher, deps) {
 	const state = ref("loading");
@@ -20,6 +20,13 @@ export function useLoad(fetcher, deps) {
 	onMounted(() => load());
 	if (deps) watch(deps, () => load());
 	return { state, data, error, reload: () => load(), refresh: () => load(true) };
+}
+
+// Người dùng có quyền thêm bản ghi loại này không: để không hiện nút chắc chắn bị máy chủ từ chối.
+export function useCanCreate(doctype) {
+	const can = ref(false);
+	onMounted(async () => (can.value = !!(await call("normcore.api.nc_data.get_list_spec", { doctype }).catch(() => ({}))).can_create));
+	return can;
 }
 
 // Một việc ghi: khóa nút khi đang chạy, lỗi hiện ngay trong khối, xong thì báo nổi. Trả false khi lỗi.
