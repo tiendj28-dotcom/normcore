@@ -126,7 +126,12 @@ export default {
 			if (e.key === "Escape") open.value = false;
 			else if (e.key === "ArrowDown") (e.preventDefault(), (active.value = Math.min(active.value + 1, options.value.length - 1)));
 			else if (e.key === "ArrowUp") (e.preventDefault(), (active.value = Math.max(active.value - 1, 0)));
-			else if (e.key === "Enter" && open.value && options.value[active.value]) (e.preventDefault(), pick(options.value[active.value]));
+			else if (e.key === "Enter" && open.value && props.modelValue && !query.value.trim() && !active.value) {
+				// Đã có giá trị, chưa gõ và chưa chọn dòng khác: giữ nguyên, không thay bằng dòng đầu danh sách.
+				e.preventDefault();
+				e.ncNext = true;
+				open.value = false;
+			} else if (e.key === "Enter" && open.value && options.value[active.value]) (e.preventDefault(), pick(options.value[active.value]));
 		};
 		return { listId, open, query, options, active, loading, shown, start, onInput, pick, clear, close, onKey, __ };
 	},

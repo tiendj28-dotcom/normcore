@@ -30,6 +30,7 @@ Menu "Thao tác khác" tự đóng; một đường tạo quy trình (`normcore.
 ### T62 — bù chức năng Desk còn thiếu (AMD-NORM115-06)
 Bản T61 ghi `/nc` đủ chức năng của Desk là chưa đúng. T62 rà lại từng form, danh sách, trang, báo cáo và bù; danh sách ở `docs/features/NORM-115/implementation-log.md`.
 - `api/nc_data.py`: danh sách, Excel, sửa và xóa nhiều dòng, lịch sử, bình luận, tệp, giao việc. `api/norm_notes.py`: ghi chú định mức.
+- `nc_app/enter.js`: Enter sang ô kế tiếp ở phiếu bấm giờ và form dòng định mức.
 - Màn "Dữ liệu" `#du-lieu`; `boot.screens` liệt kê màn ngoài vai mà người dùng mở được.
 - `api/test_nc_data.py` tự so mọi DocType, trường, bộ lọc chuẩn của Desk với `/nc`, nên thêm trường mới mà `/nc` thiếu thì test đỏ.
 
@@ -49,7 +50,6 @@ Bản T61 ghi `/nc` đủ chức năng của Desk là chưa đúng. T62 rà lạ
 - Đã thử trên site cục bộ với dữ liệu giả, chưa thử trên dữ liệu THU của site rà soát.
 - Nội dung do AI thật soạn chưa được thử; luồng đã thử khi AI không trả lời.
 - Trưởng khoa không đọc được NC Costing Run nên thấy mã thay cho tên lần tính; vẫn mở được bàn so sánh giá, độ nhạy và dữ liệu còn thiếu.
-- Lưới định mức chưa có Enter để sang ô kế tiếp như Desk.
 
 ## Sau khi triển khai
 `bench --site <site> migrate`, `bench build --app normcore`, rồi khởi động lại tiến trình web và worker.

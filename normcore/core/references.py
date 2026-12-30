@@ -19,10 +19,10 @@ def check_not_referenced(doc, method=None):
 			refs.append(ref)
 	if not refs:
 		return
-	listed = ", ".join(f"{dt} {name}" for dt, name in refs[:MAX_LISTED])
+	listed = ", ".join(f"{_(dt)} {name}" for dt, name in refs[:MAX_LISTED])
 	if len(refs) > MAX_LISTED:
 		listed += _(" và {0} bản ghi khác").format(len(refs) - MAX_LISTED)
 	frappe.throw(
-		_("Không xóa được {0} {1} vì đang được tham chiếu bởi: {2}").format(doc.doctype, doc.name, listed),
+		_("Không xóa được {0} {1} vì đang được tham chiếu bởi: {2}").format(_(doc.doctype), doc.name, listed),
 		frappe.LinkExistsError,
 	)

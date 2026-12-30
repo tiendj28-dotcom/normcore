@@ -1,5 +1,5 @@
 <template>
-	<form class="form-grid" @submit.prevent="$emit('save', payload())">
+	<form class="form-grid" @submit.prevent="$emit('save', payload())" @keydown.enter="enterNext">
 		<label>{{ __("Thành phần") }} *
 			<select v-model="f.component" @change="f.resource = ''"><option v-for="c in options.component" :key="c" :value="c">{{ LABEL[c] || c }}</option></select></label>
 		<NcPicker v-model="f.resource" :fetcher="find" :title="title" :label="__('Nguồn lực')" required />
@@ -21,6 +21,7 @@
 		<label v-if="f.is_excluded">{{ __("Lý do loại trừ") }} * <select v-model="f.exclude_reason"><option value="">—</option><option v-for="x in options.exclude_reason" :key="x" :value="x">{{ x }}</option></select></label>
 		<p v-if="error" class="note e full" role="alert">{{ error }}</p>
 		<div class="bs">
+			<span class="mut">{{ __("Enter sang ô kế tiếp, Ctrl+Enter để lưu.") }}</span>
 			<span v-if="missing" class="mut">{{ __("Còn thiếu: {0}", [missing]) }}</span>
 			<button type="button" class="b" @click="$emit('cancel')">{{ __("Hủy") }}</button>
 			<button type="submit" class="b p" :disabled="busy || !!missing">{{ line ? __("Lưu dòng") : __("Thêm dòng") }}</button>
@@ -34,6 +35,7 @@ import NcPicker from "./NcPicker.vue";
 import { call } from "../api.js";
 import { n2, num } from "../format.js";
 import { COMPONENT_LABEL } from "../names.js";
+import { enterNext } from "../enter.js";
 import { __ } from "../i18n.js";
 
 const FIELDS = ["component", "resource", "headcount", "hospital_qty", "uom", "wastage_rate", "wastage_reason", "basis", "basis_ref", "authority_qty", "authority_ref", "is_excluded", "exclude_reason", "cost_level", "apply_k", "attach_to", "attach_equipment", "template_item"];
@@ -56,7 +58,7 @@ export default {
 		watch(attachable, (on) => on && !f.attach_to && props.hasSystem && (f.attach_to = "Hệ thống xét nghiệm"));
 		const missing = computed(() => [!f.resource && __("nguồn lực"), !(num(f.hospital_qty) > 0) && !f.is_excluded && __("định mức"), f.is_excluded && !f.exclude_reason && __("lý do loại trừ"), attachable.value && !f.attach_to && __("gắn với"), attachable.value && f.attach_to === "Thiết bị" && !f.attach_equipment && __("thiết bị gắn với")].filter(Boolean).join(", "));
 		return {
-			f, missing, attachable, attachChoices, kAllowed, kOn, num, n2, __, LABEL: COMPONENT_LABEL,
+			enterNext, f, missing, attachable, attachChoices, kAllowed, kOn, num, n2, __, LABEL: COMPONENT_LABEL,
 			title: props.line ? String(props.line.resource_label || "").replace(props.line.resource + " — ", "") : "",
 			material: computed(() => ["DRUG", "SUPPLY", "UTILITY"].includes(f.component)),
 			find: async (txt) => (await call("normcore.api.norm.search_resources", { norm_set: props.normSet, component: f.component, txt })).map((o) => ({ name: o.value, title: o.label.replace(o.value + " — ", "") })),

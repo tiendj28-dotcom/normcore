@@ -60,6 +60,7 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 
 - [x] T61 `/nc` đủ chức năng của Desk, không còn liên kết sang Desk (AMD-NORM115-05) — done-when: `test_norm115_t61.py`, `test_nc_users.py`, `test_nc_form.py` xanh; nhập trên `/nc` đọc và sửa được ở Desk và ngược lại; ghi log
 - [x] T62 Bù mọi chức năng Desk còn thiếu trên `/nc` (AMD-NORM115-06) — done-when: `test_nc_data.py` tự so mọi DocType, trường, bộ lọc chuẩn của Desk với `/nc`; `test_norm115_t62_*.py` xanh; ghi log
+- [x] T63 Enter để nhập liền tay ở phiếu bấm giờ (như Desk) và form dòng định mức; thử trên trình duyệt bộ hồ sơ nén, thay tệp kế toán, xóa nhiều dòng — done-when: Playwright đạt; test liên quan xanh; ghi log
 
 ## Kết thúc
 

@@ -40,7 +40,7 @@
 						<p class="clk" role="timer" aria-live="off">{{ mmss(row(cur).sec) }}</p>
 						<button type="button" class="b x" :class="{ p: !row(cur).run }" @click="toggle(cur)">{{ row(cur).run ? __("Dừng") : row(cur).sec ? __("Bấm lại từ đầu") : __("Bắt đầu") }}</button>
 					</div>
-					<form v-if="canWrite" class="form-grid" @submit.prevent="addLine(cur)">
+					<form v-if="canWrite" ref="entry" class="form-grid" @submit.prevent="addLine(cur)" @keydown.enter="byKey">
 						<NcPicker v-if="row(cur).machine" v-model="row(cur).eq" doctype="NC Equipment" title-field="equipment_name" :label="__('Thiết bị')" required />
 						<label v-if="!row(cur).machine">{{ __("Chức danh") }} *
 							<select v-model="row(cur).job"><option value="">{{ __("Chọn chức danh") }}</option><option v-for="o in jobOptions(cur)" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
@@ -48,6 +48,7 @@
 						<label>{{ row(cur).machine ? __("Phút máy chạy") : __("Phút đo được") }} * <input v-model="row(cur).min" type="text" inputmode="decimal" placeholder="0,00" /></label>
 						<div class="bs">
 							<button type="submit" class="b p" :disabled="busy || !(row(cur).machine ? row(cur).eq : row(cur).job) || !(row(cur).edit ? num(row(cur).min) >= 0 : num(row(cur).min) > 0)">{{ row(cur).edit ? __("Lưu ca đã sửa") : __("Ghi ca") }}</button>
+							<span class="mut">{{ __("Enter sang ô kế tiếp; ở ô phút thì ghi ca và sang bước sau.") }}</span>
 							<button v-if="row(cur).edit" type="button" class="b" @click="resetRow(cur)">{{ __("Hủy sửa") }}</button>
 							<span v-if="overwrites(cur)" class="mut">{{ __("Bước này đã ghi {0} phút cho lựa chọn đó; ghi tiếp sẽ thay số cũ.", [overwrites(cur)]) }}</span>
 						</div>
@@ -95,7 +96,7 @@
 </template>
 
 <script>
-import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcPicker from "../../components/NcPicker.vue";
 import NcPager from "../../components/NcPager.vue";
@@ -105,6 +106,7 @@ import { packArg, readArg } from "./clinical.js";
 import NcName from "../../components/NcName.vue";
 import { call, getDoc, getList, save } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
+import { enterNext, focusField } from "../../enter.js";
 import { n0, n2, ngay, num } from "../../format.js";
 import { withNames } from "../../names.js";
 import { __ } from "../../i18n.js";
@@ -160,6 +162,20 @@ export default {
 			clearInterval(timers[s.step_id]);
 			rows[s.step_id] = blank(s);
 		};
+		// Ghi bằng Enter thì sang luôn bước sau, con trỏ vào ô đầu còn trống; bấm nút thì đứng yên.
+		const entry = ref(null);
+		let keyed = false;
+		const byKey = (e) => {
+			keyed = true;
+			enterNext(e);
+			keyed = false;
+		};
+		async function toNextStep() {
+			if (at.value < data.value.steps.length - 1) at.value++;
+			await nextTick();
+			const all = entry.value ? [...entry.value.querySelectorAll("input, select")] : [];
+			focusField(all.find((x) => !x.value) || all[0]);
+		}
 		const linesOf = (s) => (data.value && data.value.lines ? data.value.lines.filter((l) => l.step_id === s.step_id && (l.labor_minutes > 0 || l.machine_minutes > 0)) : []);
 		const toggle = (s) => {
 			const r = row(s);
@@ -233,9 +249,11 @@ export default {
 				Object.assign(row(l.step), { machine: !l.job_title, eq: l.equipment || "", job: l.job_title || "", n: l.headcount || 1, min: String(l.job_title ? l.labor_minutes : l.machine_minutes).replace(".", ","), edit: true });
 				window.scrollTo(0, 0);
 			},
+			entry, byKey,
 			mmss: (sec) => String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"),
-			addLine: (s) =>
-				run(async () => {
+			addLine: async (s) => {
+				const go = keyed && !row(s).edit;
+				const ok = await run(async () => {
 					const r = row(s);
 					const doc = await getDoc("NC Time Study", id);
 					// Phiếu mới đã có sẵn dòng của từng bước và chức danh: ghi vào dòng đó, chưa có mới thêm (server cấm trùng bước + chức danh).
@@ -245,7 +263,9 @@ export default {
 					else doc.lines.push({ doctype: "NC Time Study Line", step_id: s.step_id, ...(r.machine ? { equipment: r.eq } : { job_title: r.job }), ...values });
 					await save(doc);
 					resetRow(s);
-				}, __("Đã ghi ca: {0} · {1}", [s.step_title, id])),
+				}, __("Đã ghi ca: {0} · {1}", [s.step_title, id]));
+				if (ok && go) await toNextStep();
+			},
 			create: () =>
 				run(async () => {
 					const proc = nw.procedure || (await call("normcore.api.procedure.find_existing", { technical_service: nw.service, department: nw.department })).published;

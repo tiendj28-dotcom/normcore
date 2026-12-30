@@ -59,4 +59,8 @@
 - **Tính giá**: dịch vụ bị bỏ và lý do trước khi chạy, tính lại, đổi tên, so hai lần tính, giải trình mọi dòng đối soát, bộ hồ sơ nén, thay tệp kế toán.
 - **Giá**: lọc cơ sở, quy giá theo CPI, kịch bản, lý do trả lại, xác nhận nhiều khoa.
 - **Màn ngoài vai**: ai được Desk cho mở thì `/nc` cũng cho mở (`OPEN_SCREENS`).
-- **Khác Desk**: chưa có Enter để sang ô kế tiếp trong lưới định mức.
+- **Nhập liền tay (T63)**: Enter sang ô kế tiếp. Phiếu bấm giờ: Enter ở ô phút thì ghi ca và sang bước sau. Form dòng định mức: Ctrl+Enter lưu ngay.
+
+| Task | Lệnh | Kết quả | Commit |
+| :-- | :-- | :-- | :-- |
+| T63 | Playwright trên `ncck.test`; `run-tests` riêng `test_nc_data`, `test_feat_001`, `test_time_study`, `test_norm115_t62_*`; `pytest` unit; `check_conventions.py`; `ruff`; `build_rtm.py docs` | Sửa ghi chú T62: Enter của Desk nằm ở phiếu bấm giờ, không ở lưới định mức. Đã thử thật: Enter ở phiếu ba bước và form định mức; bộ hồ sơ nén tạo xong, tệp zip mở được; thay tệp kế toán đọc lại đúng, tệp hỏng thì báo lỗi và giữ tệp cũ; xóa ba chuyên khoa thì hai dòng mất, dòng đang dùng được giữ lại kèm lý do. Sửa thêm: Enter ở ô chọn đang có giá trị không còn thay bằng dòng đầu danh sách; thông báo không xóa được dùng tên tiếng Việt. Chỉ NC Admin có quyền xóa, theo ma trận. Chưa thử AI thật | xem git log |

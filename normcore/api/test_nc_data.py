@@ -136,6 +136,23 @@ class TestNcData(FrappeTestCase):
 		self.assertEqual(len(nc_data.bulk_delete(ITEM, [name])["errors"]), 1)
 		self.assertTrue(frappe.db.exists(ITEM, name))
 
+	def test_xoa_nhieu_dong_giu_dong_dang_dung_va_bao_ten_tieng_viet(self):
+		for code in ("CK-N115D-1", "CK-N115D-2"):
+			frappe.get_doc(
+				{"doctype": "NC Specialty", "specialty_code": code, "specialty_name": code}
+			).insert()
+		frappe.db.set_value(SERVICE, self.service, "specialty", "CK-N115D-2")
+		lang = frappe.local.lang
+		self.addCleanup(setattr, frappe.local, "lang", lang)
+		frappe.set_user(self.admin)
+		frappe.local.lang = "vi"
+		errors = nc_data.bulk_delete("NC Specialty", ["CK-N115D-1", "CK-N115D-2"])["errors"]
+		self.assertFalse(frappe.db.exists("NC Specialty", "CK-N115D-1"))
+		self.assertTrue(frappe.db.exists("NC Specialty", "CK-N115D-2"))
+		self.assertEqual(len(errors), 1)
+		self.assertIn(f"Dịch vụ kỹ thuật {self.service}", str(errors[0]))
+		self.assertNotIn("NC Specialty", str(errors[0]))
+
 	def test_xuat_excel_theo_quyen_va_khong_thanh_cong_thuc(self):
 		name = self._items(1)[0]
 		frappe.db.set_value(ITEM, name, "item_name", "=1+1")
