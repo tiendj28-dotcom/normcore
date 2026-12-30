@@ -24,6 +24,8 @@
 
 ## 2. Giữ ở Desk
 
+> Hết hiệu lực từ ngày 30/12/2026: các việc này đã có trên `/nc` (AMD-NORM115-05).
+
 Tạo người dùng, đặt mật khẩu, ma trận quyền, khóa API: việc hiếm, nhạy cảm, Frappe đã có màn hình và nhật ký.
 
 ## 3. Thứ tự đề xuất

@@ -50,6 +50,7 @@ PERSONAS = [
 			["xn.cl", "Kế hoạch chất lượng"],
 			["xn.nk", "Ngoại kiểm"],
 			["xn.dm", "Định mức một kết quả"],
+			["xn.xl", "Nhập Excel"],
 		],
 	),
 	_p("hd", "Hội đồng chuyên môn", ["NC Council Member"], [["hd.td", "Thẩm định"]]),
@@ -72,7 +73,7 @@ PERSONAS = [
 			["tc.gia.ss", "So sánh và giá"],
 		],
 		{  # NORM-115 T8: mười màn hình trước chỉ vào được qua Bản đồ
-			"Đầu vào": ["tc.dv.ts", "tc.dv.kt", "tc.dv.sl", "tc.dv.cls", "tc.tg.thieu"],
+			"Đầu vào": ["tc.dv.ts", "tc.dv.kt", "tc.dv.sl", "tc.dv.cls", "tc.tg.thieu", "tc.xl"],
 			"Tính giá": ["tc.kh", "tc.tg.kq", "tc.tg.gt", "tc.tg.dn", "tc.tg.ss"],
 			"Đối soát": ["tc.ds.cp", "tc.ds.vc"],
 			"So sánh và giá": ["tc.gia.tc", "tc.gia.ss", "tc.gia.pa", "tc.gia.xh"],
@@ -82,13 +83,23 @@ PERSONAS = [
 		"nl",
 		"Quản lý nguồn lực",
 		["NC Resource Manager"],
-		[["nl.mh", "Mặt hàng và đơn giá"], ["nl.tb", "Thiết bị và phòng"], ["nl.hs", "Hồ sơ tuân thủ"]],
+		[
+			["nl.mh", "Mặt hàng và đơn giá"],
+			["nl.tb", "Thiết bị và phòng"],
+			["nl.hs", "Hồ sơ tuân thủ"],
+			["nl.xl", "Nhập Excel"],
+		],
 	),
 	_p(
 		"vb",
 		"Quản lý văn bản",
 		["NC Document Controller"],
-		[["vb.tv", "Thư viện văn bản"], ["vb.dm", "Danh mục kỹ thuật"], ["vb.ax", "Ánh xạ hướng dẫn"]],
+		[
+			["vb.tv", "Thư viện văn bản"],
+			["vb.dm", "Danh mục kỹ thuật"],
+			["vb.ax", "Ánh xạ hướng dẫn"],
+			["vb.xl", "Nhập Excel"],
+		],
 	),
 	_p(
 		"qt",
@@ -96,11 +107,12 @@ PERSONAS = [
 		["NC Admin"],
 		[
 			["qt.vt", "Vai trò và quyền"],
-			["qt.nd", "Khoa và người dùng"],
-			["qt.xl", "Nhập từ Excel"],
+			["qt.nd", "Khoa, người dùng"],
+			["qt.dm", "Danh mục"],
+			["qt.xl", "Nhập Excel"],
 			["qt.mau", "Mẫu định mức"],
 			["qt.ai", "AI và mẫu lệnh"],
-			["qt.ts", "Tham số vận hành"],
+			["qt.ts", "Tham số"],
 		],
 	),
 	_p("ks", "Kiểm soát nội bộ", ["NC Auditor"], [["ks.nk", "Nhật ký"], ["ks.gt", "Truy vết một con số"]]),
@@ -108,7 +120,7 @@ PERSONAS = [
 		"tv",
 		"Tư vấn triển khai",
 		["NC Consultant"],
-		[["tv.bg", "Kết quả bấm giờ"], ["tv.gtc", "Giá tham chiếu"]],
+		[["tv.bg", "Kết quả bấm giờ"], ["tv.gtc", "Giá tham chiếu"], ["tv.xl", "Nhập Excel"]],
 	),
 ]
 

@@ -2,6 +2,7 @@
 Email Account và host_name là giá trị giả; Email Queue được tạo nhưng không mở kết nối SMTP."""
 
 from unittest.mock import patch
+from urllib.parse import quote
 
 import frappe
 
@@ -79,13 +80,15 @@ class EmailMixin:
 			rows.append((frozenset(rcpt), msg))
 		return rows
 
-	def _assert_mail(self, ref, doctype_slug, expected_users):
+	def _assert_mail(self, ref, doctype, expected_users):
 		rows = self._new_queue(ref)
 		got = frozenset().union(*[r for r, _ in rows]) if rows else frozenset()
 		self.assertEqual(got, frozenset(expected_users))
 		self.assertEqual(len(rows), len(expected_users))  # mỗi người một email
 		for _r, msg in rows:
-			self.assertIn(f"{HOST}/app/{doctype_slug}/{ref}", msg)
+			# NORM-115 T61 (AMD-NORM115-05): thư mở đúng bản ghi trên /nc thay cho /app
+			record = quote(f"{doctype}:{ref}", safe="")
+			self.assertIn(f"{HOST}/normcore/home?mo={record}", msg)
 		self.assertFalse(frappe.get_all("Email Queue", {"status": "Error", "creation": [">=", self._t0]}))
 
 
@@ -111,22 +114,20 @@ class TestProcedureEmailSteps(EmailMixin, test_home.HomeBase):
 		return test_home._as(user, wf.apply_action, self.name, action, **kw)
 
 	def test_TC_NOTI_01_email_tung_buoc_quy_trinh(self):
-		slug = "nc-clinical-procedure"
 		self._do(self.clin, "Gửi duyệt")
-		self._assert_mail(self.name, slug, {self.head})
+		self._assert_mail(self.name, DT, {self.head})
 		self._do(self.head, "Đồng ý")
-		self._assert_mail(self.name, slug, _role_users("NC Council Member"))
+		self._assert_mail(self.name, DT, _role_users("NC Council Member"))
 		self._do(self.sec, "Thông qua")
-		self._assert_mail(self.name, slug, _role_users("NC Director"))
+		self._assert_mail(self.name, DT, _role_users("NC Director"))
 		self._do(self.director, "Ban hành", decision_no="QĐ-N100", effective_date="2099-01-01")
-		self._assert_mail(self.name, slug, {self.clin})
+		self._assert_mail(self.name, DT, {self.clin})
 
 	def test_TC_NOTI_01_email_tung_buoc_quy_trinh_tu_choi(self):
-		slug = "nc-clinical-procedure"
 		self._do(self.clin, "Gửi duyệt")
 		self._new_queue(self.name)
 		self._do(self.head, "Từ chối", reason="Thiếu bước")
-		self._assert_mail(self.name, slug, {self.clin})
+		self._assert_mail(self.name, DT, {self.clin})
 
 
 class TestPriceProposalEmailSteps(EmailMixin, test_price_proposal.ActionCase):
@@ -135,19 +136,18 @@ class TestPriceProposalEmailSteps(EmailMixin, test_price_proposal.ActionCase):
 		self._email_setup()
 
 	def test_TC_NOTI_01_email_tung_buoc_phuong_an_gia(self):
-		slug = "nc-price-proposal"
 		self._two_departments()
 		name = self._submitted()
-		self._assert_mail(name, slug, {self.head, self.head2})
+		self._assert_mail(name, PDT, {self.head, self.head2})
 		self._act(self.head, name, "Xác nhận")
 		self.assertEqual(self._new_queue(name), [])
 		self._act(self.head2, name, "Xác nhận")
-		self._assert_mail(name, slug, _role_users("NC Director"))
+		self._assert_mail(name, PDT, _role_users("NC Director"))
 		self._act(self.dir, name, "Phê duyệt")
-		self._assert_mail(name, slug, {self.fin})
+		self._assert_mail(name, PDT, {self.fin})
 
 	def test_TC_NOTI_01_email_tung_buoc_phuong_an_gia_tu_choi(self):
 		name = self._submitted()
 		self._new_queue(name)
 		self._act(self.head, name, "Từ chối", reason="Giá cao")
-		self._assert_mail(name, "nc-price-proposal", {self.fin})
+		self._assert_mail(name, PDT, {self.fin})

@@ -34,7 +34,10 @@
 				<p class="mut">{{ __("Tác động ước tính") }}: {{ g.estimated_impact == null ? __("chưa tính được") : dg(g.estimated_impact) }}<template v-if="g.decision_reason"> · {{ __("Lý do") }}: {{ g.decision_reason }}</template><template v-if="g.change_request"> · {{ __("Yêu cầu sửa quy trình {0}", [g.change_request]) }}</template></p>
 				<div v-if="g.status === 'Mới' && det.can_decide && !readOnly" class="acts"><button type="button" class="b s p" :disabled="busy" @click="ask(g, 'Chấp nhận')">{{ g.requires_procedure_change ? __("Chuyển yêu cầu sửa quy trình") : __("Chấp nhận") }}</button><button type="button" class="b s" :disabled="busy" @click="ask(g, 'Từ chối')">{{ __("Từ chối") }}</button></div>
 			</div>
-			<button v-if="det.can_generate && !readOnly" type="button" class="b" :disabled="busy" @click="generate">{{ __("Sinh gợi ý") }}</button>
+			<div class="bs">
+				<button v-if="det.can_generate && !readOnly" type="button" class="b" :disabled="busy" @click="generate">{{ __("Sinh gợi ý") }}</button>
+				<button v-if="det.can_decide && !readOnly" type="button" class="b" :disabled="busy" @click="((req = { change: '', why: '' }), (dlgError = ''))">{{ __("Đề xuất sửa quy trình") }}</button>
+			</div>
 		</section>
 		<section v-if="det" class="card" style="flex:1 1 360px">
 			<h3>{{ __("Giá tham chiếu đã dùng") }}</h3>
@@ -58,6 +61,10 @@
 		</section>
 		<NcConfirm v-if="dlg" :title="dlg.decision === 'Từ chối' ? __('Từ chối gợi ý') : __('Chấp nhận gợi ý')" :ok-label="dlg.decision === 'Từ chối' ? __('Từ chối') : __('Chấp nhận')" :identity="{ name: cur.service_name, code: dlg.g.name }" :consequence="dlg.decision === 'Từ chối' ? __('Gợi ý được đánh dấu từ chối, không đổi giá.') : dlg.g.requires_procedure_change ? __('Gửi yêu cầu sửa quy trình tới trưởng khoa. Giá chưa đổi.') : __('Thay đổi được ghi vào kịch bản và giá kịch bản tính lại. Lần tính gốc không đổi.')" :valid="dlg.decision !== 'Từ chối' || !!reason.trim()" :busy="busy" :error="dlgError" @close="dlg = null" @ok="decide">
 			<label>{{ dlg.decision === "Từ chối" ? __("Lý do") + " *" : __("Ghi chú (tùy chọn)") }}<textarea v-model="reason" rows="3"></textarea></label>
+		</NcConfirm>
+		<NcConfirm v-if="req" :title="__('Đề xuất sửa quy trình')" :ok-label="__('Gửi đề xuất')" :identity="{ name: cur.service_name, code: cur.technical_service }" :consequence="__('Gửi yêu cầu tới trưởng khoa của khoa chủ trì. Giá chưa đổi.')" :valid="!!req.change.trim() && !!req.why.trim()" :busy="busy" :error="dlgError" @close="req = null" @ok="sendRequest">
+			<label>{{ __("Đề xuất thay đổi") }} *<textarea v-model="req.change" rows="3"></textarea></label>
+			<label>{{ __("Lý do") }} *<textarea v-model="req.why" rows="2"></textarea></label>
 		</NcConfirm>
 	</NcScreen>
 </template>
@@ -95,6 +102,7 @@ export default {
 		const dNote = ref("");
 		const dlg = ref(null);
 		const dlgError = ref("");
+		const req = ref(null);
 		const reason = ref("");
 		const busy = ref(false);
 		const cur = computed(() => rows.value.find((r) => r.service_cost === sel.value) || null);
@@ -161,6 +169,11 @@ export default {
 				dlg.value = null;
 				await work(loadDetail);
 				await loadScenario();
+			},
+			req,
+			sendRequest: async () => {
+				const x = req.value;
+				if (await work(() => call("normcore.api.scenario.request_procedure_change", { service_cost: sel.value, proposed_change: x.change.trim(), reason: x.why.trim() }), (r) => __("Đã gửi yêu cầu {0}", [r.change_request]) + (r.warnings.length ? ". " + r.warnings.join(" ") : ""), dlgError)) req.value = null;
 			},
 			newScenario: () => work(async () => {
 				const r = await call("normcore.api.scenario.create_scenario", { run: run.value });

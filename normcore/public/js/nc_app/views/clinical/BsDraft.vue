@@ -27,7 +27,7 @@
 				<div v-for="s in textSections" :key="s.key">
 					<h2>{{ s.title }}</h2>
 					<template v-if="p.can_edit && !readOnly"><textarea v-model="draft[s.key]" rows="3" :aria-label="s.title"></textarea>
-					<p v-if="hasHtml(s.value)" class="mut">{{ __("Phần này có định dạng từ trang quản trị; lưu ở đây sẽ chuyển thành chữ thuần.") }}</p></template>
+					<p v-if="hasHtml(s.value)" class="mut">{{ __("Phần này có định dạng (đậm, bảng, gạch đầu dòng); lưu ở đây sẽ chuyển thành chữ thuần.") }}</p></template>
 					<div v-else-if="p.sections_html && p.sections_html[s.key]" class="rich" v-html="p.sections_html[s.key]"></div>
 					<p v-else class="pre">—</p>
 				</div>
@@ -83,6 +83,8 @@
 						<button type="submit" class="b" :disabled="busy || !!missingNew">{{ __("Thêm bước") }}</button>
 					</div>
 				</form>
+				<Citations :procedure="arg" :rows="p.citations" :steps="p.steps" :sections="textSections" :can-edit="p.can_edit && !readOnly" @changed="refresh" />
+				<Consistency v-if="p.can_edit && !readOnly" :procedure="arg" />
 			</section>
 			<section class="card" style="flex:1 1 280px">
 				<h2>{{ __("Trạng thái") }}</h2>
@@ -134,6 +136,8 @@ import NcConfirm from "../../components/NcConfirm.vue";
 import NcName from "../../components/NcName.vue";
 import NcPicker from "../../components/NcPicker.vue";
 import ResourceList from "../../components/ResourceList.vue";
+import Citations from "./Citations.vue";
+import Consistency from "./Consistency.vue";
 import { call, getList } from "../../api.js";
 import { useLoad, toast, toastNext } from "../../load.js";
 import { __ } from "../../i18n.js";
@@ -142,10 +146,10 @@ import { ngayGio } from "../../format.js";
 const PHASES = ["Chuẩn bị", "Thực hiện", "Theo dõi", "Kết thúc"];
 
 // bs.soan (SCR-DSK-009; NORM-115 T2, T7, G40): phần văn bản, bước, nguồn lực, đề xuất AI, phiên bản, tải tệp, Gửi trưởng khoa.
-// Trích dẫn văn bản và kiểm nhất quán vẫn làm ở trang quản trị (screens.js DESK).
+// Trích dẫn văn bản: Citations.vue; kiểm nhất quán: Consistency.vue (NORM-115 T61).
 export default {
 	name: "BsDraft",
-	components: { NcScreen, NcConfirm, NcName, NcPicker, ResourceList },
+	components: { NcScreen, NcConfirm, NcName, NcPicker, ResourceList, Citations, Consistency },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload: hardReload } = useLoad(() => (props.arg ? call("normcore.api.procedure.get_procedure", { name: props.arg }) : myDrafts()));
@@ -164,7 +168,7 @@ export default {
 		const draft = reactive({});
 		const p = computed(() => (props.arg ? data.value : null));
 		const drafts = computed(() => (!props.arg && data.value ? data.value.drafts : []));
-		// Phần có HTML từ trang quản trị: ô nhập hiện chữ thuần, giữ xuống dòng (ASM-NORM115-11).
+		// Phần có HTML: ô nhập hiện chữ thuần, giữ xuống dòng (ASM-NORM115-11).
 		const plain = (v) => {
 			if (!/<[a-z][\s\S]*>/i.test(v || "")) return v || "";
 			const doc = new DOMParser().parseFromString(String(v).replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>/gi, "\n"), "text/html");
@@ -298,7 +302,7 @@ export default {
 		}
 		const proc = () => props.arg;
 		return {
-			drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, missingNew, editing, edit, startEdit, move,
+			refresh, drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, missingNew, editing, edit, startEdit, move,
 			recalling, recallReason, recall, canRecall: computed(() => !props.readOnly && !!review.value && review.value.actions.includes("Rút lại")),
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),

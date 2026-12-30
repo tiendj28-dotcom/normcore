@@ -38,6 +38,12 @@
 			<div v-if="canEdit && d.meta.is_paraclinical" class="form-grid">
 				<label>{{ __("Số xét nghiệm bình quân trên một ống mẫu") }}<input type="text" inputmode="decimal" :value="show(d.doc.tests_per_tube)" @change="saveHead($event.target.value)" /></label>
 			</div>
+			<div class="acts">
+				<button type="button" class="b s" :disabled="busy" @click="file('normcore.api.norm.export_norm_set', { name: arg })">{{ __("Tải Excel") }}</button>
+				<button v-if="d.doc.status === 'Đã khóa'" type="button" class="b s" :disabled="busy" @click="file('normcore.api.export.export_file', { file_type: 'norm_set_pdf', norm_set: arg })">{{ __("Tải PDF") }}</button>
+				<a v-if="canEdit" class="b s" :href="'#' + (screen === 'xn.dm' ? 'dd.kq' : 'bs.kq')">{{ __("Áp kết quả bấm giờ") }}</a>
+			</div>
+			<p v-if="d.doc.needs_update" class="note w"><b>{{ __("Cần cập nhật theo quy trình mới.") }}</b> <span class="pre">{{ d.doc.step_change_note }}</span></p>
 			<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 			<p v-for="w in d.warnings" :key="w.code || w" class="note w">{{ w.message || w }}</p>
 			<p v-for="b in d.set_blockers" :key="b" class="note w">{{ b }}</p>
@@ -77,6 +83,8 @@
 				<button v-else-if="canEdit && !g.removed" type="button" class="b s" :disabled="busy" @click="openForm(g, null)">{{ __("Thêm dòng") }}</button>
 			</div>
 		</section>
+		<LinkAi v-if="d && !confirmMode" :key="'l' + arg" :norm-set="arg" :read-only="readOnly" @changed="refresh" />
+		<ClsNormAi v-if="d && d.doc.test_system && !confirmMode" :key="'c' + arg" :name="d.doc.test_system" :read-only="readOnly" @changed="refresh" />
 		<NcConfirm v-if="deleting" :title="__('Xóa dòng định mức')" :ok-label="__('Xóa')" :identity="{ name: res(deleting).name, code: deleting.line_id }" :consequence="__('Dòng bị xóa khỏi bộ định mức; mã dòng không dùng lại.')" :busy="busy" @close="deleting = null" @ok="removeLine" />
 		<NcConfirm v-if="dup" :title="__('Dòng trùng nguồn lực')" :ok-label="__('Vẫn lưu')" :consequence="__('Bước này đã có dòng cùng nguồn lực: {0}. Vẫn lưu dòng này?', [dup.lines])" :busy="busy" @close="dup = null" @ok="saveLine(dup.values, true)" />
 		<NcConfirm v-if="confirm" :title="__('Xác nhận chuyên môn')" :ok-label="__('Xác nhận chuyên môn')" :identity="confirm.identity" :consequence="__('Bộ định mức chuyển cho Tài chính khóa. Khoa không sửa được nữa.')" :warnings="confirm.warnings" :busy="busy" :error="confirmError" @close="confirm = null" @ok="doConfirmSet" />
@@ -102,6 +110,9 @@ import NcConfirm from "../../components/NcConfirm.vue";
 import NcName from "../../components/NcName.vue";
 import NcPager from "../../components/NcPager.vue";
 import NcPicker from "../../components/NcPicker.vue";
+import LinkAi from "./LinkAi.vue";
+import ClsNormAi from "./ClsNormAi.vue";
+import { download } from "../../upload.js";
 import NormLineForm from "../../components/NormLineForm.vue";
 import { COMPONENT_LABEL } from "../../names.js";
 import { lockWarningLines } from "../../warnings.js";
@@ -116,7 +127,7 @@ const STATES = ["Nháp", "Đã xác nhận chuyên môn", "Đã khóa", "Đã th
 // confirm_line, confirm_set, create_norm_set, copy_norm_set, new_version. Tiền tạm tính lấy nguyên từ API; client không nhân, không cộng.
 export default {
 	name: "NormSet",
-	components: { NcScreen, NcConfirm, NcName, NcPager, NcPicker, NormLineForm },
+	components: { NcScreen, NcConfirm, NcName, NcPager, NcPicker, NormLineForm, LinkAi, ClsNormAi },
 	props: { arg: { type: String, default: "" }, screen: { type: String, default: "bs.dm" }, readOnly: Boolean, confirmMode: Boolean },
 	setup(props) {
 		const view = () => call("normcore.api.norm_view.get_norm_view", { norm_set: props.arg });
@@ -224,6 +235,7 @@ export default {
 			await refresh();
 		}
 		return {
+			refresh, file: (method, args) => run(() => download(method, args)),
 			state, error, reload, d, busy, note, progress, picked, confirm, confirmError, form, formError, deleting, dup, copying, copyTo, has, q, fState, start, list, nw, findProcedure, STATES,
 			LABEL: COMPONENT_LABEL,
 			page: computed(() => list.value.slice(start.value, start.value + 50)),

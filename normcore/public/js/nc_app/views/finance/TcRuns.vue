@@ -1,7 +1,9 @@
 <template>
-	<NcScreen :title="__('Các lần tính giá')" :sub="__('Chạy, khóa và xem kết quả từng lần tính.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
+	<NcForm v-if="editing" :key="arg" doctype="NC Costing Run" :name="record" :label="__('lần tính giá')" :back="record ? link(record) : '#tc.tg.kq'" :open="link" :intro="__('Bỏ trống phạm vi khoa và dịch vụ thì tính mọi dịch vụ đủ điều kiện. Lưu xong bấm Chạy tính giá ở màn danh sách.')" :frozen-text="__('Lần tính đã chạy nên không sửa đầu vào được. Nhân bản để tính với đầu vào khác.')" :read-only="readOnly" />
+	<NcScreen v-else :title="__('Các lần tính giá')" :sub="__('Chạy, khóa và xem kết quả từng lần tính.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 320px;max-width:420px">
 			<h2>{{ __("Lần tính") }}</h2>
+			<div v-if="!readOnly" class="bs"><a class="b p" href="#tc.tg.kq/+">{{ __("Tạo lần tính giá") }}</a></div>
 			<label>{{ __("Tìm") }}<input v-model="q" type="search" :placeholder="__('Tên, mã hoặc trạng thái')" /></label>
 			<ul class="ql sc">
 				<li v-for="r in shown" :key="r.name">
@@ -21,7 +23,16 @@
 					<button v-if="cur.status === 'Đã tính'" type="button" class="b p" :disabled="busy" @click="askLock">{{ __("Khóa lần tính") }}</button>
 					<button type="button" class="b" :disabled="cur.status !== 'Đã khóa' || busy" :title="cur.status !== 'Đã khóa' ? __('Chỉ kiểm tra được khi lần tính đã khóa') : null" @click="verify">{{ __("Kiểm tra số liệu đã khóa") }}</button>
 					<button type="button" class="b" :disabled="busy" @click="askDup">{{ __("Nhân bản") }}</button>
-					<a class="b" :href="'#tc.gia.ss/' + encodeURIComponent(cur.name)">{{ __("So sánh giá") }}</a>
+					<a v-if="cur.status === 'Nháp' || cur.status === 'Tính lỗi'" class="b" :href="'#tc.tg.kq/sua:' + encodeURIComponent(cur.name)">{{ __("Sửa đầu vào") }}</a>
+				</div>
+				<div class="acts">
+					<a v-if="!DONE.includes(cur.status)" class="b s" :href="'#tc.tg.thieu/' + encodeURIComponent(cur.name)">{{ __("Dữ liệu còn thiếu") }}</a>
+					<template v-if="DONE.includes(cur.status)">
+						<a class="b s" :href="'#tc.ds.cp/' + encodeURIComponent(cur.name)">{{ __("Đối soát chi phí") }}</a>
+						<a class="b s" :href="'#tc.ds.vc/' + encodeURIComponent(cur.name)">{{ __("Đối soát vật chất") }}</a>
+						<a class="b s" :href="'#tc.gia.ss/' + encodeURIComponent(cur.name)">{{ __("So sánh giá") }}</a>
+					</template>
+					<a v-if="cur.status === 'Đã khóa' && !readOnly" class="b s" :href="'#tc.gia.pa/+' + encodeURIComponent(cur.name)">{{ __("Lập phương án giá") }}</a>
 				</div>
 				<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 				<p v-if="msg" class="note" role="status">{{ msg }}</p>
@@ -56,6 +67,7 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
+import NcForm from "../../components/NcForm.vue";
 import NcName from "../../components/NcName.vue";
 import { call, getList } from "../../api.js";
 import { useLoad, toast, toastNext } from "../../load.js";
@@ -67,7 +79,7 @@ import { __ } from "../../i18n.js";
 // (views/index.js `keep`), nên danh sách giữ vị trí cuộn. Ghi qua start_costing, lock_run, verify_snapshot, duplicate_run.
 export default {
 	name: "TcRuns",
-	components: { NcScreen, NcConfirm, NcName },
+	components: { NcScreen, NcConfirm, NcForm, NcName },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload, refresh } = useLoad(async () => {
@@ -90,7 +102,7 @@ export default {
 		let timer = 0;
 		async function loadResults() {
 			const my = ++token;
-			if (!props.arg) return void (detail.value = null);
+			if (!props.arg || props.arg === "+" || props.arg.startsWith("sua:")) return void (detail.value = null);
 			try {
 				const r = await call("normcore.api.costing.get_run_results", { run: props.arg });
 				if (my === token) detail.value = r;
@@ -113,8 +125,13 @@ export default {
 			}, 3000);
 		});
 		onBeforeUnmount(() => clearInterval(timer));
+		// #tc.tg.kq/+ thêm mới, #tc.tg.kq/sua:<mã> sửa đầu vào (NORM-115 T61); về danh sách thì nạp lại.
+		const editing = computed(() => props.arg === "+" || props.arg.startsWith("sua:"));
+		watch(editing, (v) => v || refresh());
 		const label = () => (cur.value.title || "") + " · " + cur.value.name;
 		return {
+			editing, DONE: ["Đã tính", "Đã khóa"], link: (name) => "#tc.tg.kq/" + encodeURIComponent(name),
+			record: computed(() => (props.arg.startsWith("sua:") ? props.arg.slice(4) : "")),
 			state, error, reload, cur, q, detail, note, msg, busy, dlg, dlgError, newTitle, opened, dg, n0, ngay, __,
 			shown: computed(() => {
 				const t = q.value.trim().toLowerCase();

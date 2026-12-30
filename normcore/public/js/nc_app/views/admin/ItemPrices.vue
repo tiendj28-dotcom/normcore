@@ -2,6 +2,9 @@
 	<section class="card" style="flex:1 1 640px">
 		<h2>{{ __("Đơn giá của mặt hàng") }}</h2>
 		<p v-if="note" class="note e" role="alert">{{ note }}</p>
+		<p v-if="now && now.price">{{ __("Đang áp dụng") }}: <b>{{ dg(now.price.unit_price) }}</b><template v-if="now.norm_unit_price != null"> · {{ __("mỗi đơn vị định mức {0} đ", [n2(now.norm_unit_price)]) }}</template></p>
+		<p v-else-if="now" class="note w">{{ __("Hôm nay chưa có đơn giá nào có hiệu lực.") }}</p>
+		<ul v-if="now && now.warnings.length" class="note w"><li v-for="(w, i) in now.warnings" :key="i">{{ w.message || w }}</li></ul>
 		<div class="tw"><table class="t">
 			<thead><tr><th>{{ __("Mã đơn giá") }}</th><th class="num">{{ __("Đơn giá") }}</th><th>{{ __("Nguồn") }}</th><th>{{ __("Chứng từ") }}</th><th>{{ __("Hiệu lực") }}</th><th>{{ __("Xác minh") }}</th><th></th></tr></thead>
 			<tbody>
@@ -17,6 +20,10 @@
 			</tbody>
 		</table></div>
 		<a v-if="!readOnly" class="b" :href="'#nl.mh/gia:+item=' + encodeURIComponent(name)">{{ __("Thêm đơn giá") }}</a>
+		<template v-if="same.length">
+			<h3>{{ __("Mặt hàng tương đương") }}</h3>
+			<ul><li v-for="x in same" :key="x.name"><a :href="'#nl.mh/' + encodeURIComponent(x.name)">{{ x.item_name }}</a> <small class="mut">{{ x.name }} · {{ x.uom }}</small></li></ul>
+		</template>
 	</section>
 </template>
 
@@ -24,7 +31,7 @@
 import { onMounted, ref } from "vue";
 import { call, getList } from "../../api.js";
 import { toast } from "../../load.js";
-import { dg, ngay } from "../../format.js";
+import { dg, n2, ngay } from "../../format.js";
 import { __ } from "../../i18n.js";
 
 // Đơn giá của một mặt hàng dưới form mặt hàng (NORM-115 T14): item.verify_price, cần tệp chứng từ (FR-RES-016).
@@ -35,16 +42,22 @@ export default {
 		const rows = ref([]);
 		const note = ref("");
 		const busy = ref(false);
+		const now = ref(null);
 		const load = async () => {
+			now.value = await call("normcore.api.item.get_effective_price", { item: props.name }).catch(() => null);
 			try {
 				rows.value = await getList("NC Item Price", { item: props.name }, ["name", "price_code", "unit_price", "price_source", "document_no", "attachment", "valid_from", "valid_to", "verification_status"], { order_by: "valid_from desc" });
 			} catch (e) {
 				note.value = e.message;
 			}
 		};
-		onMounted(load);
+		const same = ref([]);
+		onMounted(async () => {
+			await load();
+			same.value = await call("normcore.api.item.get_equivalent_items", { item: props.name }).catch(() => []);
+		});
 		return {
-			rows, note, busy, dg, ngay, __,
+			rows, same, note, busy, now, dg, n2, ngay, __,
 			verify: async (r) => {
 				busy.value = true;
 				note.value = "";

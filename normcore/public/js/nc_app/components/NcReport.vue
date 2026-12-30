@@ -22,7 +22,7 @@
 				</table>
 			</div>
 			<slot name="extra" />
-			<p class="mut sm"><a :href="deskUrl" target="_blank" rel="noopener">{{ __("Mở báo cáo trên trang quản trị") }}</a></p>
+			<p v-if="rows.length"><button type="button" class="b" :disabled="busy" @click="excel">{{ __("Tải Excel") }}</button> <span v-if="note" class="note e" role="alert">{{ note }}</span></p>
 		</section>
 	</NcScreen>
 </template>
@@ -32,10 +32,10 @@ import { computed, reactive, ref } from "vue";
 import NcScreen from "./NcScreen.vue";
 import NcPicker from "./NcPicker.vue";
 import { getList, runReport } from "../api.js";
-import { useLoad } from "../load.js";
+import { useLoad, useWork } from "../load.js";
 import { n0, n2, ngay } from "../format.js";
 import { __ } from "../i18n.js";
-import { deskUrlFromSlug } from "../desk.js";
+import { download } from "../upload.js";
 
 // Màn hình báo cáo chỉ đọc: frappe.desk.query_report.run; số liệu nguyên từ server, client chỉ định dạng.
 const NUM = new Set(["Currency", "Float", "Int", "Percent"]);
@@ -48,12 +48,15 @@ export default {
 		sub: { type: String, default: "" },
 		emptyText: { type: String, default: "" },
 		fields: { type: Array, default: () => [] }, // [[khóa bộ lọc, nhãn, kiểu input]]
+		arg: { type: String, default: "" }, // lần tính mở sẵn
 		readOnly: Boolean,
 		fromRun: Boolean, // lấy bộ lọc từ một lần tính giá (NORM-115 G22)
 		preset: { type: Object, default: () => ({}) }, // bộ lọc điền sẵn
 	},
 	setup(props) {
 		const values = reactive({ ...props.preset });
+		const filters = () => Object.fromEntries(Object.entries(values).filter(([, v]) => v));
+		const { busy, note, work } = useWork();
 		const applied = ref(0);
 		const run = ref("");
 		const runs = ref([]);
@@ -66,12 +69,11 @@ export default {
 		const { state, data, error, reload } = useLoad(async () => {
 			if (props.fromRun && !runs.value.length) {
 				runs.value = await getList("NC Costing Run", { based_on_run: ["is", "not set"] }, ["name", "title", "status", ...FROM], { order_by: "creation desc", limit_page_length: 0 });
-				run.value = runs.value.length ? runs.value[0].name : "";
-				if (run.value) FROM.forEach((k) => (values[k] = runs.value[0][k]));
+				const pick = runs.value.find((r) => r.name === props.arg) || runs.value[0];
+				run.value = pick ? pick.name : "";
+				if (pick) FROM.forEach((k) => (values[k] = pick[k]));
 			}
-			const filters = {};
-			Object.keys(values).forEach((k) => values[k] && (filters[k] = values[k]));
-			return runReport(props.report, filters);
+			return runReport(props.report, filters());
 		}, [applied]);
 		const cols = computed(() =>
 			((data.value && data.value.columns) || []).map((c) =>
@@ -86,8 +88,9 @@ export default {
 			if (c.fieldtype === "Date") return ngay(v);
 			return v;
 		};
-		const deskUrl = deskUrlFromSlug("query-report", props.report);
-		return { run, runs, fill, values, applied, state, error, reload, cols, rows, show, deskUrl, message: computed(() => (data.value && data.value.message) || ""), __ };
+		// Tệp do Frappe dựng, cùng quyền xuất với báo cáo gốc.
+		const excel = () => work(() => download("frappe.desk.query_report.export_query", { report_name: props.report, file_format_type: "Excel", filters: JSON.stringify(filters()), visible_idx: JSON.stringify(data.value.result.map((_, i) => i)) }));
+		return { run, runs, fill, values, applied, state, error, reload, cols, rows, show, busy, note, excel, message: computed(() => (data.value && data.value.message) || ""), __ };
 	},
 };
 </script>

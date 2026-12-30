@@ -62,7 +62,8 @@ class TestNcForm(FrappeTestCase):
 			nc_form.save_form("NC Item", {"item_name": "x"}, name)
 		for doctype in nc_form.FORMS:
 			with self.assertRaises(frappe.PermissionError, msg=doctype):
-				nc_form.get_form(doctype) if doctype != "NC Settings" else nc_form.save_form(doctype, {})
+				single = frappe.get_meta(doctype).issingle  # trang cấu hình: được xem, không được ghi
+				nc_form.save_form(doctype, {}) if single else nc_form.get_form(doctype)
 			with self.assertRaises(frappe.PermissionError, msg=doctype):
 				nc_form.save_form(doctype, {})
 
@@ -75,7 +76,7 @@ class TestNcForm(FrappeTestCase):
 			nc_form.save_form("NC Settings", {"price_valid_months": 1})
 
 	def test_doctype_ngoai_danh_sach_bi_tu_choi(self):
-		for doctype in ("User", "NC Clinical Procedure", "NC AI Settings", "NC Norm Set", "DocPerm"):
+		for doctype in ("User", "NC Clinical Procedure", "NC Prompt Template", "NC Norm Set", "DocPerm"):
 			with self.assertRaises(frappe.PermissionError):
 				nc_form.get_form(doctype)
 			with self.assertRaises(frappe.PermissionError):
@@ -103,20 +104,25 @@ class TestNcForm(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):  # FR-RES-016: xác minh cần tệp chứng từ
 			nc_form.save_form("NC Item Price", {"verification_status": "Đã xác minh"}, price)
 
-	def test_dich_vu_chi_gan_khoa(self):
+	def test_dich_vu_sua_va_gan_khoa(self):
+		"""AMD-NORM115-05: chủ dự án yêu cầu /nc sửa, thêm được dịch vụ như Desk (trước đó chỉ gán khoa)."""
 		frappe.set_user(self.document)
-		before = frappe.db.get_value("NC Technical Service", self.service, "service_name")
+		frappe.db.set_value("NC Technical Service", self.service, "out_of_catalog", 1)
 		form = nc_form.get_form("NC Technical Service", self.service)
 		rows = [{"department": self.department}, {"department": self.other_department}]
 		nc_form.save_form(
 			"NC Technical Service",
-			{"service_name": "Tên khác", "departments": rows},
+			{"service_name": "Tên khác", "out_of_catalog": 0, "departments": rows},
 			self.service,
 			form["modified"],
 		)
 		doc = frappe.get_doc("NC Technical Service", self.service)
-		self.assertEqual(doc.service_name, before)
+		self.assertEqual(
+			(doc.service_name, doc.out_of_catalog), ("Tên khác", 1)
+		)  # cờ danh mục chỉ đặt lúc tạo
 		self.assertEqual({r.department for r in doc.departments}, {self.department, self.other_department})
+		self.assertTrue(nc_form.get_form("NC Technical Service")["can_write"])
+		frappe.set_user(self.clinician)
 		with self.assertRaises(frappe.PermissionError):
 			nc_form.get_form("NC Technical Service")
 
@@ -161,6 +167,71 @@ class TestNcForm(FrappeTestCase):
 			if config.get("create", True):
 				form = nc_form.get_form(doctype)
 				self.assertTrue(nc_form._all_fields(form["sections"]), doctype)
+
+	# ---- T61 ----
+
+	def test_khoa_ai_khong_bao_gio_tra_ve(self):
+		from frappe.utils.password import get_decrypted_password
+
+		key = lambda: get_decrypted_password(  # noqa: E731
+			"NC AI Settings", "NC AI Settings", field, raise_exception=False
+		)
+		field = next(
+			f.fieldname for f in frappe.get_meta("NC AI Settings").fields if f.fieldtype == "Password"
+		)
+		secret = frappe.generate_hash(length=20)
+		frappe.set_user(self.admin)
+		nc_form.save_form("NC AI Settings", {field: secret})
+		form = nc_form.get_form("NC AI Settings")
+		self.assertNotIn(secret, frappe.as_json(form))
+		row = next(f for f in nc_form._all_fields(form["sections"]) if f["fieldname"] == field)
+		self.assertTrue(row["has_value"])
+		nc_form.save_form("NC AI Settings", {field: None})  # để nguyên ô khóa thì giữ khóa cũ
+		self.assertEqual(key(), secret)
+		nc_form.save_form("NC AI Settings", {field: ""})
+		self.assertFalse(key())
+
+	def test_xoa_theo_quyen(self):
+		frappe.set_user(self.admin)
+		name = nc_form.save_form("NC Specialty", {"specialty_code": "CK-N115", "specialty_name": "Khoa thử"})[
+			"name"
+		]
+		self.assertTrue(nc_form.get_form("NC Specialty", name)["can_delete"])
+		for user in (self.auditor, self.clinician):
+			frappe.set_user(user)
+			with self.assertRaises(frappe.PermissionError):
+				nc_form.delete_record("NC Specialty", name)
+		frappe.set_user(self.admin)
+		nc_form.delete_record("NC Specialty", name)
+		self.assertFalse(frappe.db.exists("NC Specialty", name))
+		with self.assertRaises(frappe.PermissionError):
+			nc_form.delete_record("NC Settings", "NC Settings")
+		with self.assertRaises(frappe.PermissionError):
+			nc_form.delete_record("User", self.clinician)
+
+	def test_du_lieu_hai_ben_dung_chung(self):
+		"""Nhập ở /nc thì Desk mở, sửa, lưu được; sửa ở Desk thì /nc thấy ngay."""
+		from frappe.desk.form.load import getdoc
+		from frappe.desk.form.save import savedocs
+
+		name = self._new_item()
+		frappe.response.docs = []
+		getdoc("NC Item", name)
+		desk = frappe.response.docs[0]
+		self.assertEqual((desk.item_name, desk.owner), ("Găng tay", self.resource))
+		desk.item_name = "Găng sửa trên Desk"
+		savedocs(frappe.as_json(desk.as_dict()), "Save")
+		form = nc_form.get_form("NC Item", name)
+		self.assertEqual(form["values"]["item_name"], "Găng sửa trên Desk")
+		nc_form.save_form("NC Item", {"item_name": "Găng sửa trên nc"}, name, form["modified"])
+		frappe.response.docs = []
+		getdoc("NC Item", name)
+		self.assertEqual(frappe.response.docs[0].item_name, "Găng sửa trên nc")
+		# bản ghi tạo ở Desk
+		new = frappe.new_doc("NC Item").update(self._item_values(item_code="VT-N115-D"))
+		new = {**new.as_dict(), "name": "new-nc-item-1", "__islocal": 1}
+		savedocs(frappe.as_json(new), "Save")
+		self.assertEqual(nc_form.get_form("NC Item", "VT-N115-D")["values"]["item_name"], "Găng tay")
 
 	def test_nguoi_dung_cua_khoa_chi_quan_tri(self):
 		frappe.set_user(self.admin)

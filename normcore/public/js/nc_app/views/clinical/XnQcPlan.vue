@@ -1,5 +1,5 @@
 <template>
-	<NcForm v-if="arg" doctype="NC QC Plan" :name="arg === '+' ? '' : arg" :label="__('kế hoạch chất lượng')" back="#xn.cl" :open="link" :read-only="readOnly" />
+	<NcForm v-if="arg" doctype="NC QC Plan" :name="arg === '+' ? '' : arg" :label="__('kế hoạch chất lượng')" back="#xn.cl" :open="link" :after="QcExtra" :read-only="readOnly" />
 	<NcScreen v-else :title="__('Kế hoạch chất lượng')" :sub="__('Số xét nghiệm nội kiểm và chuẩn máy ước tính mỗi năm.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<div v-if="!readOnly" class="bs"><a class="b p" href="#xn.cl/+">{{ __("Thêm kế hoạch chất lượng") }}</a></div>
@@ -27,6 +27,7 @@ import NcScreen from "../../components/NcScreen.vue";
 import NcForm from "../../components/NcForm.vue";
 import NcName from "../../components/NcName.vue";
 import { call } from "../../api.js";
+import QcExtra from "./QcExtra.vue";
 import { useLoad } from "../../load.js";
 import { n0 } from "../../format.js";
 import { __ } from "../../i18n.js";
@@ -38,7 +39,7 @@ export default {
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup() {
 		const { state, data, error, reload } = useLoad(() => call("normcore.api.qc_plan.list_plans"));
-		return { state, error, reload, rows: computed(() => data.value || []), n0, link: (name) => "#xn.cl/" + encodeURIComponent(name), __ };
+		return { state, error, reload, rows: computed(() => data.value || []), n0, QcExtra, link: (name) => "#xn.cl/" + encodeURIComponent(name), __ };
 	},
 };
 </script>

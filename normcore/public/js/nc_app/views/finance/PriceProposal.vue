@@ -1,6 +1,6 @@
 <template>
 	<NcScreen :title="d ? __('Phương án giá · {0}', [d.doc.title]) : __('Phương án giá')" :sub="d ? [d.doc.name, d.doc.costing_run].join(' · ') : __('Chọn một phương án giá.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
-		<section v-if="!arg" class="card" style="flex:2 1 560px">
+		<section v-if="!d" class="card" style="flex:2 1 560px">
 			<div class="tbar">
 				<label>{{ __("Tìm") }}<input v-model="q" type="search" :placeholder="__('Tên hoặc mã')" /></label>
 				<label>{{ __("Trạng thái") }}<select v-model="fState"><option value="">{{ __("Tất cả") }}</option><option v-for="s in STATES" :key="s" :value="s">{{ s }}</option></select></label>
@@ -17,7 +17,7 @@
 			</div>
 			<NcPager :start="start" :total="list.length" @go="start = $event" />
 		</section>
-		<section v-if="!arg && screen === 'tc.gia.pa' && !readOnly" class="card" style="flex:1 1 300px">
+		<section v-if="!d && screen === 'tc.gia.pa' && !readOnly" class="card" style="flex:1 1 300px">
 			<h2>{{ __("Tạo phương án giá") }}</h2>
 			<NcPicker v-model="nw.run" doctype="NC Costing Run" title-field="title" :filters="{ status: 'Đã khóa' }" :label="__('Lần tính đã khóa')" required />
 			<label>{{ __("Tên phương án") }}<input v-model="nw.title" type="text" /></label>
@@ -65,13 +65,20 @@
 			<p>{{ hint }}</p>
 			<div class="bs">
 				<a class="b" :href="'#' + screen">{{ __("Đổi phương án") }}</a>
-				<a v-if="actions.includes(RECORD)" class="b p" :href="desk('nc-price-proposal', arg)" target="_blank" rel="noopener">{{ __(RECORD) }} ({{ __("trang quản trị") }})</a>
+				<button type="button" class="b" :disabled="busy" @click="exportXlsx">{{ __("Tải bảng so sánh giá") }}</button>
+				<button v-if="actions.includes(RECORD)" type="button" class="b p" :disabled="busy" @click="openRecord">{{ __(RECORD) }}</button>
 				<button v-for="a in actions.filter((x) => x !== RECORD)" :key="a" type="button" class="b" :class="{ p: a !== 'Từ chối' }" :disabled="busy || (a === 'Phê duyệt' && d.summary.below_cost > ack.length)" @click="ask(a)">{{ __(a) }}</button>
 			</div>
 		</template>
 		<NcConfirm v-if="dlg" :title="__('{0} phương án giá', [dlg])" :ok-label="__(dlg)" :identity="{ name: d.doc.title, code: d.doc.name }" :consequence="__(TEXT[dlg] || '')" :warnings="dlgWarnings" :valid="dlg !== 'Từ chối' || !!reason.trim()" :busy="busy" :error="dlgError" @close="dlg = ''" @ok="act">
 			<label v-if="dlg === 'Từ chối'">{{ __("Lý do") }} *<textarea v-model="reason" rows="3"></textarea></label>
 			<label v-if="dlg === 'Xác nhận' && d.my_departments.length > 1">{{ __("Khoa xác nhận") }}<select v-model="dept"><option v-for="x in d.my_departments" :key="x" :value="x">{{ deptName(x) }}</option></select></label>
+		</NcConfirm>
+		<NcConfirm v-if="rec" :title="__(RECORD)" :ok-label="__('Ghi kết quả')" :identity="{ name: d.doc.title, code: d.doc.name }" :consequence="__('Giá được cấp thẩm quyền duyệt nằm cạnh giá đã trình và ghi vào lịch sử giá của từng dịch vụ. Không sửa lại được.')" :valid="recValid" :busy="busy" :error="dlgError" @close="rec = null" @ok="record">
+			<label>{{ __("Số văn bản phê duyệt") }} *<input v-model="rec.no" type="text" /></label>
+			<label>{{ __("Ngày văn bản") }} *<input v-model="rec.date" type="date" /></label>
+			<label>{{ __("Áp dụng từ") }}<input v-model="rec.from" type="date" /></label>
+			<label v-for="i in d.items" :key="i.name">{{ i.service_name }} · {{ __("đã trình {0}", [dg(i.proposed_price)]) }} *<input v-model="rec.prices[i.name]" type="text" inputmode="numeric" /></label>
 		</NcConfirm>
 	</NcScreen>
 </template>
@@ -86,7 +93,8 @@ import NcPicker from "../../components/NcPicker.vue";
 import { call, getDoc, getList, save, setValue } from "../../api.js";
 import { useLoad, toast, toastNext } from "../../load.js";
 import { withNames } from "../../names.js";
-import { deskUrlFromSlug } from "../../desk.js";
+import { download } from "../../upload.js";
+import { readNumber } from "../../fields.js";
 import { dg, n0, n2, ngay, num } from "../../format.js";
 import { __ } from "../../i18n.js";
 
@@ -107,7 +115,7 @@ export default {
 	props: { arg: { type: String, default: "" }, screen: { type: String, default: "tc.gia.pa" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload, refresh } = useLoad(async () => {
-			if (props.arg) return call("normcore.api.price_proposal.get_proposal", { proposal: props.arg });
+			if (props.arg && !props.arg.startsWith("+")) return call("normcore.api.price_proposal.get_proposal", { proposal: props.arg });
 			return withNames(await getList("NC Price Proposal", null, ["name", "title", "costing_run", "apply_from", "workflow_state"], { order_by: "modified desc", limit_page_length: 0 }), ["costing_run"]);
 		});
 		const q = ref("");
@@ -122,8 +130,11 @@ export default {
 		const reason = ref("");
 		const dept = ref("");
 		const basis = ref(null);
-		const nw = reactive({ run: "", title: "", from: "" });
-		const d = computed(() => (props.arg ? data.value : null));
+		// #tc.gia.pa/+<lần tính>: danh sách với ô tạo đã điền sẵn lần tính (mở từ màn Các lần tính giá).
+		const isNew = props.arg.startsWith("+");
+		const nw = reactive({ run: isNew ? props.arg.slice(1) : "", title: "", from: "" });
+		const rec = ref(null);
+		const d = computed(() => (props.arg && !isNew ? data.value : null));
 		const editable = computed(() => !!d.value && !props.readOnly && d.value.doc.workflow_state === "Nháp" && d.value.actions.includes("Gửi duyệt"));
 		const deptName = (code) => ((d.value.confirmations.find((c) => c.department === code) || {}).department_name || code);
 		async function run(fn, done, errRef) {
@@ -143,12 +154,20 @@ export default {
 		}
 		const what = () => d.value.doc.title + " · " + d.value.doc.name;
 		return {
-			state, error, reload, d, q, fState, start, ack, busy, note, dlg, dlgError, reason, dept, basis, nw, editable, deptName, STATES, TEXT, RECORD, dg, n0, n2, ngay, num, __, desk: deskUrlFromSlug,
+			state, error, reload, d, q, fState, start, ack, busy, note, dlg, dlgError, reason, dept, basis, nw, editable, deptName, STATES, TEXT, RECORD, dg, n0, n2, ngay, num, __,
+			rec, recValid: computed(() => !!rec.value && !!rec.value.no.trim() && !!rec.value.date && Object.values(rec.value.prices).every((v) => readNumber(v) > 0)),
+			openRecord: () => ((dlgError.value = ""), (rec.value = { no: "", date: "", from: d.value.doc.apply_from || "", prices: Object.fromEntries(d.value.items.map((i) => [i.name, n0(i.proposed_price)])) })),
+			record: async () => {
+				const r = rec.value;
+				const prices = Object.fromEntries(Object.entries(r.prices).map(([k, v]) => [k, readNumber(v)]));
+				if (await run(() => call("normcore.api.price_proposal.record_authority_result", { proposal: props.arg, authority_doc_no: r.no.trim(), authority_doc_date: r.date, prices, apply_from: r.from || null }), __("Đã ghi kết quả phê duyệt: {0}", [what()]), dlgError)) rec.value = null;
+			},
+			exportXlsx: () => run(() => download("normcore.api.price_proposal.export_price_comparison", { proposal: props.arg })),
 			tone: (s) => (s === "Đã duyệt" || s === "Đã được cấp thẩm quyền duyệt" ? "p" : "t"),
 			signed: (v) => (v == null ? "—" : (Number(v) > 0 ? "+" : "") + dg(v)),
 			diff: (v, pct) => (v == null ? "—" : (Number(v) > 0 ? "+" : "") + dg(v) + " · " + (Number(pct) > 0 ? "+" : "") + n2(pct) + "%"),
 			list: computed(() => {
-				if (props.arg || !data.value) return [];
+				if (d.value || !data.value) return [];
 				const t = q.value.trim().toLowerCase();
 				return data.value.filter((r) => (!fState.value || r.workflow_state === fState.value) && (!t || [r.name, r.title, r.costing_run, r.costing_run_label].join(" ").toLowerCase().includes(t)));
 			}),

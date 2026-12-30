@@ -1,4 +1,4 @@
-"""Form nhập liệu chung của /nc cho danh mục và cấu hình (NORM-115 T14, AMD-NORM115-04).
+"""Form nhập liệu chung của /nc cho danh mục và cấu hình (NORM-115 T14, T61; AMD-NORM115-04, -05).
 
 Chỉ mở các DocType trong `FORMS`. Quyền, phạm vi khoa và ràng buộc vẫn do `doc.save()` kiểm (không
 `ignore_permissions`); trường chỉ đọc, trường hệ thống và trường ngoài danh sách bị bỏ qua khi ghi.
@@ -9,8 +9,11 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from normcore.core import permissions as scope
+from normcore.nc_costing.doctype.nc_costing_parameter_set.nc_costing_parameter_set import is_in_use
+from normcore.nc_costing.doctype.nc_costing_run.nc_costing_run import EDITABLE_INPUTS
 
-# only: chỉ các trường này được sửa; show: trường chỉ hiện; skip: trường không đưa lên form; create: cho tạo mới
+# skip: trường không đưa lên form; create: cho tạo mới; once: chỉ đặt lúc tạo; depends: điều kiện hiện thêm
+# filters: {trường liên kết: điều kiện của ô chọn}; frozen: hàm (tên) -> True khi bản ghi đã khóa sửa
 FORMS = {
 	"NC Test System": {},
 	"NC QC Plan": {},
@@ -22,16 +25,44 @@ FORMS = {
 	"NC Equipment Compliance": {},
 	"NC Legal Document": {},
 	"NC Technical Service": {
-		"only": ("departments",),
-		"show": ("service_name", "specialty", "is_active"),
-		"create": False,
+		"once": ("catalog_code", "out_of_catalog"),
+		# dịch vụ trong danh mục QĐ 2538 lấy tên, chuyên khoa từ danh mục (FR-SVC-013)
+		"depends": {"service_name": "out_of_catalog", "specialty": "out_of_catalog"},
 	},
 	"NC Norm Template": {},
 	"NC Department": {},
-	"NC Settings": {"skip": ("facility_logo",), "create": False},
+	"NC Settings": {"create": False},
+	# T61: các loại dữ liệu trước đây chỉ sửa được trên Desk
+	"NC AI Settings": {"create": False},
+	"NC AI Log": {"create": False},
+	"NC Specialty": {},
+	"NC Equipment Type": {},
+	"NC Job Title": {},
+	"NC Price Category": {},
+	"NC Cost Center": {},
+	"NC Costing Parameter Set": {"frozen": is_in_use},
+	"NC Service Volume": {},
+	"NC Test System Volume": {},
+	"NC Stock Issue Actual": {},
+	"NC Equipment Usage": {},
+	"NC Allocation Rule": {},
+	"NC Cost Center Driver": {},
+	"NC Account Mapping": {},
+	"NC Costing Run": {
+		"filters": {"accounting_import": {"status": "Đã chốt"}},
+		"skip": ("progress", "run_warnings", "allocation_warnings", "snapshot_file", "snapshot_hash"),
+		"frozen": lambda name: frappe.db.get_value("NC Costing Run", name, "status") not in EDITABLE_INPUTS,
+	},
+	"NC Benchmark Facility": {},
+	"NC Benchmark Price": {},
+	"NC CPI Index": {},
+	"NC Procedure Change Request": {"create": False},
+	"NC Technique Catalog": {"create": False},  # chỉ tra cứu: không vai trò nào có quyền ghi
+	"NC Legal Section": {"create": False, "skip": ("service_mappings",)},
 }
 LAYOUT = {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold"}
 MONEY = {"unit_price"}  # tiền nhưng khai kiểu Float
+TABLES = ("Table", "Table MultiSelect")
 LINKED_DOCTYPES = {"NC Document Resource Link.linked_doctype": ("NC Item", "NC Equipment")}
 SEARCH_LIMIT = 20
 
@@ -49,8 +80,6 @@ def _title_field(doctype):
 def _editable(df, config):
 	if df.fieldtype in LAYOUT or df.hidden or df.read_only:
 		return False
-	if "only" in config:
-		return df.fieldname in config["only"]
 	return df.fieldname not in config.get("skip", ())
 
 
@@ -67,10 +96,12 @@ def _field(df, config, section_depends=None):
 		"options": df.options,
 		"reqd": cint(df.reqd),
 		"editable": _editable(df, config),
-		"set_only_once": cint(df.set_only_once or _is_code(df)),
+		"set_only_once": cint(df.set_only_once or _is_code(df) or df.fieldname in config.get("once", ())),
 		"description": _(df.description) if df.description else "",
 		"default": df.default,
-		"depends_on": [x for x in (section_depends, df.depends_on) if x],
+		"depends_on": [
+			x for x in (section_depends, df.depends_on, config.get("depends", {}).get(df.fieldname)) if x
+		],
 		"mandatory_depends_on": df.mandatory_depends_on or "",
 		"money": df.fieldtype == "Currency" or df.fieldname in MONEY,
 	}
@@ -79,6 +110,7 @@ def _field(df, config, section_depends=None):
 		out.update(fieldtype="Select", options="\n" + "\n".join(choices))
 	elif df.fieldtype == "Link":
 		out["title_field"] = _title_field(df.options)
+		out["filters"] = config.get("filters", {}).get(df.fieldname)
 	return out
 
 
@@ -94,10 +126,9 @@ def _fields(doctype, config):
 			sections.append(current)
 		if df.fieldtype in LAYOUT or df.hidden or df.fieldname in config.get("skip", ()):
 			continue
-		if "only" in config and df.fieldname not in (*config["only"], *config.get("show", ())):
-			continue
 		f = _field(df, config, depends)
-		if df.fieldtype == "Table":
+		if df.fieldtype in TABLES:
+			f["fieldtype"] = "Table"  # ô chọn nhiều của Desk cũng là bảng con
 			child = frappe.get_meta(df.options)
 			f["columns"] = [_field(c, {}) for c in child.fields if c.fieldtype not in LAYOUT and not c.hidden]
 		current["fields"].append(f)
@@ -116,6 +147,9 @@ def _values(doc, fields):
 			out[f["fieldname"]] = [
 				{"name": r.name, **{n: r.get(n) for n in names}} for r in doc.get(f["fieldname"]) or []
 			]
+		elif f["fieldtype"] == "Password":
+			out[f["fieldname"]] = None  # không bao giờ trả khóa, kể cả dạng che (NFR-SEC-004)
+			f["has_value"] = bool(doc.get_password(f["fieldname"], raise_exception=False))
 		else:
 			out[f["fieldname"]] = doc.get(f["fieldname"])
 	return out
@@ -156,10 +190,11 @@ def get_form(doctype, name=None):
 		doc = frappe.get_doc(doctype, name)
 		if not frappe.has_permission(doctype, "read", doc=doc):
 			frappe.throw(_("Bạn không có quyền xem bản ghi này"), frappe.PermissionError)
-		can_write = bool(frappe.has_permission(doctype, "write", doc=doc))
+		frozen = bool(config.get("frozen") and config["frozen"](name))
+		can_write = not frozen and bool(frappe.has_permission(doctype, "write", doc=doc))
 	else:
 		_check_create(doctype, config)
-		doc, can_write = frappe.new_doc(doctype), True
+		doc, can_write, frozen = frappe.new_doc(doctype), True, False
 	sections = _fields(doctype, config)
 	fields = _all_fields(sections)
 	values = _values(doc, fields)
@@ -169,6 +204,10 @@ def get_form(doctype, name=None):
 		"title": (doc.get(meta.title_field) if meta.title_field else None) or name or "",
 		"modified": str(doc.modified) if name and doc.modified else None,
 		"can_write": can_write,
+		"frozen": frozen,
+		"can_delete": bool(
+			name and not meta.issingle and not frozen and frappe.has_permission(doctype, "delete", doc=doc)
+		),
 		"sections": sections,
 		"values": values,
 		"titles": _titles(values, fields),
@@ -227,6 +266,10 @@ def save_form(doctype, values, name=None, modified=None):
 			continue
 		if f["fieldtype"] == "Table":
 			_set_rows(doc, f, values[f["fieldname"]])
+		elif f["fieldtype"] == "Password":
+			# null: giữ khóa đang lưu; chuỗi rỗng: xóa khóa
+			if values[f["fieldname"]] is not None:
+				doc.set(f["fieldname"], str(values[f["fieldname"]]).strip())
 		else:
 			doc.set(f["fieldname"], _cast(f, values[f["fieldname"]]))
 	try:
@@ -238,6 +281,19 @@ def save_form(doctype, values, name=None, modified=None):
 			frappe.PermissionError,
 		)
 	return {"name": doc.name}
+
+
+@frappe.whitelist()
+def delete_record(doctype, name):
+	"""Xóa một bản ghi danh mục: quyền xóa, `on_trash` và kiểm liên kết do Frappe thực hiện như trên Desk."""
+	_config(doctype)
+	if frappe.get_meta(doctype).issingle:
+		frappe.throw(_("Không xóa được bản ghi này"), frappe.PermissionError)
+	doc = frappe.get_doc(doctype, name)
+	if not frappe.has_permission(doctype, "delete", doc=doc):
+		frappe.throw(_("Bạn không có quyền xóa bản ghi này"), frappe.PermissionError)
+	frappe.delete_doc(doctype, name)
+	return {"deleted": name}
 
 
 # ---- người dùng (NC Admin không đọc được DocType User) -------------------------------------------------------

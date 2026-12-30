@@ -25,6 +25,7 @@ Menu "Thao tác khác" tự đóng; một đường tạo quy trình (`normcore.
 - **Rút lại** (G2, AMD-NORM115-03): người soạn hoặc người đã gửi rút quy trình về Nháp khi trưởng khoa chưa xử lý.
 - **Tác động doanh thu** (T10, ASM-NORM115-24): (giá đề xuất − giá hiện hành) × sản lượng. Chủ dự án chốt công thức ngày 30/12/2026.
 - **T14** (AMD-NORM115-04): `api/nc_form.py` và `NcForm.vue`; bốn vai thêm, sửa ngay trên `/nc`.
+- **T61** (AMD-NORM115-05): `/nc` không còn liên kết sang Desk và làm được mọi việc của Desk: người dùng, mật khẩu, ma trận quyền (`api/nc_users.py`), danh mục dùng chung, cấu hình và nhật ký AI, logo, dịch vụ kỹ thuật, bộ tham số, sản lượng, phân bổ, ánh xạ tài khoản, lần tính giá, đối soát, độ nhạy, giá tham chiếu, kết quả phê duyệt giá, trích dẫn, yêu cầu sửa quy trình. Email mở `/nc`. Hai giao diện dùng chung dữ liệu, có test ghi và đọc hai chiều.
 
 ## Kết luận các mục cần kiểm tra
 | Mã | Kết luận |

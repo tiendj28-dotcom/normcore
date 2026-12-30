@@ -40,13 +40,14 @@ export function problems(fields, doc, where = "") {
 			if (required(f, doc) && !v.length) out.push(where + f.label);
 			v.forEach((row, i) => out.push(...problems(f.columns, row, f.label + " " + (i + 1) + ": ")));
 		} else if (f.fieldtype === "Check") continue;
-		else if (v == null || String(v).trim() === "") required(f, doc) && out.push(where + f.label);
+		else if (v == null || v === false || String(v).trim() === "") required(f, doc) && out.push(where + f.label);
 		else if (isNumber(f) && isNaN(readNumber(v))) out.push(where + f.label);
 	}
 	return out;
 }
 
-const cast = (f, v) => (isNumber(f) ? (v === "" || v == null ? null : readNumber(v)) : v === undefined ? null : v);
+// Ô mật khẩu: để trống thì giữ khóa đang lưu (null), `false` là xóa khóa ("").
+const cast = (f, v) => (f.fieldtype === "Password" ? (v === false ? "" : v || null) : isNumber(f) ? (v === "" || v == null ? null : readNumber(v)) : v === undefined ? null : v);
 export function payload(fields, doc) {
 	const out = {};
 	for (const f of fields) {

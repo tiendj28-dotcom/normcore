@@ -91,7 +91,7 @@ export default {
 				const p = await call("normcore.api.procedure.prepare_ai_draft", args);
 				if (my !== token) return;
 				prep.value = p;
-				extra.value = (p.moh_matches || []).filter((m) => m.exact).map((m) => m.name); // trùng hẳn tên thì chọn sẵn, như trang quản trị
+				extra.value = (p.moh_matches || []).filter((m) => m.exact).map((m) => m.name); // trùng hẳn tên thì chọn sẵn
 			} catch (e) {
 				if (my === token) err.value = e.message;
 			}

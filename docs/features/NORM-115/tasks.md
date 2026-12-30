@@ -56,6 +56,10 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 - [x] T51 Kiểm tra G46, G50 — done-when: kết quả nạp một tệp Excel thật trên site dev ghi vào log; G50 có danh sách chỗ nghi do tách mục và phần cần người có chuyên môn xét nghiệm đối chiếu
 - [ ] T52 Dọn dữ liệu kiểm thử D1, C14 (ASM-NORM115-08) — done-when: chủ dự án đã xác nhận danh sách trên issue; danh sách bản ghi đã xóa ghi vào log; không có thay đổi mã
 
+## Đợt 5 — bỏ hẳn giao diện Frappe khỏi `/nc`
+
+- [x] T61 `/nc` đủ chức năng của Desk, không còn liên kết sang Desk (AMD-NORM115-05) — done-when: `test_norm115_t61.py`, `test_nc_users.py`, `test_nc_form.py` xanh; nhập trên `/nc` đọc và sửa được ở Desk và ngược lại; ghi log
+
 ## Kết thúc
 
 - [ ] T60 Kiểm toàn bộ — done-when: `python3 docs/golden/golden_engine.py && python3 docs/golden/golden_cls.py`, `python3 docs/tools/build_rtm.py docs` (`VAN DE: 0`), `pytest normcore/tests/unit normcore/tests/golden --cov=normcore/costing --cov=normcore/benchmark` (độ phủ ≥ 90%), `scripts/with_bench.sh 'bench --site normcore.test migrate && bench --site normcore.test run-tests --app normcore'`, `python3 scripts/check_conventions.py` đều xanh; kịch bản đầu cuối của phiếu mục 7 trên dữ liệu THU ghi vào log; có `docs/as-built/NORM-115.md`

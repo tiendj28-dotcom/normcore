@@ -1,5 +1,5 @@
 <template>
-	<NcPicker v-if="linkTo && !locked" :model-value="modelValue || ''" :doctype="user ? '' : linkTo" :title-field="f.title_field || ''" :fetcher="user ? findUser : null" :title="title" :label="label" @update:model-value="$emit('update:modelValue', $event)" />
+	<NcPicker v-if="linkTo && !locked" :model-value="modelValue || ''" :doctype="user ? '' : linkTo" :title-field="f.title_field || ''" :fetcher="user ? findUser : null" :filters="f.filters || null" :title="title" :label="label" @update:model-value="$emit('update:modelValue', $event)" />
 	<label v-else-if="f.fieldtype === 'Check'"><input type="checkbox" :checked="!!+modelValue" :disabled="locked" @change="$emit('update:modelValue', $event.target.checked ? 1 : 0)" /> {{ f.label }}</label>
 	<div v-else-if="locked" class="fro" :class="{ full: isLong }"><b>{{ f.label }}</b>
 		<a v-if="isFile && modelValue" :href="modelValue" target="_blank" rel="noopener">{{ __("Mở tệp") }}</a><span v-else class="pre">{{ shown }}</span></div>
@@ -11,6 +11,9 @@
 			<small v-if="fileError" class="err" role="alert">{{ fileError }}</small><small v-else class="mut">{{ uploading ? __("Đang tải tệp lên…") : (modelValue ? __("Đang có: {0}", [String(modelValue).split("/").pop()]) : "") }}</small></template>
 		<template v-else-if="isNum"><input type="text" inputmode="decimal" :value="modelValue == null ? '' : modelValue" @input="$emit('update:modelValue', $event.target.value)" />
 			<small v-if="f.money && read(modelValue) >= 1000" class="mut">{{ dg(read(modelValue)) }}</small></template>
+		<template v-else-if="f.fieldtype === 'Password'"><input type="password" autocomplete="new-password" :value="modelValue || ''" :disabled="modelValue === false" @input="$emit('update:modelValue', $event.target.value)" />
+			<small class="mut">{{ modelValue === false ? __("Khóa đang lưu sẽ bị xóa khi lưu.") : f.has_value ? __("Đang có khóa. Để trống thì giữ nguyên.") : __("Chưa có khóa.") }}</small>
+			<button v-if="f.has_value" type="button" class="b s" @click.prevent="$emit('update:modelValue', modelValue === false ? '' : false)">{{ modelValue === false ? __("Giữ khóa đang lưu") : __("Xóa khóa đang lưu") }}</button></template>
 		<input v-else type="text" :value="modelValue || ''" @input="$emit('update:modelValue', $event.target.value)" />
 		<small v-if="hint" class="mut">{{ hint }}</small>
 	</label>
@@ -23,7 +26,7 @@ import { call } from "../api.js";
 import { isNumber, readNumber } from "../fields.js";
 import { uploadPrivate } from "../upload.js";
 import { COMPONENT_LABEL } from "../names.js";
-import { dg, n0, n2, ngay } from "../format.js";
+import { dg, n0, n2, ngay, ngayGio } from "../format.js";
 import { __ } from "../i18n.js";
 
 const LONG = ["Small Text", "Long Text", "Text", "Code"];
@@ -34,7 +37,7 @@ export default {
 	components: { NcPicker },
 	props: {
 		f: { type: Object, required: true },
-		modelValue: { type: [String, Number], default: "" },
+		modelValue: { type: [String, Number, Boolean], default: "" },
 		locked: Boolean,
 		required: Boolean,
 		title: { type: String, default: "" }, // tên của bản ghi liên kết đang chọn
@@ -61,9 +64,11 @@ export default {
 			isNum: computed(() => isNumber(props.f)),
 			shown: computed(() => {
 				const v = props.modelValue;
+				if (props.f.fieldtype === "Password") return props.f.has_value ? __("Đang có khóa") : __("Chưa có khóa");
 				if (v == null || v === "") return "—";
 				if (props.title && props.title !== v) return props.title + " · " + v;
 				if (props.f.fieldtype === "Date") return ngay(v);
+				if (props.f.fieldtype === "Datetime") return ngayGio(v);
 				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : Number.isInteger(readNumber(v)) ? n0(readNumber(v)) : n2(readNumber(v));
 				return CHOICE[v] ? __(CHOICE[v]) : v;
 			}),

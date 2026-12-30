@@ -60,7 +60,8 @@ class TestNotify(NotifyBase):
 		sendmail.assert_called_once()
 		kwargs = sendmail.call_args.kwargs
 		self.assertEqual(kwargs["recipients"], self.u1)
-		self.assertIn("/app/nc-clinical-procedure/", kwargs["args"]["doc_link"])
+		# NORM-115 T61 (AMD-NORM115-05): thư mở giao diện /nc thay cho /app
+		self.assertIn("/normcore/home?mo=NC%20Clinical%20Procedure%3A", kwargs["args"]["doc_link"])
 		self.assertTrue(kwargs["args"]["doc_link"].endswith(self.name))
 
 	def test_FR_NOTI_002_khong_may_chu_van_thong_bao(self):
@@ -68,6 +69,14 @@ class TestNotify(NotifyBase):
 			n = notify.notify([self.u1], "Không email", DT, self.name)
 		self.assertEqual(n, 1)
 		self.assertEqual(len(_logs(self.u1, self.name, "Không email")), 1)
+
+	def test_NORM115_email_mo_giao_dien_nc(self):
+		with patch("frappe.desk.doctype.notification_log.notification_log.send_notification_email") as send:
+			notify.notify([self.u1], "Mở bằng nc", DT, self.name)
+		link = send.call_args.args[0].link
+		self.assertIn("/normcore/home?mo=", link)
+		self.assertNotIn("/app/", link)
+		self.assertFalse(frappe.db.get_value("Notification Log", {"subject": "Mở bằng nc"}, "link"))
 
 	def test_TC_NOTI_01_khong_co_email_account_khong_hien_loi(self):
 		from frappe.email.doctype.email_account.email_account import EmailAccount

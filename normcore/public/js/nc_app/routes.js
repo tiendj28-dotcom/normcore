@@ -19,10 +19,13 @@ const BY_DOCTYPE = {
 	"NC Technical Service": ["bs.moi", "vb.dm"],
 	"NC Legal Document": ["vb.tv"],
 	"NC Accounting Import": ["tc.dv.kt"],
+	"NC Equipment Compliance": ["nl.hs"],
+	"NC Benchmark Price": ["tc.gia.tc", "tv.gtc"],
 };
 
 export function screenOf(doctype, name, state) {
 	const have = keys();
+	if (doctype === "NC Procedure Change Request") return have.has("tk") ? "#tk.rs/yc:" + encodeURIComponent(name) : "";
 	const all = [...((state && BY_STATE[state]) || []), ...(BY_DOCTYPE[doctype] || [])];
 	const hit = all.find((s) => have.has(s.split(".")[0]));
 	return hit ? "#" + hit + "/" + encodeURIComponent(name) : "";

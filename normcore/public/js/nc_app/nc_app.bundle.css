@@ -43,7 +43,7 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .top nav a{display:flex;align-items:center;min-height:56px;padding:0 10px;color:var(--bar-mut);text-decoration:none;border-bottom:4px solid transparent;border-top:4px solid transparent}
 #nc-app .top nav a:hover{color:#fff}
 #nc-app .top nav a[aria-current]{color:#fff;font-weight:600;border-bottom-color:var(--acc)}
-#nc-app .top .who{display:block;line-height:44px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--bar-mut)}
+#nc-app .top .who{display:block;line-height:44px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--bar-mut)}
 #nc-app .top .who:hover{color:#fff}
 #nc-app .band{background:var(--card);border-bottom:1px solid var(--line);padding:20px 24px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center}
 #nc-app .band>.tt{flex:1 1 380px;min-width:0}
@@ -352,7 +352,7 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app nav.sub a{color:#fff;padding:8px 12px;text-decoration:none;border-bottom:3px solid transparent}
 #nc-app nav.sub a[aria-current]{border-bottom-color:var(--acc);font-weight:600}
 #nc-app nav.sub select{display:none;width:100%;min-height:44px;margin:6px 0;padding:0 10px;border-radius:8px;color:var(--ink);background:#fff}
-#nc-app .srch{position:relative;flex:1 1 130px;max-width:260px}
+#nc-app .srch{position:relative;flex:1 1 110px;max-width:260px}
 #nc-app .srch input{width:100%;min-height:40px;padding:0 12px;border:1.5px solid var(--bar-mut);border-radius:8px;background:var(--bar-2);color:#fff}
 #nc-app .srch input::placeholder{color:var(--bar-mut)}
 #nc-app .pop{position:absolute;right:0;top:calc(100% + 4px);width:min(420px,calc(100vw - 32px));max-height:420px;overflow:auto;z-index:30;color:var(--ink);padding:12px}

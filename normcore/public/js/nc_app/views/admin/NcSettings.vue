@@ -7,7 +7,7 @@
 				<tbody><tr v-for="f in rows" :key="f.key"><td><b>{{ f.label }}</b></td><td class="mut">{{ f.desc }}</td><td class="num">{{ f.value }}</td></tr></tbody>
 			</table></div>
 			<p v-if="data && data.facility_logo"><img :src="data.facility_logo" :alt="__('Logo đơn vị')" style="max-height:64px" /></p>
-			<p><a v-if="!readOnly" class="b p" href="#qt.ts/sua">{{ __("Sửa tham số") }}</a> <a v-if="!readOnly" class="b" :href="desk('nc-settings')" target="_blank" rel="noopener">{{ __("Đổi logo trên trang quản trị") }}</a></p>
+			<p><a v-if="!readOnly" class="b p" href="#qt.ts/sua">{{ __("Sửa tham số, đổi logo") }}</a></p>
 		</section>
 	</NcScreen>
 </template>
@@ -21,7 +21,6 @@ import { useLoad } from "../../load.js";
 import { nameMap } from "../../names.js";
 import { n0 } from "../../format.js";
 import { __ } from "../../i18n.js";
-import { deskUrlFromSlug } from "../../desk.js";
 
 const FIELDS = [
 	["facility_name", "Tên đơn vị", "In ở đầu trang quy trình kỹ thuật."],
@@ -52,7 +51,7 @@ export default {
 					})
 				: []
 		);
-		return { state, data, error, reload, rows, desk: deskUrlFromSlug, __ };
+		return { state, data, error, reload, rows, __ };
 	},
 };
 </script>

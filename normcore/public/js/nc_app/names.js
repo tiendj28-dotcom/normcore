@@ -11,7 +11,16 @@ export const LINKS = {
 	head_user: ["User", "full_name"],
 	item: ["NC Item", "item_name"],
 	equipment: ["NC Equipment", "equipment_name"],
+	price_category: ["NC Price Category", "category_name"],
+	cost_center: ["NC Cost Center", "cost_center_name"],
+	parameter_set: ["NC Costing Parameter Set", "title"],
+	user: ["User", "full_name"],
+	requested_by: ["User", "full_name"],
+	legal_document: ["NC Legal Document", "doc_number"],
 };
+
+// Tên tiếng Việt của vai trò; mã vai trò giữ nguyên để tra cứu.
+export const ROLE_LABEL = { "NC Clinician": "Bác sĩ soạn", "NC Department Head": "Trưởng khoa", "NC Council Member": "Hội đồng chuyên môn", "NC Director": "Giám đốc", "NC Finance": "Tài chính kế toán", "NC Resource Manager": "Quản lý nguồn lực", "NC Document Controller": "Quản lý văn bản", "NC Admin": "Quản trị", "NC Auditor": "Kiểm soát nội bộ", "NC Consultant": "Tư vấn triển khai" };
 
 // Nhãn cấu phần của dòng định mức.
 export const COMPONENT_LABEL = { LABOR: "Nhân công", DRUG: "Thuốc, hóa chất", SUPPLY: "Vật tư", EQUIPMENT: "Thiết bị", INFRA: "Phòng, hạ tầng", UTILITY: "Điện, nước, tiện ích" };
