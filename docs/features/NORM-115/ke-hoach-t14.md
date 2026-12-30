@@ -1,6 +1,6 @@
 # NORM-115 — Kế hoạch T14: đưa việc còn lại của bốn vai lên `/nc`
 
-Kế hoạch, chưa có mã. Quyền ghi giữ nguyên theo ma trận `docs/data-model.md` mục 4; `/nc` không mở thêm quyền. Hiện nay bốn vai xem danh sách trên `/nc` và mở Desk để sửa (liên kết ở `nc_app/screens.js::DESK`).
+**Đã làm ngày 30/12/2026** theo `docs/decisions/amendments/AMD-NORM115-04.md`: một form chung thay cho từng form riêng, làm trong một đợt. Bảng dưới là hiện trạng trước khi làm. Quyền ghi giữ nguyên theo ma trận `docs/data-model.md` mục 4; `/nc` không mở thêm quyền. Trước đó bốn vai xem danh sách trên `/nc` và mở Desk để sửa (liên kết ở `nc_app/screens.js::DESK`).
 
 "API sẵn có" gồm hàm trong `normcore/api/` và `frappe.client` (`get`, `insert`, `save`), vốn đã kiểm quyền DocType và chạy `validate` của controller.
 

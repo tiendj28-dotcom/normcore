@@ -375,3 +375,14 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .act .bs{flex-direction:column-reverse}
 #nc-app .act .bs,#nc-app .act .b{width:100%}
 #nc-app .ql.sc{max-height:260px}}
+/* NORM-115 T14: form danh mục */
+#nc-app .nc-tabs{padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+#nc-app .nc-form{display:flex;flex-direction:column;gap:16px}
+#nc-app .nc-form .form-grid{align-items:start;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#nc-app .nc-rows{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#nc-app .nc-row{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#nc-app .nc-row .form-grid{width:100%}
+#nc-app .nc-form small{display:block;font-weight:400}
+#nc-app .nc-form small.err{color:var(--err)}
+#nc-app .fro b{display:block}
+#nc-app .fro a{display:inline-block}

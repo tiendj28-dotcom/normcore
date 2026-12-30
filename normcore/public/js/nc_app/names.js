@@ -9,6 +9,8 @@ export const LINKS = {
 	costing_run: ["NC Costing Run", "title"],
 	main_equipment: ["NC Equipment", "equipment_name"],
 	head_user: ["User", "full_name"],
+	item: ["NC Item", "item_name"],
+	equipment: ["NC Equipment", "equipment_name"],
 };
 
 // Nhãn cấu phần của dòng định mức.

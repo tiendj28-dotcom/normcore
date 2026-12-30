@@ -1,12 +1,13 @@
 <template>
-	<NcScreen :title="__('Tham số vận hành')" :sub="__('Cài đặt chung của Normcore.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
+	<NcForm v-if="arg === 'sua'" doctype="NC Settings" :label="__('Tham số vận hành')" back="#qt.ts" :read-only="readOnly" />
+	<NcScreen v-else :title="__('Tham số vận hành')" :sub="__('Cài đặt chung của Normcore.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 560px">
 			<div class="tw"><table class="t">
 				<thead><tr><th>{{ __("Tham số") }}</th><th>{{ __("Ý nghĩa") }}</th><th class="num">{{ __("Giá trị") }}</th></tr></thead>
 				<tbody><tr v-for="f in rows" :key="f.key"><td><b>{{ f.label }}</b></td><td class="mut">{{ f.desc }}</td><td class="num">{{ f.value }}</td></tr></tbody>
 			</table></div>
 			<p v-if="data && data.facility_logo"><img :src="data.facility_logo" :alt="__('Logo đơn vị')" style="max-height:64px" /></p>
-			<p><a class="b" :href="desk('nc-settings')" target="_blank" rel="noopener">{{ readOnly ? __("Xem trên trang quản trị") : __("Sửa trên trang quản trị") }}</a></p>
+			<p><a v-if="!readOnly" class="b p" href="#qt.ts/sua">{{ __("Sửa tham số") }}</a> <a v-if="!readOnly" class="b" :href="desk('nc-settings')" target="_blank" rel="noopener">{{ __("Đổi logo trên trang quản trị") }}</a></p>
 		</section>
 	</NcScreen>
 </template>
@@ -14,6 +15,7 @@
 <script>
 import { computed } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
+import NcForm from "../../components/NcForm.vue";
 import { getDoc } from "../../api.js";
 import { useLoad } from "../../load.js";
 import { nameMap } from "../../names.js";
@@ -32,11 +34,11 @@ const FIELDS = [
 	["council_secretary", "Thư ký hội đồng", "Người kết luận Thông qua, Từ chối ở cấp hội đồng."],
 	["compliance_reminder_days", "Số ngày nhắc hạn hồ sơ", "Bắt đầu nhắc trước ngày hết hạn hồ sơ tuân thủ.", "ngày"],
 ];
-// qt.ts (SCR-DSK-031, NORM-115 L10): đọc NC Settings; sửa ở trang quản trị (ASM-NORM114-04).
+// qt.ts (SCR-DSK-031, NORM-115 L10): đọc NC Settings; #qt.ts/sua mở form sửa (T14).
 export default {
 	name: "NcSettings",
-	components: { NcScreen },
-	props: { readOnly: Boolean },
+	components: { NcScreen, NcForm },
+	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup() {
 		const { state, data, error, reload } = useLoad(async () => {
 			const doc = await getDoc("NC Settings", "NC Settings");

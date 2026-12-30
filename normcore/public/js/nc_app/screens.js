@@ -15,8 +15,6 @@ const D = (slug) => ["@/" + slug + "/{arg}", "@/" + slug];
 export const DESK = {
 	"bs.soan": [["Trích dẫn văn bản, kiểm nhất quán", ...D("nc-clinical-procedure")]],
 	"bs.dm": [["Xuất bộ định mức, gợi ý liên kết danh mục", ...D("nc-norm-set")]],
-	"xn.ht": [["Sửa hệ thống xét nghiệm", "", "@/nc-test-system"]],
-	"xn.nk": [["Sửa chương trình ngoại kiểm", "", "@/nc-eqa-program"]],
 	"tc.dv.ts": [["Sửa bộ tham số", "", "@/nc-costing-parameter-set"]],
 	"tc.dv.sl": [["Sửa sản lượng, phân bổ", "", "@/nc-service-volume"]],
 	"tc.dv.cls": [["Nạp, sửa sản lượng cận lâm sàng", "", "@/nc-test-system-volume"]],
@@ -24,16 +22,9 @@ export const DESK = {
 	"tc.gia.tc": [["Xác nhận, loại, mở lại giá; trích bảng giá PDF", "", "@/nc-benchmark-price"]],
 	"tv.gtc": [["Xác nhận, loại, mở lại giá", "", "@/nc-benchmark-price"]],
 	"tc.gia.pa": [["Ghi kết quả cơ quan thẩm quyền, xuất so sánh", ...D("nc-price-proposal")]],
-	"nl.mh": [["Thêm, sửa mặt hàng; xác minh đơn giá", "", "@/nc-item"]],
-	"nl.tb": [["Thêm, sửa thiết bị, phòng", "", "@/nc-equipment"]],
-	"nl.hs": [["Thêm hồ sơ tuân thủ, kiểm ngay", "", "@/nc-equipment-compliance"]],
-	"vb.tv": [["Thêm văn bản, khai báo thay thế, lập chỉ mục lại", "", "@/nc-legal-document"]],
-	"vb.dm": [["Gán khoa cho dịch vụ", "", "@/nc-technical-service"]],
-	"vb.ax": [["Xác nhận ánh xạ", "", "@/nc-legal-document"]],
-	"qt.nd": [["Gán khoa cho người dùng, tạo người dùng", "", "@/user"]],
-	"qt.mau": [["Sửa mẫu định mức", "", "@/nc-norm-template"]],
-	"qt.ai": [["Thử kết nối AI, phiên bản mẫu lệnh mới", "", "@/nc-prompt-template"]],
-	"qt.ts": [["Sửa tham số vận hành", "", "@/nc-settings"]],
+	"vb.dm": [["Thêm dịch vụ, sửa phân loại", "", "@/nc-technical-service"]],
+	"qt.nd": [["Tạo người dùng, giao vai trò", "", "@/user"]],
+	"qt.ai": [["Khóa API, địa chỉ và mô hình AI", "", "@/nc-ai-settings"]],
 	"qt.vt": [["Ma trận quyền", "", "@/permission-manager"]],
 };
 // "@" đầu đường dẫn được thay bằng gốc địa chỉ Desk lấy từ boot (/app hoặc /desk, AMD-NORM115-02 mục 3).

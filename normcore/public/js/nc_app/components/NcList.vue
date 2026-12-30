@@ -6,6 +6,11 @@
 				<label v-if="hasDept">{{ __("Khoa") }}<select v-model="picked.department"><option value="">{{ __("Tất cả khoa") }}</option><option v-for="d in departments" :key="d.name" :value="d.name">{{ d.department_name }}</option></select></label>
 				<label v-for="f in filters" :key="f[0]">{{ __(f[1]) }}<select v-model="picked[f[0]]"><option value="">{{ __("Tất cả") }}</option><option v-for="o in f[2]" :key="String(o[0])" :value="o[0]">{{ __(o[1]) }}</option></select></label>
 			</div>
+			<div v-if="addHref || action" class="bs">
+				<a v-if="addHref" class="b p" :href="addHref">{{ addLabel }}</a>
+				<button v-if="action" type="button" class="b" :disabled="acting" @click="act">{{ __(action.label) }}</button>
+				<span v-if="actError" class="note e" role="alert">{{ actError }}</span>
+			</div>
 			<div class="tw" :aria-busy="busy ? 'true' : 'false'">
 				<table class="t">
 					<thead><tr>
@@ -16,7 +21,7 @@
 						<tr v-for="r in rows" :key="r.name">
 							<td v-for="(c, i) in columns" :key="c[0]" :class="c[2] === 'num' ? 'num' : ''"><NcName v-if="i === 0 && c[2] !== 'num' && String(r[c[0]]) !== r.name" :name="cell(r, c)" :code="r.name" /><template v-else>{{ cell(r, c) }}</template></td>
 							<td v-if="extra" class="num">{{ extraOf(r) }}</td>
-							<td class="nw"><slot name="row" :row="r" /><a class="b s" :href="deskUrl(r.name)" target="_blank" rel="noopener">{{ readOnly ? __("Xem trên trang quản trị") : __("Mở trên trang quản trị") }}</a></td>
+							<td class="nw"><slot name="row" :row="r" /><a v-if="open" class="b s" :href="open(r.name)">{{ readOnly ? __("Xem") : __("Mở") }}</a><a v-else class="b s" :href="deskUrl(r.name)" target="_blank" rel="noopener">{{ readOnly ? __("Xem trên trang quản trị") : __("Mở trên trang quản trị") }}</a></td>
 						</tr>
 						<tr v-if="!rows.length"><td :colspan="columns.length + 2" class="mut">{{ filtered ? __("Không có bản ghi khớp bộ lọc.") : emptyText || __("Chưa có bản ghi nào.") }}</td></tr>
 					</tbody>
@@ -34,7 +39,7 @@ import NcScreen from "./NcScreen.vue";
 import NcName from "./NcName.vue";
 import NcPager from "./NcPager.vue";
 import { call, getList } from "../api.js";
-import { useLoad } from "../load.js";
+import { useLoad, toast } from "../load.js";
 import { LINKS, withNames } from "../names.js";
 import { n0, n2, ngay } from "../format.js";
 import { __ } from "../i18n.js";
@@ -53,6 +58,10 @@ export default {
 		base: { type: Object, default: () => ({}) }, // điều kiện cố định
 		extra: { type: Object, default: null }, // { label, load(rows) → {name: giá trị}, format }
 		arg: { type: String, default: "" }, // từ khóa tìm có sẵn trong địa chỉ
+		open: { type: Function, default: null }, // tên bản ghi → địa chỉ form trên /nc; bỏ trống thì mở trang quản trị
+		addHref: { type: String, default: "" }, // địa chỉ form thêm mới
+		addLabel: { type: String, default: "" },
+		action: { type: Object, default: null }, // { label, method, done(kết quả) → câu báo }
 		title: String,
 		sub: { type: String, default: "" },
 		emptyText: { type: String, default: "" },
@@ -119,6 +128,20 @@ export default {
 		});
 		const again = () => ((start.value = 0), refresh());
 		watch([applied, picked, sort], again);
+		const acting = ref(false);
+		const actError = ref("");
+		async function act() {
+			acting.value = true;
+			actError.value = "";
+			try {
+				toast(props.action.done(await call(props.action.method)));
+				await refresh();
+			} catch (e) {
+				actError.value = e.message;
+			} finally {
+				acting.value = false;
+			}
+		}
 		let timer = 0;
 		const cell = (r, c) => {
 			const v = r[c[0]];
@@ -130,7 +153,7 @@ export default {
 			return v;
 		};
 		return {
-			search, picked, sort, start, total, rows, departments, busy, hasDept, state, error, reload, refresh, cell, __,
+			search, picked, sort, start, total, rows, departments, busy, hasDept, state, error, reload, refresh, cell, acting, actError, act, __,
 			filtered: computed(() => !!applied.value || Object.values(picked).some((v) => v !== "")),
 			extraOf: (r) => (r.name in values.value && values.value[r.name] != null ? props.extra.format(values.value[r.name]) : "—"),
 			onSearch: (e) => {
