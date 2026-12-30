@@ -51,11 +51,27 @@ Bản T61 ghi `/nc` đủ chức năng của Desk là chưa đúng. T62 rà lạ
 - Đã làm N6, N8 đến N13, N15 đến N18, L4, L6, G38, C1, C3, C10, C12. Test: `test_norm115_nc_leave.py`, `test_norm115_nc_small.py`, `test_norm115_t71_logic.py`, `test_norm115_t71.py`, `test_nc_settings.py`.
 - Khi khóa định mức, bộ trống hoặc lệch quy trình chỉ được cảnh báo; chỗ chặn là bước xác nhận chuyên môn.
 
+### T74 — tự thử và sửa lỗi thấy khi thử
+Thử trên site cục bộ, dữ liệu giả, ngày 30/12/2026.
+
+| Mã | Kết quả |
+| :-- | :-- |
+| G33 | **Lỗi, đã sửa**: các nút xác nhận dòng định mức gửi mã dòng thay cho mã bộ nên luôn báo không tìm thấy; có từ T62. Sửa xong: xác nhận dòng, hộp xác nhận chuyên môn, hộp khóa đều đạt |
+| T4, G46 | 16 bộ nhập: tệp mẫu nạp thử và ghi được khi danh mục liên quan đã có (`test_norm115_t74_nhap_mau.py`). Sửa mẫu Thiết bị cho khớp mẫu Thời gian chạy máy; lỗi hiện "danh mục Khoa" thay cho "NC Department" |
+| G11 | Người soạn nhận thông báo khi bị trả lại và khi được ban hành |
+| T3, N18, N19 | Hội đồng ghi ý kiến theo bước; ba hộp duyệt đều nhắc số ý kiến chưa xử lý; hộp Ban hành có kết luận hội đồng |
+| G31, G40 | Dịch vụ xét nghiệm tạo được khung; bỏ và chấp nhận từng đề xuất đạt |
+| T7 | Tải PDF, DOCX đạt; hộp sao chép mở được |
+| T5 | Tạo kịch bản từ lần tính đã khóa đạt. Kịch bản chưa có thay đổi nên bảng so sánh chỉ được kiểm bằng `test_scenario.py` |
+| N14 | Mở từ bộ định mức thì điền sẵn dịch vụ, khoa, quy trình, bộ định mức |
+| N1 | Thêm bước không làm mất chữ chưa lưu ở phần khác |
+| G26 đến G30 | Không còn áp dụng: `/nc` đã bỏ liên kết sang Desk (T61) |
+
 ## Chưa làm
 | Mã | Lý do |
 | :-- | :-- |
 | D1, C14 | Xóa dữ liệu, chờ chủ dự án xác nhận danh sách |
-| T13 | Ngoài phiếu này, theo yêu cầu riêng về Nghị định 192 |
+| T13 | Nghị định 192: phiếu AMD-ND192-01 và `golden_allowance.py` chưa có trên nhánh nào, chưa làm được |
 
 ## Giới hạn đã biết
 - Đã thử trên site cục bộ với dữ liệu giả, chưa thử trên dữ liệu THU của site rà soát.
