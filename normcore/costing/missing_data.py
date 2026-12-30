@@ -6,14 +6,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-PRICE, VOLUME, TIME_STUDY, QC_PLAN, COMPLIANCE = (
+PRICE, VOLUME, TIME_STUDY, QC_PLAN, COMPLIANCE, ERROR = (
 	"Thiếu đơn giá",
 	"Thiếu sản lượng",
 	"Thiếu bấm giờ",
 	"Thiếu kế hoạch chất lượng",
 	"Thiếu hồ sơ tuân thủ",
+	"Lỗi tính giá",
 )
-KINDS = (PRICE, VOLUME, TIME_STUDY, QC_PLAN, COMPLIANCE)
+KINDS = (PRICE, VOLUME, TIME_STUDY, QC_PLAN, COMPLIANCE, ERROR)
 TIMED = "Bấm giờ"
 
 
@@ -29,6 +30,7 @@ class PairData:
 	missing_compliance: tuple = ()  # (thiết bị, loại)
 	imaging: bool = False
 	scenario: str = ""
+	error: str = ""  # vì sao không dựng được đầu vào tính giá của cặp
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,17 @@ def _volume_gaps(p: PairData) -> list[str]:
 	return [f"Hệ thống {s}" for s in p.systems_without_volume]
 
 
+def failed_gaps(run: str, failed: Sequence[tuple], gaps: Sequence[Gap]) -> list[Gap]:
+	"""Cặp mà lần tính `run` ghi "Lỗi" luôn có mặt (NORM-115 N3): nêu lý do lần tính đã ghi khi rà dữ liệu hiện tại
+	không còn thấy thiếu đơn giá hay lỗi của cặp đó. `failed` = [(dịch vụ, khoa, lý do)]."""
+	seen = {(g.service, g.department) for g in gaps if g.kind in (PRICE, ERROR)}
+	return [
+		Gap(s, d, ERROR, f"{run} báo: {why or 'không rõ lý do'}. Đã bổ sung thì chạy lại lần tính.")
+		for s, d, why in failed
+		if (s, d) not in seen
+	]
+
+
 def collect(pairs: Sequence[PairData]) -> list[Gap]:
 	"""Mọi chỗ thiếu của các cặp (dịch vụ, khoa), sắp theo dịch vụ, khoa, loại."""
 	gaps: list[Gap] = []
@@ -80,5 +93,11 @@ def collect(pairs: Sequence[PairData]) -> list[Gap]:
 		if not p.imaging:
 			gaps += [Gap(p.service, p.department, QC_PLAN, f"Hệ thống {s}") for s in p.systems_without_plan]
 		gaps += [Gap(p.service, p.department, COMPLIANCE, f"{e} · {t}") for e, t in p.missing_compliance]
+		if p.error:
+			gaps.append(Gap(p.service, p.department, ERROR, p.error))
+	return ordered(gaps)
+
+
+def ordered(gaps: Sequence[Gap]) -> list[Gap]:
 	order = {k: i for i, k in enumerate(KINDS)}
 	return sorted(gaps, key=lambda g: (g.service, g.department, order[g.kind], g.detail))

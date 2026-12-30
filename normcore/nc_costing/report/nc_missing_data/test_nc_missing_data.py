@@ -60,6 +60,62 @@ class TestNCMissingDataReport(FrappeTestCase):
 		self.assertEqual(self._gaps(technical_service="GLU"), [("GLU", "Thiếu kế hoạch chất lượng")])
 		self.assertEqual(self._gaps(kind="Thiếu sản lượng"), [("DV-TEST-B", "Thiếu sản lượng")])
 
+	def _run(self, services=(), departments=()):
+		return fx.make_run(
+			self.world,
+			title="Lần tính N3",
+			costing_date="2026-12-31",
+			scope_services=[{"technical_service": s} for s in services],
+			scope_departments=[{"department": d} for d in departments],
+		).name
+
+	def test_N3_theo_lan_tinh_chi_liet_ke_dich_vu_trong_pham_vi(self):
+		frappe.db.delete("NC Item Price", {"item": "THUOCX"})
+		frappe.db.delete("NC Service Volume", {"technical_service": "DV-TEST-B"})
+		one = self._run(services=["DV-TEST-B"])
+		self.assertEqual(self._gaps(costing_run=one), [("DV-TEST-B", "Thiếu sản lượng")])
+		by_dept = self._run(departments=[fx.DEPT])  # hai dịch vụ thiếu dữ liệu ở khoa khác
+		self.assertEqual(self._gaps(costing_run=by_dept), [])
+		everything = self._run()
+		self.assertEqual(
+			self._gaps(costing_run=everything),
+			[("DV-TEST-A", "Thiếu đơn giá"), ("DV-TEST-B", "Thiếu sản lượng")],
+		)
+		# bộ lọc của người xem chỉ thu hẹp, không mở rộng phạm vi của lần tính
+		self.assertEqual(self._gaps(costing_run=one, technical_service="DV-TEST-A"), [])
+		# đầu vào để trống thì lấy của lần tính
+		_c, rows, *_rest = execute({"costing_run": one})
+		self.assertEqual([(r["service"], r["kind"]) for r in rows], [("DV-TEST-B", "Thiếu sản lượng")])
+
+	def test_N3_luon_co_dich_vu_dang_loi_cua_lan_tinh(self):
+		from normcore.api import costing as costing_api
+
+		price = frappe.get_all("NC Item Price", {"item": "THUOCX"}, pluck="name")
+		dates = {p: frappe.db.get_value("NC Item Price", p, "valid_from") for p in price}
+		for p in price:
+			frappe.db.set_value("NC Item Price", p, "valid_from", "2099-01-01")
+		run = self._run(services=["DV-TEST-A"])
+		frappe.set_user(FIN)
+		costing_api.start_costing(run)
+		self.assertEqual(frappe.db.get_value("NC Service Cost", {"costing_run": run}, "calc_status"), "Lỗi")
+		self.assertEqual(self._gaps(costing_run=run), [("DV-TEST-A", "Thiếu đơn giá")])
+		# đã bổ sung đơn giá mà chưa tính lại: dịch vụ vẫn hiện, kèm lý do lần tính đã ghi
+		for p in price:
+			frappe.db.set_value("NC Item Price", p, "valid_from", dates[p])
+		_c, rows, *_rest = execute({**self.filters, "costing_run": run})
+		self.assertEqual([(r["service"], r["kind"]) for r in rows], [("DV-TEST-A", "Lỗi tính giá")])
+		self.assertIn("THUOCX", rows[0]["detail"])
+		self.assertIn(run, rows[0]["detail"])
+
+	def test_N3_khong_doc_duoc_lan_tinh_thi_bi_tu_choi(self):
+		run = self._run(services=["DV-TEST-B"])
+		add_user_permission("NC Department", fx.DEPT, HEAD)
+		frappe.set_user(HEAD)
+		if frappe.has_permission("NC Costing Run", "read", doc=run):
+			self.fail("Trưởng khoa không được đọc lần tính giá")
+		with self.assertRaises(frappe.PermissionError):
+			execute({**self.filters, "costing_run": run})
+
 	def test_truong_khoa_bi_ep_khoa(self):
 		frappe.db.delete("NC Service Volume", {"technical_service": "DV-TEST-B"})
 		add_user_permission("NC Department", fx.DEPT, HEAD)

@@ -1,5 +1,6 @@
 """Script Report SCR-DSK-039 "Báo cáo thiếu dữ liệu" (FEAT-037; FR-OUT-012, UC-024).
 
+Có bộ lọc `costing_run` thì phạm vi khoa, dịch vụ lấy đúng của lần tính đó và luôn có dịch vụ đang lỗi (NORM-115 N3).
 Chạy được trước khi có lần tính giá: dựng NC Costing Run tạm (không lưu) từ bộ lọc rồi dùng lại `loader`.
 Chỉ đọc. Quy tắc thiếu ở `normcore.costing.missing_data` (thuần)."""
 
@@ -34,7 +35,50 @@ def _allowed_departments(user=None):
 	return {p["doc"] for p in perms.get("NC Department", [])}
 
 
-def _temp_run(filters, departments):
+RUN_INPUTS = (
+	"fiscal_year",
+	"parameter_set",
+	"price_category",
+	"costing_date",
+	"volume_scenario",
+	"compliance_allocation_mode",
+)
+
+
+def _source_run(filters):
+	"""Lần tính được chọn; người gọi phải đọc được nó. Đầu vào để trống thì lấy của lần tính."""
+	if not filters.get("costing_run"):
+		return None
+	run = frappe.get_doc("NC Costing Run", filters.costing_run)
+	if not frappe.has_permission("NC Costing Run", "read", doc=run):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	for key in RUN_INPUTS:
+		filters[key] = filters.get(key) or run.get(key)
+	return run
+
+
+def _narrow(scope, wanted):
+	"""Giao của phạm vi lần tính và điều kiện người dùng chọn; tập trống nghĩa là không giới hạn. `None` = không còn gì."""
+	if not scope or not wanted:
+		return sorted(scope or wanted)
+	return sorted(scope & wanted) or None
+
+
+def _failed_pairs(run, departments, services):
+	"""[(dịch vụ, khoa, lý do)] lần tính đã ghi "Lỗi", trong phạm vi đang xem."""
+	return [
+		(r.technical_service, r.department, (r.calc_message or "").strip().rstrip("."))
+		for r in frappe.get_all(
+			"NC Service Cost",
+			{"costing_run": run, "calc_status": engine.STATUS_ERROR},
+			["technical_service", "department", "calc_message"],
+		)
+		if (not departments or r.department in departments)
+		and (not services or r.technical_service in services)
+	]
+
+
+def _temp_run(filters, departments, services):
 	run = frappe.new_doc("NC Costing Run")
 	run.fiscal_year = cint(filters.get("fiscal_year"))
 	run.costing_date = filters.get("costing_date") or nowdate()
@@ -44,8 +88,8 @@ def _temp_run(filters, departments):
 	run.compliance_allocation_mode = filters.get("compliance_allocation_mode") or "Theo giá trị tài sản"
 	for d in departments:
 		run.append("scope_departments", {"department": d})
-	if filters.get("technical_service"):
-		run.append("scope_services", {"technical_service": filters.get("technical_service")})
+	for s in services:
+		run.append("scope_services", {"technical_service": s})
 	return run
 
 
@@ -97,7 +141,7 @@ def _compliance_data(all_codes):
 	return eq, recs
 
 
-def collect(filters):
+def collect(filters, source=None):
 	"""(danh sách Gap, số cặp chưa đủ điều kiện, số cặp đã kiểm). Chỉ đọc."""
 	allowed = _allowed_departments()
 	wanted = {filters.get("department")} if filters.get("department") else set()
@@ -107,7 +151,14 @@ def collect(filters):
 		departments = sorted((wanted & allowed) if wanted else allowed)
 		if not departments:
 			return [], 0, 0
-	run = _temp_run(filters, departments)
+	services = [filters.get("technical_service")] if filters.get("technical_service") else []
+	if source:
+		scope_services, scope_departments = loader.scope_values(source)
+		departments = _narrow(set(scope_departments), set(departments))
+		services = _narrow(set(scope_services), set(services))
+		if departments is None or services is None:
+			return [], 0, 0
+	run = _temp_run(filters, departments, services)
 	info = loader.scope_info(run)
 	eligible = info["eligible"]
 	ctx = loader.load_context(run, eligible)
@@ -121,10 +172,11 @@ def collect(filters):
 	pairs = []
 	for e in eligible:
 		key = (e["service"], e["department"])
+		inp, error = None, ""
 		try:
 			inp = loader.load_service(ctx, e)
 		except (KeyError, ValueError, ZeroDivisionError):
-			inp = None
+			error = "Chưa dựng được đơn giá: kiểm tra số giờ, công suất, đơn vị của thiết bị, phòng và mặt hàng trong bộ định mức"
 		sets = [e["norm_set"]] if e.get("norm_set") else []
 		sets += [t["norm_set"] for t in e.get("test_systems") or [] if t.get("norm_set")]
 		basis = {
@@ -155,18 +207,24 @@ def collect(filters):
 				tuple((x["name"], x.get("type") or "") for x in lacking),
 				ctx.svc_group.get(e["service"]) == IMAGING,
 				ctx.scenario,
+				error,
 			)
 		)
-	return missing_data.collect(pairs), len(info["ineligible"]), len(pairs)
+	gaps = missing_data.collect(pairs)
+	if source:
+		failed = _failed_pairs(source.name, departments, services)
+		gaps = missing_data.ordered([*gaps, *missing_data.failed_gaps(source.name, failed, gaps)])
+	return gaps, len(info["ineligible"]), len(pairs)
 
 
 def execute(filters=None):
 	if not set(frappe.get_roles()) & {*ROLES, "System Manager"}:  # `frappe.only_for` bỏ qua khi chạy test
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	filters = frappe._dict(filters or {})
+	source = _source_run(filters)
 	if not (filters.get("fiscal_year") and filters.get("parameter_set") and filters.get("price_category")):
 		return _columns(), [], None, None, []
-	gaps, skipped, scanned = collect(filters)
+	gaps, skipped, scanned = collect(filters, source)
 	names = {
 		r.name: r.service_name
 		for r in frappe.get_all(

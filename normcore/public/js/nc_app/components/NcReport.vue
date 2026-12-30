@@ -58,7 +58,8 @@ export default {
 	},
 	setup(props) {
 		const values = reactive({ ...props.preset, ...(props.arg.includes("=") ? Object.fromEntries(new URLSearchParams(props.arg)) : {}) });
-		const filters = () => Object.fromEntries(Object.entries(values).filter(([, v]) => v != null && v !== ""));
+		// Có chọn lần tính thì máy chủ lấy đúng phạm vi khoa, dịch vụ của lần tính đó (N3).
+		const filters = () => Object.fromEntries(Object.entries({ ...values, ...(props.fromRun ? { costing_run: run.value } : {}) }).filter(([, v]) => v != null && v !== ""));
 		const { busy, note, work } = useWork();
 		const applied = ref(0);
 		const run = ref("");
@@ -76,6 +77,8 @@ export default {
 					if (e.kind === "perm") return [];
 					throw e;
 				});
+				// Lần tính mở sẵn có thể là lần tính lại (based_on_run) nên không nằm trong danh sách trên.
+				if (props.arg && !props.arg.includes("=") && !runs.value.some((r) => r.name === props.arg)) runs.value = [...(await getList("NC Costing Run", { name: props.arg }, ["name", "title", "status", ...FROM]).catch(() => [])), ...runs.value];
 				const pick = runs.value.find((r) => r.name === props.arg) || runs.value[0];
 				run.value = pick ? pick.name : "";
 				if (pick) FROM.forEach((k) => (values[k] = pick[k]));

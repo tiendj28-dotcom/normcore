@@ -189,6 +189,7 @@ function open_missing(frm) {
 		price_category: frm.doc.price_category,
 		volume_scenario: frm.doc.volume_scenario,
 		department: one(frm.doc.scope_departments, "department"),
+		costing_run: frm.doc.name,
 		technical_service: one(frm.doc.scope_services, "technical_service"),
 	};
 	frappe.set_route("query-report", MISSING_REPORT);
