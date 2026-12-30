@@ -47,6 +47,10 @@ Bản T61 ghi `/nc` đủ chức năng của Desk là chưa đúng. T62 rà lạ
 | G16 | Không thiếu phiếu, không cần có phiếu bị xóa. `autoname` dạng `format:…{####}` của Frappe dùng chung một bộ đếm cho tám DocType (phiếu bấm giờ, đơn giá, phương án giá, giá tham chiếu, hồ sơ tuân thủ, gợi ý điều chỉnh, CPI, yêu cầu sửa quy trình), nên số nhảy khi các loại kia tăng. Mã vẫn duy nhất. Muốn đánh số liền từng loại thì cần đổi cách cấp mã và patch bộ đếm: chưa làm |
 | G50 | Tách mục đúng nguyên văn 2633/QĐ-BYT quy trình 10 (trang PDF 88–91). Mục 2.2 "Thiết bị y tế" trong văn bản gốc gồm cả thuốc nhuộm, cồn, găng, khẩu trang; mục 2.2 ghi cồn 70% và 90%, bước 2 ghi cồn 96°. Mục 5 và 6 gộp vào một ô là thiết kế của mẫu xét nghiệm, tiêu đề mục 6 được giữ. Còn cho chuyên gia: dùng nồng độ cồn nào, có tách thuốc nhuộm khỏi thiết bị không |
 
+## Các mục không gấp (AMD-NORM115-08)
+- Đã làm N6, N8 đến N13, N15 đến N18, L4, L6, G38, C1, C3, C10, C12. Test: `test_norm115_nc_leave.py`, `test_norm115_nc_small.py`, `test_norm115_t71_logic.py`, `test_norm115_t71.py`, `test_nc_settings.py`.
+- Khi khóa định mức, bộ trống hoặc lệch quy trình chỉ được cảnh báo; chỗ chặn là bước xác nhận chuyên môn.
+
 ## Chưa làm
 | Mã | Lý do |
 | :-- | :-- |

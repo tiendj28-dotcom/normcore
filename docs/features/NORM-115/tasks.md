@@ -67,6 +67,10 @@ Viết tắt lệnh: `RT <module>` = `scripts/with_bench.sh 'bench --site normco
 - [x] T67 (N2) Khung xét nghiệm lưu được; lỗi báo bằng tiếng Việt — done-when: test xanh
 - [x] T68 (N3) "Dữ liệu còn thiếu" đúng phạm vi lần tính, luôn có dịch vụ đang lỗi — done-when: test xanh
 - [x] T69 (N4) Mỗi thao tác một bước, đúng thứ tự và giai đoạn — done-when: test trên văn bản thật quy trình 1 của 2633/QĐ-BYT xanh
+- [x] T70 Test tự động cho việc hỏi trước khi rời màn soạn (N1) — done-when: `test_norm115_nc_leave.py` xanh; bỏ phần hỏi thì test đỏ
+- [x] T71 Phần máy chủ của các mục không gấp: N9, N10, N13, N15, N16, N17, N18, L6, C10, C12 (AMD-NORM115-08) — done-when: `test_norm115_t71.py`, `test_norm115_t71_logic.py`, `test_nc_settings.py` xanh
+- [x] T72 Phần giao diện: N6, N8, N11, N12, N15, N18, L4, G38, C1, C3, C12, Thông báo, tên gọi — done-when: `test_norm115_nc_small.py` xanh; Playwright đạt
+- [x] T73 Tài liệu — done-when: `check_conventions.py`, `build_rtm.py docs` xanh
 
 ## Kết thúc
 
