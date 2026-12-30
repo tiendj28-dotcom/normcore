@@ -17,6 +17,7 @@ from normcore.exports import price_comparison
 DT = "NC Price Proposal"
 RUN = "NC Costing Run"
 COST = "NC Service Cost"
+VOLUME = "NC Service Volume"
 ROLE_FINANCE = logic.FINANCE
 ROLE_HEAD = logic.DEPT_HEAD
 ROLE_DIRECTOR = logic.DIRECTOR
@@ -157,6 +158,7 @@ def _items_view(doc):
 			["parent", "price_category", "price", "effective_date", "price_proposal"],
 		):
 			history.setdefault(r.parent, []).append(r)
+	volumes = _volumes(doc)
 	out = []
 	for i in doc.items:
 		d = i.as_dict()
@@ -170,8 +172,43 @@ def _items_view(doc):
 		d["current_price"] = cur["price"] if cur else None  # NORM-115 T10: chỉ để hiển thị
 		d["current_price_from"] = cur["effective_date"] if cur else None
 		d.update(logic.price_change(d["current_price"], d["proposed_price"]))
+		d["volume"] = volumes.get((i.technical_service, i.department))
+		d["revenue_impact"] = logic.revenue_impact(d["current_price"], d["proposed_price"], d["volume"])
 		out.append(d)
 	return out
+
+
+def _volumes(doc):
+	"""Sản lượng theo năm và kịch bản của lần tính; rỗng khi người gọi không có quyền đọc sản lượng."""
+	if not frappe.has_permission(VOLUME, "read"):
+		return {}
+	run = frappe.db.get_value(RUN, doc.costing_run, ["fiscal_year", "volume_scenario"], as_dict=True)
+	rows = frappe.get_list(
+		VOLUME,
+		{
+			"fiscal_year": run.fiscal_year,
+			"scenario": run.volume_scenario,
+			"technical_service": ["in", [i.technical_service for i in doc.items] or [""]],
+		},
+		["technical_service", "department", "volume"],
+		limit_page_length=0,
+	)
+	return {(r.technical_service, r.department): r.volume for r in rows if r.volume is not None}
+
+
+def _revenue(doc, items):
+	"""Tổng ước tính tác động doanh thu và số dòng đủ số liệu (ASM-NORM115-24)."""
+	if not frappe.has_permission(VOLUME, "read"):
+		return None
+	known = [i["revenue_impact"] for i in items if i["revenue_impact"] is not None]
+	run = frappe.db.get_value(RUN, doc.costing_run, ["fiscal_year", "volume_scenario"], as_dict=True)
+	return {
+		"total": sum(known) if known else None,
+		"known": len(known),
+		"count": len(items),
+		"fiscal_year": run.fiscal_year,
+		"scenario": run.volume_scenario,
+	}
 
 
 @frappe.whitelist()
@@ -206,6 +243,7 @@ def get_proposal(proposal):
 			"based_on_run": frappe.db.get_value(RUN, doc.costing_run, "based_on_run"),
 		},
 		"actions": _available_actions(doc, user),
+		"revenue": _revenue(doc, items),
 		"my_departments": _my_departments(doc, user) if doc.workflow_state == logic.WAIT_DEPT else [],
 		"summary": {
 			"count": len(items),

@@ -120,6 +120,14 @@ def price_change(current, proposed):
 	}
 
 
+def revenue_impact(current, proposed, volume):
+	"""Ước tính tác động doanh thu của một dòng = (giá đề xuất - giá hiện hành) x sản lượng năm (NORM-115 T10,
+	ASM-NORM115-24). Chỉ để hiển thị, không dùng để tính giá. Thiếu một trong ba số thì None."""
+	if current is None or proposed is None or volume is None:
+		return None
+	return (_dec(proposed) - _dec(current)) * _dec(volume)
+
+
 def build_items(costs, bench) -> list[dict]:
 	"""FR-PRICE-001: mỗi NC Service Cost không lỗi một dòng; giá đề xuất mặc định = giá làm tròn."""
 	items = []

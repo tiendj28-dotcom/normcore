@@ -56,6 +56,14 @@ def test_G31_khung_xet_nghiem_co_buoc_thuc_hien_va_khong_noi_nguoi_benh():
 	assert len(r.citations) == len(ai_draft.SECTION_KEYS) + 2
 
 
+def test_T10_tac_dong_doanh_thu():
+	assert pr.revenue_impact(120000, 150000, 1000) == Decimal(30000000)
+	assert pr.revenue_impact(150000, 120000, 10) == Decimal(-300000)
+	assert pr.revenue_impact(None, 150000, 1000) is None
+	assert pr.revenue_impact(120000, 150000, None) is None
+	assert pr.revenue_impact(120000, 150000, 0) == 0
+
+
 class TestAdminSeesAll(unittest.TestCase):
 	"""ASM-NORM115-23: NC Admin xem đủ 12 vai; vai không có quyền ghi thì `view_only`."""
 

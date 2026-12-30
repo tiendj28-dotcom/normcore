@@ -28,18 +28,19 @@
 		<section v-else-if="d" class="card" style="flex:1 1 100%">
 			<p><span class="tag" :class="tone(d.doc.workflow_state)">{{ d.doc.workflow_state }}</span> · {{ __("Áp dụng từ") }} {{ ngay(d.doc.apply_from) }} · {{ __("{0} dịch vụ", [d.summary.count]) }}<span v-if="d.summary.below_cost"> · <b>{{ __("{0} dòng dưới giá thành", [d.summary.below_cost]) }}</b></span></p>
 			<p v-if="d.confirmations.length" class="mut">{{ __("Khoa xác nhận") }}: <template v-for="(c, i) in d.confirmations" :key="c.name">{{ i ? "; " : "" }}{{ c.department_name || c.department }} ({{ c.confirmed_by ? __("đã xác nhận, {0}", [c.user_name || c.confirmed_by]) : __("chưa xác nhận") }})</template></p>
+			<p v-if="d.revenue">{{ __("Tác động doanh thu ước tính") }}: <b>{{ signed(d.revenue.total) }}</b>{{ " " }}<small class="mut">{{ __("(giá đề xuất − giá hiện hành) × sản lượng năm {0}, kịch bản {1}; đủ số liệu {2} trên {3} dòng. Giả định — chờ xác nhận.", [d.revenue.fiscal_year, d.revenue.scenario, d.revenue.known, d.revenue.count]) }}</small></p>
 			<div v-if="editable" class="form-grid"><label>{{ __("Ngày áp dụng") }} *<input type="date" :value="d.doc.apply_from || ''" @change="setFrom($event.target.value)" /></label></div>
 			<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 			<div class="tw">
 				<table class="t">
-					<thead><tr><th>{{ __("Dịch vụ") }}</th><th class="num">{{ __("Giá hiện hành") }}</th><th class="num">{{ __("Giá thành") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Giá đề xuất") }}</th><th class="num">{{ __("So với hiện hành") }}</th><th class="num">{{ __("Chênh với giá thành") }}</th><th>{{ __("Ghi chú") }}</th></tr></thead>
+					<thead><tr><th>{{ __("Dịch vụ") }}</th><th class="num">{{ __("Giá hiện hành") }}</th><th class="num">{{ __("Giá thành") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Giá đề xuất") }}</th><th class="num">{{ __("So với hiện hành") }}</th><th v-if="d.revenue" class="num">{{ __("Tác động doanh thu mỗi năm") }}</th><th class="num">{{ __("Chênh với giá thành") }}</th><th>{{ __("Ghi chú") }}</th></tr></thead>
 					<tbody>
 						<template v-for="i in d.items" :key="i.name">
 							<tr :class="{ wa: i.below_cost }">
 								<td><NcName :name="i.service_name" :code="i.technical_service" /></td>
 								<td class="num"><template v-if="i.current_price != null">{{ dg(i.current_price) }}<small class="mut"> {{ __("từ {0}", [ngay(i.current_price_from)]) }}</small></template><span v-else class="mut">{{ __("Chưa có") }}</span></td>
 								<td class="num">{{ dg(i.full_cost) }}</td><td class="num">{{ dg(i.calculated_price) }}</td><td class="num"><b>{{ dg(i.proposed_price) }}</b></td>
-								<td class="num">{{ diff(i.diff_vs_current, i.diff_vs_current_pct) }}</td><td class="num">{{ diff(i.diff_vs_cost, i.diff_vs_cost_pct) }}</td>
+								<td class="num">{{ diff(i.diff_vs_current, i.diff_vs_current_pct) }}</td><td v-if="d.revenue" class="num">{{ signed(i.revenue_impact) }}<small v-if="i.volume != null" class="mut"> {{ __("{0} lượt", [n0(i.volume)]) }}</small></td><td class="num">{{ diff(i.diff_vs_cost, i.diff_vs_cost_pct) }}</td>
 								<td>
 									<span v-if="i.below_cost && i.below_cost_reason === 'rounding'" class="tag w">{{ __("Dưới giá thành do làm tròn (−{0})", [dg(i.below_cost_gap)]) }}</span>
 									<span v-else-if="i.below_cost" class="tag e">{{ __("Dưới giá thành") }}</span>
@@ -47,7 +48,7 @@
 									<button v-if="i.needs_basis || i.adjustment_basis || editable" type="button" class="tag" :class="i.needs_basis && !i.adjustment_basis ? 'w' : ''" @click="openBasis(i)">{{ i.adjustment_basis ? __("Xem căn cứ") : i.needs_basis ? __("Cần căn cứ") : __("Sửa giá") }}</button>
 								</td>
 							</tr>
-							<tr v-if="basis && basis.name === i.name"><td colspan="8">
+							<tr v-if="basis && basis.name === i.name"><td :colspan="d.revenue ? 9 : 8">
 								<form v-if="editable" class="form-grid" @submit.prevent="saveBasis">
 									<label>{{ __("Giá đề xuất (đ)") }} *<input v-model="basis.price" type="text" inputmode="numeric" /></label>
 									<label class="full">{{ __("Căn cứ điều chỉnh") }}<textarea v-model="basis.text" rows="3"></textarea></label>
@@ -142,8 +143,9 @@ export default {
 		}
 		const what = () => d.value.doc.title + " · " + d.value.doc.name;
 		return {
-			state, error, reload, d, q, fState, start, ack, busy, note, dlg, dlgError, reason, dept, basis, nw, editable, deptName, STATES, TEXT, RECORD, dg, n2, ngay, num, __, desk: deskUrlFromSlug,
+			state, error, reload, d, q, fState, start, ack, busy, note, dlg, dlgError, reason, dept, basis, nw, editable, deptName, STATES, TEXT, RECORD, dg, n0, n2, ngay, num, __, desk: deskUrlFromSlug,
 			tone: (s) => (s === "Đã duyệt" || s === "Đã được cấp thẩm quyền duyệt" ? "p" : "t"),
+			signed: (v) => (v == null ? "—" : (Number(v) > 0 ? "+" : "") + dg(v)),
 			diff: (v, pct) => (v == null ? "—" : (Number(v) > 0 ? "+" : "") + dg(v) + " · " + (Number(pct) > 0 ? "+" : "") + n2(pct) + "%"),
 			list: computed(() => {
 				if (props.arg || !data.value) return [];
