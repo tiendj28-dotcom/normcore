@@ -1,0 +1,40 @@
+# As-Built NORM-115 — Sửa và hoàn thiện giao diện `/nc`
+
+Phiếu AMD-NORM115-01 (93 việc). Thiết kế: `docs/features/NORM-115/technical-design.md`, `ui-design.md`; nhật ký: `implementation-log.md`; giả định: `docs/decisions/assumptions/NORM-115.md`. Không đổi công thức, golden, ma trận quyền. Đợt 1 và T20, T21 đã vào `develop` từ trước; tài liệu này ghi phần còn lại.
+
+## Máy chủ
+- `api/norm_view.py`: dữ liệu bộ định mức cho `/nc`, đơn giá và thành tiền từng dòng do máy chủ tính. `api/norm.py` không đổi (ASM-NORM115-16).
+- `api/item.py::get_effective_prices`, `api/equipment.py::get_indicative_rates`: đơn giá theo lô cho danh sách.
+- `api/home.py::get_department_funnel`: tiến độ từng khoa. `api/qc_plan.py::list_plans`: kế hoạch chất lượng trong một lần gọi.
+- `api/nc_portal.py`: `search`, `get_inbox`, `mark_read`; kết quả lọc theo quyền của người gọi.
+- `benchmark/proposal.py::current_price`, `price_change`: giá hiện hành và thay đổi trong phương án giá (ASM-NORM115-18).
+- `procedure/ai_draft.py`: khung bước riêng cho dịch vụ cận lâm sàng (ASM-NORM115-21).
+- `setup.py::ensure_global_search` (`after_install`, `after_migrate`): quy trình, dịch vụ, bộ định mức vào ô Tìm của Desk (ASM-NORM115-19).
+
+## Giao diện `/nc`
+- Dùng chung: tên trước mã, ô chọn có tìm, danh sách có lọc, sắp xếp, phân trang; thanh ba chặng; chuông, ô tìm, trợ giúp; menu cho màn hình hẹp.
+- Lâm sàng: soạn mới có AI, nguồn lực theo bước, xử lý đề xuất AI, phiên bản, sao chép, PDF/DOCX; màn xem của người duyệt; ý kiến hội đồng theo phần và bước; tạo, sửa bộ định mức; phiếu bấm giờ cho máy tính bảng.
+- Tài chính: nạp, gán loại, chốt số liệu kế toán; chạy, khóa, nhân bản lần tính; so sánh giá, gợi ý, kịch bản; phương án giá có giá hiện hành.
+- Quản trị: nhập Excel có nạp thử; nhãn tham số tiếng Việt.
+
+## Desk
+Menu "Thao tác khác" tự đóng; một đường tạo quy trình (`normcore.procedure.start_new`); ô chọn không cho tạo mới danh mục; bước Nguồn không còn báo "0 mục" khi đã chọn nguồn.
+
+## Chưa làm
+| Mã | Lý do |
+| :-- | :-- |
+| T10, phần tác động doanh thu | SRS chưa có công thức |
+| G2, phần "Rút lại" | Thêm chuyển trạng thái, chờ chốt Q4 (ASM-NORM115-04) |
+| T14 | Mới có kế hoạch: `docs/features/NORM-115/ke-hoach-t14.md` |
+| G50 | Cần người có chuyên môn xét nghiệm đối chiếu văn bản gốc |
+| G16 | Chưa đối chiếu dữ liệu trên site rà soát |
+| D1, C14 | Xóa dữ liệu, chờ chủ dự án xác nhận danh sách |
+| T13 | Ngoài phiếu này, theo yêu cầu riêng về Nghị định 192 |
+
+## Giới hạn đã biết
+- Đã thử trên site cục bộ với dữ liệu giả, chưa thử trên dữ liệu THU của site rà soát.
+- Nội dung do AI thật soạn chưa được thử; luồng đã thử khi AI không trả lời.
+- Trưởng khoa không đọc được NC Costing Run nên thấy mã thay cho tên lần tính.
+
+## Sau khi triển khai
+`bench --site <site> migrate`, `bench build --app normcore`, rồi khởi động lại tiến trình web và worker.
