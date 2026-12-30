@@ -154,6 +154,8 @@ def _items_view(doc):
 		d = i.as_dict()
 		d["service_name"] = names.get(i.technical_service)
 		d["needs_basis"] = 1 if logic.needs_basis(d) else 0
+		d["below_cost_reason"] = logic.below_cost_reason(d)  # NORM-115 L4: chỉ để hiển thị
+		d.update(logic.cost_gap(d))
 		out.append(d)
 	return out
 

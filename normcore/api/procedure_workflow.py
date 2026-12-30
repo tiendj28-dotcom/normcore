@@ -10,7 +10,7 @@ from frappe.utils import getdate, nowdate
 
 from normcore.core import audit, notify, settings
 from normcore.core import permissions as scope
-from normcore.procedure import approval, diff, printing, validation
+from normcore.procedure import ai_draft, approval, diff, printing, validation
 
 DT = "NC Clinical Procedure"
 COMMENT = "NC Review Comment"
@@ -148,6 +148,45 @@ def pending_for(user):
 # ---- hành động -------------------------------------------------------------------------------------------
 
 
+CONTENT_CHECKED_ACTIONS = ("Đồng ý", "Thông qua", "Ban hành")
+
+
+def _content_errors(doc):
+	return validation.submit_errors(_rows(doc, "steps"), _rows(doc, "resources"), _rows(doc, "citations"))
+
+
+def _identity(doc):
+	service_name, department_name = None, None
+	if doc.technical_service:
+		service_name = frappe.db.get_value("NC Technical Service", doc.technical_service, "service_name")
+	if doc.department:
+		department_name = frappe.db.get_value("NC Department", doc.department, "department_name")
+	return {
+		"name": doc.name,
+		"service": doc.technical_service,
+		"service_name": service_name,
+		"department": doc.department,
+		"department_name": department_name,
+		"version_no": doc.version_no,
+	}
+
+
+@frappe.whitelist()
+def get_submit_check(procedure):
+	"""Lỗi chặn, cảnh báo không chặn và khối nhận diện cho hộp xác nhận (NORM-115 TD 4.1; G1, G35)."""
+	if not frappe.has_permission(DT, "read", doc=procedure):
+		_deny(_("Bạn không có quyền xem quy trình này"))
+	doc = frappe.get_doc(DT, procedure)
+	sections = {key: doc.get(key) for key in ai_draft.SECTION_KEYS}
+	return {
+		"errors": _content_errors(doc),
+		"warnings": validation.submit_warnings(
+			sections, _rows(doc, "steps"), _rows(doc, "resources"), ai_draft.SECTION_KEYS
+		),
+		"identity": _identity(doc),
+	}
+
+
 def _rows(doc, table):
 	return [row.as_dict() for row in doc.get(table) or []]
 
@@ -170,20 +209,22 @@ def apply_action(procedure, action, reason=None, decision_no=None, effective_dat
 
 	reason = (reason or "").strip()
 	if action == "Gửi duyệt":
-		errors = validation.submit_errors(
-			_rows(doc, "steps"), _rows(doc, "resources"), _rows(doc, "citations")
-		)
+		errors = _content_errors(doc)
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Chưa gửi duyệt được"))
-	elif action == "Thông qua" and not _secretary():
-		frappe.throw(_("Chưa cấu hình thư ký hội đồng ở Cài đặt Normcore"))
-	elif action == "Ban hành":
-		decision_no = (decision_no or "").strip()
-		if not decision_no or not effective_date:
-			frappe.throw(_("Cần nhập số quyết định ban hành và ngày hiệu lực"))
-		doc.decision_no = decision_no
-		doc.effective_date = getdate(effective_date)
-		doc.needs_review = 0  # FR-LIB-009: ban hành xong là đã rà soát (ASM-021-06)
+	elif action in CONTENT_CHECKED_ACTIONS:
+		errors = _content_errors(doc)  # NORM-115 G1, G35: lỗi nội dung chặn cả Đồng ý, Thông qua, Ban hành
+		if errors:
+			frappe.throw("<br>".join(errors), title=_("Quy trình còn lỗi, chưa duyệt được"))
+		if action == "Thông qua" and not _secretary():
+			frappe.throw(_("Chưa cấu hình thư ký hội đồng ở Cài đặt Normcore"))
+		if action == "Ban hành":
+			decision_no = (decision_no or "").strip()
+			if not decision_no or not effective_date:
+				frappe.throw(_("Cần nhập số quyết định ban hành và ngày hiệu lực"))
+			doc.decision_no = decision_no
+			doc.effective_date = getdate(effective_date)
+			doc.needs_review = 0  # FR-LIB-009: ban hành xong là đã rà soát (ASM-021-06)
 	elif action == "Từ chối" and not reason:
 		frappe.throw(_("Cần nhập lý do từ chối"))
 	elif action == "Thu hồi":
@@ -339,8 +380,90 @@ def get_review(procedure):
 		"decision_no": doc.decision_no,
 		"effective_date": doc.effective_date,
 	}
+	history = history_for([doc.name]).get(doc.name) or approval.return_history([])
+	last_return = history["last_return"]
+	if last_return:
+		last_return = dict(last_return, by_name=frappe.utils.get_fullname(last_return["by"]))
+	out.update(
+		returns=history["returns"],
+		submit_count=history["submit_count"],
+		last_return=last_return,
+		secretary=_secretary_info(),
+		identity=_identity(doc),
+	)
 	out.update(_comments_block(doc))
 	return out
+
+
+def _secretary_info():
+	user = _secretary()
+	return {"user": user, "full_name": frappe.utils.get_fullname(user) if user else None}
+
+
+def history_for(names):
+	"""Lịch sử trả lại, gửi lại của nhiều quy trình bằng một truy vấn (NORM-115 TD 4.3)."""
+	if not names:
+		return {}
+	rows = frappe.get_all(
+		audit.EVENT,
+		{"ref_doctype": DT, "ref_name": ["in", list(names)], "event_type": "Chuyển trạng thái"},
+		["ref_name", "user", "event_time", "from_state", "to_state", "detail"],
+		order_by="event_time asc, creation asc",
+	)
+	grouped = {}
+	for r in rows:
+		grouped.setdefault(r.ref_name, []).append(r)
+	return {name: approval.return_history(grouped.get(name, [])) for name in names}
+
+
+@frappe.whitelist()
+def council_queue():
+	"""Hàng chờ hội đồng: thành viên (kể cả không phải thư ký) và NC Auditor xem được (G13)."""
+	user = frappe.session.user
+	roles = set(frappe.get_roles(user))
+	if user != "Administrator" and not roles & {ROLE_COUNCIL, "NC Auditor"}:
+		_deny(_("Bạn không có quyền xem hàng chờ hội đồng"))
+	secretary = _secretary()
+	rows = frappe.get_all(
+		DT,
+		{"workflow_state": approval.WAIT_COUNCIL},
+		["name", "technical_service", "department", "version_no", "modified"],
+		order_by="modified asc",
+	)
+	names = [r.name for r in rows]
+	history = history_for(names)
+	counts = dict(
+		frappe.db.sql(
+			"select ref_name, count(*) from `tabNC Review Comment` where ref_doctype=%s and ref_name in %s group by ref_name",
+			(DT, names or [""]),
+		)
+	)
+	items = []
+	for r in rows:
+		doc = frappe.get_doc(DT, r.name)
+		h = history[r.name]
+		identity = _identity(doc)
+		items.append(
+			{
+				"name": r.name,
+				"service": r.technical_service,
+				"service_name": identity["service_name"],
+				"department": r.department,
+				"department_name": identity["department_name"],
+				"version_no": r.version_no,
+				"since": _entered_on(r.name, approval.WAIT_COUNCIL, r.modified).isoformat(),
+				"submit_count": h["submit_count"],
+				"last_return": h["last_return"],
+				"comment_count": counts.get(r.name, 0),
+				"actions": _available_actions(doc, user),
+			}
+		)
+	return {
+		"secretary": _secretary_info(),
+		"is_secretary": bool(user) and user == secretary,
+		"can_change_secretary": "NC Admin" in roles,
+		"items": items,
+	}
 
 
 def _comments_block(doc):

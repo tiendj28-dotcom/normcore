@@ -44,7 +44,7 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "options": "Chuyển trạng thái\nKhóa\nXuất tệp\nĐổi cấu hình\nGọi AI\nNhập tệp\nXóa"
+   "options": "Chuyển trạng thái\nKhóa\nXuất tệp\nĐổi cấu hình\nGọi AI\nNhập tệp\nXóa\nSửa nội dung"
   },
   {
    "fieldname": "ref_doctype",

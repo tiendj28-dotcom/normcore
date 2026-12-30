@@ -382,6 +382,40 @@ def skeleton_rows():
 _STEP_HEAD = re.compile(r"^\s*[46]\.(\d{1,2})\.?(?=\s|$)", re.MULTILINE)
 _STEP_TITLE = re.compile(r"^\s*[46]\.\d{1,2}\.?\s*(?:Bước\s*\d+\s*[:.\-]?\s*)?(.*?)\s*:?\s*$", re.IGNORECASE)
 MAX_STEP_TITLE = 140
+_TABLE_HEAD = re.compile(r"^\s*Các bước\s+Nội dung\s*$", re.IGNORECASE)
+_TABLE_ROW = re.compile(r"^\s*(\d{1,2})\s+(\S.*)$")
+_SECTION_NO = re.compile(r"^\s*\d+(?:\.\d+)*\.?\s*")
+
+
+def split_table_rows(chunk):
+	"""Đoạn bước có bảng "Các bước | Nội dung" (NORM-115 G48): `(phần mở đầu, [nội dung từng dòng bảng])`.
+
+	Mỗi giá trị là chuỗi con nguyên văn của `chunk` (DI-08). Không có dòng tiêu đề bảng → `None`.
+	"""
+	lines, pos = [], 0
+	for raw in chunk.split("\n"):
+		lines.append((pos, pos + len(raw), raw))
+		pos += len(raw) + 1
+	heads = [i for i, (_a, _b, raw) in enumerate(lines) if _TABLE_HEAD.match(raw)]
+	if not heads:
+		return None
+	opening = chunk[lines[1][0] : lines[heads[0]][0]].strip() if heads[0] > 1 else ""
+	rows, cur = [], None  # cur = [start, end]
+	for _a, _b, raw in lines[heads[0] + 1 :]:
+		if not raw.strip() or _TABLE_HEAD.match(raw):
+			continue
+		m = _TABLE_ROW.match(raw)
+		if m:
+			if cur:
+				rows.append(cur)
+			cur = [_a + m.start(2), _b]
+		elif cur:
+			cur[1] = _b
+	if cur:
+		rows.append(cur)
+	return opening, [chunk[a:b].rstrip() for a, b in rows]
+
+
 TARGET_STEP = re.compile(r"^step:(\d+)$")
 
 
@@ -408,6 +442,15 @@ def split_steps(text):
 	out = []
 	for at, chunk in chunks:
 		first, _, rest = chunk.partition("\n")
+		table = split_table_rows(chunk) if at is not None else None
+		if table:
+			opening, rows = table
+			if opening:
+				title = _SECTION_NO.sub("", _first_line(opening), count=1).strip()
+				out.append((title[:MAX_STEP_TITLE] or "Bước", opening, "Chuẩn bị"))
+			for row in rows:
+				out.append((" ".join(row.split())[:MAX_STEP_TITLE], row, DEFAULT_PHASE))
+			continue
 		if at is None:
 			title = first.strip().rstrip(":")
 			body, phase = chunk, "Chuẩn bị"
@@ -419,7 +462,7 @@ def split_steps(text):
 			low = title.casefold()
 			phase = (
 				"Kết thúc"
-				if "kết thúc" in low
+				if "kết thúc" in low or low.startswith("nhận định kết quả")
 				else ("Chuẩn bị" if low.startswith("vô cảm") else DEFAULT_PHASE)
 			)
 		out.append((title[:MAX_STEP_TITLE] or "Bước", body, phase))

@@ -25,6 +25,7 @@ import { getList } from "../api.js";
 import { useLoad } from "../load.js";
 import { n0, n2, ngay } from "../format.js";
 import { __ } from "../i18n.js";
+import { deskUrlFromSlug } from "../desk.js";
 
 // Danh sách chỉ đọc một DocType qua frappe.client.get_list (kiểm quyền theo server); sửa ở Desk (ASM-NORM114-04).
 export default {
@@ -57,7 +58,7 @@ export default {
 			return v;
 		};
 		const slug = props.doctype.toLowerCase().replace(/ /g, "-");
-		const deskUrl = (name) => "/app/" + slug + "/" + encodeURIComponent(name);
+		const deskUrl = (name) => deskUrlFromSlug(slug, name);
 		return { search, shown, state, error, reload, cell, deskUrl, __ };
 	},
 };

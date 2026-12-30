@@ -44,6 +44,7 @@
 				<p v-if="d.blockers.length" class="note">{{ __("Còn {0} dòng chưa đủ điều kiện xác nhận chuyên môn.", [d.blockers.length]) }}</p>
 			</section>
 		</template>
+		<NcConfirm v-if="confirm" :title="__('Xác nhận chuyên môn')" :ok-label="__('Xác nhận chuyên môn')" :identity="confirm.identity" :consequence="__('Bộ định mức chuyển cho Tài chính khóa. Khoa không sửa được nữa.')" :warnings="confirm.warnings" :busy="busy" @close="confirm = null" @ok="doConfirmSet" />
 		<template #act>
 			<p>{{ hint }}</p>
 			<div class="bs">
@@ -57,6 +58,8 @@
 <script>
 import { computed, ref } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
+import NcConfirm from "../../components/NcConfirm.vue";
+import { lockWarningLines } from "../../warnings.js";
 import { call, getList } from "../../api.js";
 import { useLoad, toast } from "../../load.js";
 import { dg, n2 } from "../../format.js";
@@ -66,7 +69,7 @@ import { __ } from "../../i18n.js";
 // Tiền tạm tính lấy nguyên từ server; client không nhân, không cộng.
 export default {
 	name: "NormSet",
-	components: { NcScreen },
+	components: { NcScreen, NcConfirm },
 	props: { arg: { type: String, default: "" }, screen: { type: String, default: "bs.dm" }, readOnly: Boolean, confirmMode: Boolean },
 	setup(props) {
 		const { state, data, error, reload } = useLoad(() =>
@@ -76,6 +79,7 @@ export default {
 		);
 		const busy = ref(false);
 		const note = ref("");
+		const confirm = ref(null);
 		const d = computed(() => (props.arg ? data.value : null));
 		const draft = computed(() => !!d.value && d.value.doc.status === "Nháp");
 		async function run(fn, done) {
@@ -101,7 +105,21 @@ export default {
 			hint: computed(() => (!props.arg ? __("Chọn một bộ định mức.") : d.value && d.value.blockers.length ? __("Còn dòng chưa đủ điều kiện xác nhận.") : __("Bộ định mức đủ điều kiện xác nhận chuyên môn."))),
 			saveQty: (l, v) => run(() => call("normcore.api.norm.save_line", { norm_set: props.arg, line_id: l.line_id, values: { hospital_qty: Number(v) } }), __("Đã lưu dòng {0}", [l.line_id])),
 			confirmLine: (l) => run(() => call("normcore.api.norm.confirm_line", { norm_set: props.arg, line_id: l.line_id }), __("Đã xác nhận dòng {0}", [l.line_id])),
-			confirmSet: () => run(() => call("normcore.api.norm.confirm_set", { norm_set: props.arg }), __("Đã xác nhận chuyên môn")),
+			confirm,
+			confirmSet: async () => {
+				try {
+					const w = await call("normcore.api.norm_warnings.get_lock_warnings", { norm_set: props.arg });
+					const doc = d.value.doc;
+					confirm.value = { warnings: lockWarningLines(w), identity: { name: doc.technical_service_name, code: doc.name, sub: [doc.department, "v" + doc.version_no].join(" · ") } };
+				} catch (e) {
+					note.value = e.message;
+				}
+			},
+			doConfirmSet: async () => {
+				const name = confirm.value.identity;
+				await run(() => call("normcore.api.norm.confirm_set", { norm_set: props.arg }), __("Đã xác nhận chuyên môn: {0} · {1}", [name.name, name.code]));
+				confirm.value = null;
+			},
 			back: () => (location.hash = "#" + props.screen),
 			dg, n2, __,
 		};

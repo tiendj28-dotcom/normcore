@@ -204,5 +204,5 @@ class TestStages(HomeBase):
 		data = [q for q in queries if "is_virtual" not in q and "information_schema" not in q]
 		print(f"\n[FEAT-002] get_home: {len(data)} truy vấn dữ liệu ({len(queries)} gồm siêu dữ liệu)")
 		self.assertEqual(
-			len(data), 10
-		)  # ASM-002-16: 9 + 1 nguồn việc chờ của FEAT-030 (ASM-030-18), không phụ thuộc số dịch vụ
+			len(data), 11
+		)  # ASM-002-16: 9 + 1 nguồn việc chờ của FEAT-030 (ASM-030-18) + 1 cờ giá (ASM-NORM115-17), không phụ thuộc số dịch vụ

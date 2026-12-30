@@ -1,9 +1,7 @@
 <template>
 	<NcScreen :title="__('Soạn quy trình mới')" :sub="__('Chọn dịch vụ và khoa, rồi tạo bản nháp.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 520px">
-			<label>{{ __("Dịch vụ") }}
-				<select v-model="service"><option value="">—</option><option v-for="s in services" :key="s.name" :value="s.name">{{ s.service_name }} · {{ s.name }}</option></select>
-			</label>
+			<NcPicker v-model="service" doctype="NC Technical Service" title-field="service_name" :filters="{ is_active: 1 }" :label="__('Dịch vụ')" />
 			<label>{{ __("Khoa") }}
 				<select v-model="department"><option value="">—</option><option v-for="d in departments" :key="d.name" :value="d.name">{{ d.department_name }} · {{ d.name }}</option></select>
 			</label>
@@ -12,8 +10,8 @@
 			<p v-if="err" class="note e" role="alert">{{ err }}</p>
 		</section>
 		<template #act>
-			<p>{{ !service || !department ? __("Còn thiếu: dịch vụ và khoa.") : __("Tạo bản nháp phiên bản mới với 8 phần cố định.") }}</p>
-			<div class="bs"><button type="button" class="b p" :disabled="!service || !department || busy || !!existing" @click="create">{{ __("Tạo bản nháp") }}</button></div>
+			<p>{{ missing ? __("Còn thiếu: {0}.", [missing]) : __("Tạo bản nháp phiên bản mới với 8 phần cố định.") }}</p>
+			<div class="bs"><button type="button" class="b p" :disabled="!!missing || busy || !!existing" @click="create">{{ __("Tạo bản nháp") }}</button></div>
 		</template>
 	</NcScreen>
 </template>
@@ -21,6 +19,7 @@
 <script>
 import { computed, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
+import NcPicker from "../../components/NcPicker.vue";
 import { call, getList } from "../../api.js";
 import { useLoad } from "../../load.js";
 import { __ } from "../../i18n.js";
@@ -28,15 +27,18 @@ import { __ } from "../../i18n.js";
 // bs.moi (SCR-DSK-008): chọn dịch vụ + khoa → procedure.find_existing, procedure.create_procedure. Nhờ AI soạn: chưa làm.
 export default {
 	name: "BsNew",
-	components: { NcScreen },
+	components: { NcScreen, NcPicker },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload } = useLoad(async () => ({
 			services: await getList("NC Technical Service", { is_active: 1 }, ["name", "service_name"], { order_by: "service_name asc" }),
 			departments: await getList("NC Department", null, ["name", "department_name"], { order_by: "department_name asc" }),
 		}));
-		const service = ref(props.arg || "");
+		const service = ref(props.arg || ""); // dịch vụ điền sẵn từ hash được tính là đã chọn (NORM-115 L7)
 		const department = ref("");
+		// Chỉ một khoa thì điền sẵn (G8).
+		watch(data, (v) => v && v.departments.length === 1 && !department.value && (department.value = v.departments[0].name));
+		const missing = computed(() => [!service.value && __("dịch vụ"), !department.value && __("khoa")].filter(Boolean).join(", "));
 		const request = ref("");
 		const existing = ref("");
 		const err = ref("");
@@ -63,7 +65,7 @@ export default {
 				busy.value = false;
 			}
 		}
-		return { state, error, reload, service, department, request, existing, err, busy, create, services: computed(() => (data.value ? data.value.services : [])), departments: computed(() => (data.value ? data.value.departments : [])), __ };
+		return { missing, state, error, reload, service, department, request, existing, err, busy, create, services: computed(() => (data.value ? data.value.services : [])), departments: computed(() => (data.value ? data.value.departments : [])), __ };
 	},
 };
 </script>

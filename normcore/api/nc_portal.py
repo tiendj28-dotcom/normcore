@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 
 from normcore.core import permissions as scope
-from normcore.core.nc_personas import PERSONAS, is_read_only, personas_for
+from normcore.core.nc_personas import PERSONAS, desk_base, is_read_only, persona_cards, personas_for
 
 PROCEDURE = "NC Clinical Procedure"
 
@@ -22,7 +22,11 @@ def get_boot():
 		"user": user,
 		"full_name": frappe.utils.get_fullname(user),
 		"roles": roles,
-		"personas": [{k: p[k] for k in ("key", "label", "home", "nav")} for p in personas],
+		"personas": [
+			{k: p[k] for k in ("key", "label", "home", "nav", "subnav") if k in p} for p in personas
+		],
+		"persona_cards": persona_cards(personas),
+		"desk_base": desk_base(int(frappe.__version__.split(".")[0]), frappe.conf.get("nc_desk_base")),
 		"departments": sorted(departments),
 		"read_only": is_read_only(roles) and not is_admin,
 		"is_admin": is_admin,

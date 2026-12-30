@@ -55,7 +55,7 @@ def readable_stages():
 	for stage, doctypes in SOURCES.items():
 		if _can_read(*doctypes):
 			out.append(stage)
-	out.append("price_approved")  # R1: luôn 0 (ASM-002-06)
+	out.append("price_approved")  # cờ do _service_flags cấp (ASM-NORM115-17)
 	return tuple(s for s in chain.STAGES if s in out)
 
 
@@ -137,7 +137,23 @@ def _service_flags(department=None):
 		for svc, group in _group(rows):
 			if chain.pick_costs(group):
 				has_c[svc] = True
-	return [(s, has_p.get(s, False), has_n.get(s, False), has_c.get(s, False), False) for s in services]
+	has_price = {}
+	if _can_read("NC Price Proposal"):  # NORM-115 L5, ASM-NORM115-05, -17: đúng một truy vấn cố định
+		item, prop = frappe.qb.DocType("NC Price Proposal Item"), frappe.qb.DocType("NC Price Proposal")
+		rows = (
+			frappe.qb.from_(item)
+			.join(prop)
+			.on(item.parent == prop.name)
+			.select(item.technical_service, item.department)
+			.where(prop.workflow_state.isin(["Đã duyệt", "Đã được cấp thẩm quyền duyệt"]))
+			.run(as_dict=True)
+		)
+		for r in keep(rows):
+			has_price[r["technical_service"]] = True
+	return [
+		(s, has_p.get(s, False), has_n.get(s, False), has_c.get(s, False), has_price.get(s, False))
+		for s in services
+	]
 
 
 def _group(rows):

@@ -26,13 +26,31 @@ def get_entry(name):
 	"""Dữ liệu cho bảng ghi theo bước (SCR-DSK-015). Nhãn chức danh/thiết bị đọc ở máy chủ."""
 	doc = _load(name)
 	proc = frappe.get_doc("NC Clinical Procedure", doc.procedure)
+	options = {}
+	for r in proc.resources:
+		if r.resource_type == "Nhân lực" and r.linked_doctype == "NC Job Title" and r.linked_name:
+			entry = {"value": r.linked_name, "label": _label("NC Job Title", r.linked_name)}
+			bucket = options.setdefault(r.step_id, [])
+			if entry not in bucket:
+				bucket.append(entry)
+	all_titles = [
+		{"value": t.name, "label": t.get(NAME_FIELD["NC Job Title"]) or t.name}
+		for t in frappe.get_all("NC Job Title", fields=["name", NAME_FIELD["NC Job Title"]], order_by="name")
+	]
 	return {
+		"all_job_titles": all_titles,
 		"doc": {
 			k: doc.get(k)
 			for k in ("name", "technical_service", "department", "procedure", "observed_on", "observer")
 		},
 		"steps": [
-			{"step_id": s.step_id, "step_title": s.step_title, "phase": s.phase, "idx": s.idx}
+			{
+				"step_id": s.step_id,
+				"step_title": s.step_title,
+				"phase": s.phase,
+				"idx": s.idx,
+				"job_title_options": options.get(s.step_id, []),
+			}
 			for s in proc.steps
 		],
 		"lines": [

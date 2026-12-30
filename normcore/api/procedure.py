@@ -58,6 +58,13 @@ def _layout_sections(doc):
 	return rows
 
 
+def _sections_html(doc):
+	"""HTML đã làm sạch của từng phần văn bản để /nc hiện đúng định dạng từ Desk (ASM-NORM115-11, L3)."""
+	from frappe.utils.html_utils import sanitize_html
+
+	return {key: sanitize_html(doc.get(key) or "") for key in TEXT_FIELDS}
+
+
 STEP_FIELDS = ("step_id", "phase", "step_title", "description", "reference_minutes")
 RESOURCE_FIELDS = (
 	"resource_row_id",
@@ -109,6 +116,13 @@ def _editable(procedure):
 	if doc.workflow_state != DRAFT:
 		frappe.throw(_("Quy trình không ở trạng thái Nháp, không sửa được"))
 	return doc
+
+
+def _log_edit(doc, detail):
+	"""NORM-115 G3: một sự kiện "Sửa nội dung" mỗi lần gọi API nội dung, sau khi lưu thành công."""
+	from normcore.core import audit
+
+	audit.log_event("Sửa nội dung", DT, doc.name, detail=detail)
 
 
 def _save(doc):
@@ -170,13 +184,34 @@ def list_procedures(state=None, department=None, needs_review=None):
 		filters["department"] = department
 	if needs_review not in (None, "", "0", 0, False):
 		filters["needs_review"] = 1
-	return frappe.get_list(
+	rows = frappe.get_list(
 		DT,
 		filters=filters,
 		fields=["name", "technical_service", "department", "version_no", "workflow_state", "needs_review"],
 		order_by="modified desc",
 		limit_page_length=100,
 	)
+	_decorate_list(rows)
+	return rows
+
+
+def _decorate_list(rows):
+	"""Tên dịch vụ, khoa và lần trả lại gần nhất của bản Nháp (NORM-115 G9, G41); mỗi loại một truy vấn."""
+	from normcore.api import procedure_workflow as workflow
+
+	def names(doctype, field, codes):
+		if not codes:
+			return {}
+		found = frappe.get_all(doctype, {"name": ["in", list(codes)]}, ["name", field])
+		return {r["name"]: r[field] for r in found}
+
+	services = names("NC Technical Service", "service_name", {r["technical_service"] for r in rows})
+	depts = names("NC Department", "department_name", {r["department"] for r in rows})
+	history = workflow.history_for([r["name"] for r in rows if r["workflow_state"] == DRAFT])
+	for r in rows:
+		r["service_name"] = services.get(r["technical_service"]) or r["technical_service"]
+		r["department_name"] = depts.get(r["department"]) or r["department"]
+		r["last_return"] = (history.get(r["name"]) or {}).get("last_return")
 
 
 @frappe.whitelist()
@@ -261,7 +296,12 @@ def compare_versions(base, target):
 	if a.name == b.name or (a.technical_service, a.department) != (b.technical_service, b.department):
 		frappe.throw(_("Chỉ so sánh hai phiên bản của cùng một quy trình (dịch vụ, khoa)"))
 	result = diff.diff_procedures(_diff_input(a), _diff_input(b), SECTIONS)
-	return {"base": _header(a), "target": _header(b), **result}
+	service_name = frappe.db.get_value("NC Technical Service", a.technical_service, "service_name")
+	return {
+		"base": dict(_header(a), service_name=service_name),
+		"target": dict(_header(b), service_name=service_name),
+		**result,
+	}
 
 
 def _relations(citations):
@@ -304,7 +344,9 @@ def get_procedure(name, step_id=None, section=None):
 	return {
 		"name": doc.name,
 		"technical_service": doc.technical_service,
+		"service_name": frappe.db.get_value("NC Technical Service", doc.technical_service, "service_name"),
 		"department": doc.department,
+		"department_name": frappe.db.get_value("NC Department", doc.department, "department_name"),
 		"version_no": doc.version_no,
 		"workflow_state": doc.workflow_state,
 		"needs_review": doc.needs_review,
@@ -316,6 +358,7 @@ def get_procedure(name, step_id=None, section=None):
 		"can_edit": bool(frappe.has_permission(DT, "write", doc=doc)) and doc.workflow_state == DRAFT,
 		"qtkt_layout": doc.qtkt_layout or ai_draft.CLINICAL,
 		"sections": _layout_sections(doc),
+		"sections_html": _sections_html(doc),
 		"steps": [dict(_dump(s, STEP_FIELDS), ai_suggested=s.ai_suggested) for s in doc.steps],
 		"resources": [dict(_dump(r, RESOURCE_FIELDS), ai_suggested=r.ai_suggested) for r in doc.resources],
 		"citations": citations,
@@ -330,9 +373,13 @@ def save_sections(procedure, sections):
 	unknown = [k for k in sections if k not in TEXT_FIELDS]
 	if unknown:
 		frappe.throw(_("Phần không hợp lệ: {0}").format(", ".join(unknown)))
+	labels = dict(SECTIONS)
+	changed = [labels[k] for k, v in sections.items() if (doc.get(k) or "") != (v or "")]
 	for key, value in sections.items():
 		doc.set(key, value)
 	_save(doc)
+	if changed:
+		_log_edit(doc, "Lưu phần: " + ", ".join(changed))
 	return {k: doc.get(k) for k in sections}
 
 
@@ -355,6 +402,7 @@ def add_step(procedure, phase, step_title, description):
 		"steps", {"phase": phase, "step_title": step_title.strip(), "description": description.strip()}
 	)
 	_save(doc)
+	_log_edit(doc, f"Thêm bước {row.step_id} — {row.step_title}")
 	return _dump(row, STEP_FIELDS[:4])
 
 
@@ -365,6 +413,7 @@ def update_step(procedure, step_id, phase, step_title, description):
 	row = _row(doc, "steps", "step_id", step_id, _("bước"))
 	row.phase, row.step_title, row.description = phase, step_title.strip(), description.strip()
 	_save(doc)
+	_log_edit(doc, f"Sửa bước {row.step_id} — {row.step_title}")
 	return _dump(row, STEP_FIELDS[:4])
 
 
@@ -379,8 +428,10 @@ def delete_step(procedure, step_id):
 		frappe.throw(
 			_("Bước {0} còn {1} nguồn lực và {2} trích dẫn; xóa chúng trước").format(step_id, n_res, n_cit)
 		)
+	title = row.step_title
 	doc.remove(row)
 	_save(doc)
+	_log_edit(doc, f"Xóa bước {step_id} — {title}")
 	return {"deleted": step_id}
 
 
@@ -397,7 +448,12 @@ def reorder_steps(procedure, order):
 	for i, row in enumerate(doc.steps, 1):
 		row.idx = i
 	_save(doc)
+	_log_edit(doc, "Sắp lại bước: " + ", ".join(s.step_id for s in doc.steps))
 	return [s.step_id for s in doc.steps]
+
+
+def _resource_detail(verb, row):
+	return f"{verb} nguồn lực {row.resource_row_id} — {row.resource_text} (bước {row.step_id})"
 
 
 def _apply_resource(doc, row, values):
@@ -460,6 +516,7 @@ def add_resource(
 		},
 	)
 	_save(doc)
+	_log_edit(doc, _resource_detail("Thêm", row))
 	return _dump(row, RESOURCE_FIELDS)
 
 
@@ -490,14 +547,18 @@ def update_resource(
 		},
 	)
 	_save(doc)
+	_log_edit(doc, _resource_detail("Sửa", row))
 	return _dump(row, RESOURCE_FIELDS)
 
 
 @frappe.whitelist()
 def delete_resource(procedure, resource_row_id):
 	doc = _editable(procedure)
-	doc.remove(_row(doc, "resources", "resource_row_id", resource_row_id, _("dòng nguồn lực")))
+	row = _row(doc, "resources", "resource_row_id", resource_row_id, _("dòng nguồn lực"))
+	detail = _resource_detail("Xóa", row)
+	doc.remove(row)
 	_save(doc)
+	_log_edit(doc, detail)
 	return {"deleted": resource_row_id}
 
 
@@ -1093,6 +1154,8 @@ def accept_suggestions(procedure, step_ids=None, resource_row_ids=None, all=0):
 			r.ai_suggested = 0
 			accepted_rows.append(rid)
 	_save(doc)
+	if accepted_steps or accepted_rows:
+		_log_edit(doc, "Chấp nhận đề xuất AI " + ", ".join(accepted_steps + accepted_rows))
 	remaining = sum(1 for s in doc.steps if s.ai_suggested) + sum(1 for r in doc.resources if r.ai_suggested)
 	return {"accepted_steps": accepted_steps, "accepted_resources": accepted_rows, "remaining": remaining}
 
@@ -1112,6 +1175,7 @@ def reject_suggestion(procedure, step_id):
 		doc.remove(c)
 	doc.remove(row)
 	_save(doc)
+	_log_edit(doc, f"Bỏ đề xuất AI {step_id}")
 	return {"deleted": step_id, "resources": len(res), "citations": len(cits)}
 
 

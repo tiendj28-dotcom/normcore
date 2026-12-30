@@ -80,6 +80,7 @@ def get_tasks():
 	frappe.has_permission(DT, "read", throw=True)
 	user = frappe.session.user
 	services = _names(SERVICE, "service_name")
+	depts = _names(DEPARTMENT, "department_name")
 	fields = ["name", "technical_service", "department", "version_no", "workflow_state"]
 	cards = []
 	for row in workflow.pending_for(user):
@@ -90,6 +91,7 @@ def get_tasks():
 				"state": row["state"],
 				"since": row["since"],
 				"overdue": row["overdue"],
+				"department": row.get("department"),
 			}
 		)
 	drafts = frappe.get_list(
@@ -112,9 +114,14 @@ def get_tasks():
 	cards += [{"kind": "review", "name": r["name"], "state": r["workflow_state"]} for r in review]
 	total = len(cards)
 	cards = cards[:MAX_CARDS]
+	history = workflow.history_for([c["name"] for c in cards if c["kind"] == "approve"])
 	for card in cards:
 		service, version = frappe.db.get_value(DT, card["name"], ["technical_service", "version_no"])
 		card.update(service=service, service_name=services.get(service) or service, version_no=version)
+		if card["kind"] == "approve":
+			card["department_name"] = depts.get(card.get("department")) or card.get("department")
+			h = history.get(card["name"]) or {}
+			card.update(submit_count=h.get("submit_count", 0), last_return=h.get("last_return"))
 		if card["kind"] == "draft":
 			reject = workflow._last_reject(card["name"])
 			card["returned"] = {"at": reject["at"], "reason": reject["reason"]} if reject else None

@@ -34,13 +34,14 @@
 			<section class="card" style="flex:2 1 520px">
 				<h2>{{ __("Cơ cấu giá thành") }}</h2>
 				<table class="t"><thead><tr><th>{{ __("Thành phần") }}</th><th class="num">{{ __("Số tiền") }}</th><th class="num">{{ __("Tỷ trọng") }}</th></tr></thead>
-					<tbody><tr v-for="s in d.structure" :key="s.component"><td>{{ s.label }}</td><td class="num">{{ dg(s.amount) }}</td><td class="num">{{ pc(s.share_pct) }}</td></tr></tbody></table>
+					<tbody><tr v-for="s in d.structure" :key="s.component"><td>{{ s.label }}</td><td class="num">{{ dg(s.amount) }}</td><td class="num">{{ pc(s.share_pct) }}</td></tr>
+						<tr v-if="d.structure.length"><td><b>{{ __("Cộng") }}</b></td><td class="num"><b>{{ dg(d.header.full_cost) }}</b></td><td class="num"><b>{{ pc(shareTotal) }}</b></td></tr></tbody></table>
 				<h2>{{ __("Chi phí trực tiếp theo bước") }}</h2>
 				<table class="t"><thead><tr><th>{{ __("Thành phần") }}</th><th class="num">{{ __("Tổng") }}</th></tr></thead>
 					<tbody><tr v-for="g in d.direct_groups" :key="g.component"><td>{{ g.label }}</td><td class="num">{{ dg(g.total) }}</td></tr></tbody></table>
 				<h2>{{ __("Phân bổ") }}</h2>
 				<div class="tw"><table class="t"><thead><tr><th>{{ __("Thành phần") }}</th><th>{{ __("Bước") }}</th><th>{{ __("Nguồn đơn giá") }}</th><th class="num">{{ __("Số tiền") }}</th></tr></thead>
-					<tbody><tr v-for="(l, i) in d.allocation_lines" :key="i"><td>{{ l.component }}</td><td>{{ l.step_label }}</td><td>{{ l.rate_source }}</td><td class="num">{{ dg(l.amount) }}</td></tr>
+					<tbody><tr v-for="(l, i) in d.allocation_lines" :key="i"><td>{{ l.component_label || l.component }}</td><td>{{ l.step_label }}</td><td>{{ l.basis_label || l.rate_source }}</td><td class="num">{{ dg(l.amount) }}</td></tr>
 						<tr v-if="!d.allocation_lines.length"><td colspan="4" class="mut">{{ __("Không có dòng phân bổ.") }}</td></tr></tbody></table></div>
 			</section>
 		</template>
@@ -69,6 +70,7 @@ export default {
 		return {
 			state, error, reload,
 			d: computed(() => (props.arg ? data.value : null)),
+			shareTotal: computed(() => (data.value && data.value.structure ? Math.round(data.value.structure.reduce((a, x) => a + x.share_pct, 0) * 10) / 10 : 0)), // tỷ trọng hiển thị, không phải tiền
 			list: computed(() => (!props.arg && data.value ? data.value : [])),
 			title: computed(() => (props.screen === "ks.gt" ? __("Truy vết một con số") : __("Bảng giải trình"))),
 			sub: computed(() => (props.arg ? __("Từng con số truy được về bước và nguồn.") : __("Chọn một kết quả để xem giải trình."))),
