@@ -18,7 +18,8 @@
 			<div v-if="data" class="seg" role="group" :aria-label="__('Tình trạng quy trình')">
 				<button v-for="g in GROUPS" :key="g[0]" type="button" :class="{ on: group === g[0] }" :aria-pressed="group === g[0]" @click="group = g[0]">{{ __(g[1]) }} <small>({{ data.counts[g[0]] }})</small></button>
 			</div>
-			<div class="tbar"><label>{{ __("Tìm dịch vụ") }}<input v-model="search" type="search" :placeholder="__('Tên hoặc mã')" @input="onSearch" /></label></div>
+			<div class="tbar"><label>{{ __("Tìm dịch vụ") }}<input v-model="search" type="search" :placeholder="__('Tên hoặc mã')" @input="onSearch" /></label>
+				<label v-if="data && data.departments.length > 1">{{ __("Khoa") }}<select v-model="department"><option value="">{{ __("Tất cả khoa") }}</option><option v-for="d in data.departments" :key="d.name" :value="d.name">{{ d.department_name || d.name }}</option></select></label></div>
 			<p v-if="canAdd && canOpen('vb.dm')"><a class="b" href="#vb.dm/+">{{ __("Thêm dịch vụ kỹ thuật") }}</a></p>
 			<div class="tw">
 				<table class="t">
@@ -69,16 +70,17 @@ export default {
 		const applied = ref("");
 		const group = ref("all");
 		const start = ref(0);
+		const department = ref("");
 		const tasks = ref(null);
-		const { state, data, error, reload, refresh } = useLoad(() => call("normcore.api.procedure_hub.get_services", { search: applied.value || null, group: group.value, start: start.value }));
-		watch([applied, group], () => (start.value ? (start.value = 0) : refresh()));
+		const { state, data, error, reload, refresh } = useLoad(() => call("normcore.api.procedure_hub.get_services", { search: applied.value || null, group: group.value, start: start.value, department: department.value || null }));
+		watch([applied, group, department], () => (start.value ? (start.value = 0) : refresh()));
 		watch(start, () => refresh());
 		const canAdd = useCanCreate("NC Technical Service");
 		onMounted(async () => (tasks.value = await call("normcore.api.procedure_hub.get_tasks").catch(() => null)));
 		let t = 0;
 		const boot = window.nc_boot.boot || {};
 		return {
-			GROUPS, KIND, canAdd, canOpen, tasks, data, group, start, search, state, error, reload, ngayGio, __,
+			GROUPS, KIND, canAdd, canOpen, tasks, data, group, department, start, search, state, error, reload, ngayGio, __,
 			onSearch: () => (clearTimeout(t), (t = setTimeout(() => (applied.value = search.value), 300))),
 			// Người không có quyền tạo thì máy chủ từ chối; đây chỉ để không hiện nút chắc chắn bị chặn.
 			canCreate: !props.readOnly && (!!boot.is_admin || ["NC Clinician", "NC Department Head"].some((r) => (boot.roles || []).includes(r))),

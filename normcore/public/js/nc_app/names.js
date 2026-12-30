@@ -1,5 +1,6 @@
 // Tên hiển thị của bản ghi liên kết (NORM-115 C1: tên trước, mã sau). Không đọc được thì giữ mã.
 import { getList } from "./api.js";
+import { __ } from "./i18n.js";
 
 export const LINKS = {
 	technical_service: ["NC Technical Service", "service_name"],
@@ -24,6 +25,25 @@ export const ROLE_LABEL = { "NC Clinician": "Bác sĩ soạn", "NC Department He
 
 // Nhãn cấu phần của dòng định mức.
 export const COMPONENT_LABEL = { LABOR: "Nhân công", DRUG: "Thuốc, hóa chất", SUPPLY: "Vật tư", EQUIPMENT: "Thiết bị", INFRA: "Phòng, hạ tầng", UTILITY: "Điện, nước, tiện ích" };
+
+// Tên tiếng Việt của loại bản ghi: nhật ký (N15, C12). Loại chưa có trong bảng thì giữ nguyên.
+const DOCTYPE_LABEL = {
+	"NC Clinical Procedure": "Quy trình kỹ thuật", "NC Review Comment": "Ý kiến thẩm định", "NC Procedure Change Request": "Yêu cầu sửa quy trình", "NC Norm Set": "Bộ định mức", "NC Norm Template": "Mẫu định mức", "NC AI Norm Suggestion": "Đề xuất định mức của AI", "NC Time Study": "Phiếu bấm giờ",
+	"NC Costing Run": "Lần tính giá", "NC Service Cost": "Kết quả tính giá dịch vụ", "NC Reconciliation Line": "Dòng đối soát", "NC Costing Parameter Set": "Bộ tham số tính giá", "NC Price Category": "Loại giá", "NC Price Proposal": "Phương án giá", "NC Accounting Import": "Nạp số liệu kế toán", "NC Account Mapping": "Ánh xạ tài khoản", "NC Allocation Rule": "Quy tắc phân bổ", "NC Cost Center": "Trung tâm chi phí", "NC Cost Center Driver": "Số liệu trung tâm chi phí",
+	"NC Service Volume": "Sản lượng", "NC Test System Volume": "Sản lượng cận lâm sàng", "NC Stock Issue Actual": "Xuất kho thực tế", "NC Equipment Usage": "Thời gian chạy máy", "NC Item": "Mặt hàng", "NC Item Price": "Đơn giá mặt hàng", "NC Equipment": "Thiết bị", "NC Equipment Type": "Loại thiết bị", "NC Equipment Compliance": "Hồ sơ tuân thủ", "NC Room": "Phòng", "NC Job Title": "Chức danh",
+	"NC Test System": "Hệ thống xét nghiệm", "NC QC Plan": "Kế hoạch chất lượng", "NC EQA Program": "Chương trình ngoại kiểm", "NC Benchmark Facility": "Cơ sở tham chiếu", "NC Benchmark Price": "Giá tham chiếu", "NC CPI Index": "Chỉ số giá", "NC Adjustment Suggestion": "Gợi ý điều chỉnh",
+	"NC Technical Service": "Dịch vụ kỹ thuật", "NC Technique Catalog": "Danh mục kỹ thuật", "NC Specialty": "Chuyên khoa", "NC Department": "Khoa", "NC Legal Document": "Văn bản", "NC Legal Section": "Mục văn bản", "NC Settings": "Cài đặt Normcore", "NC AI Settings": "Cấu hình AI", "NC AI Log": "Nhật ký AI", "NC Prompt Template": "Mẫu lệnh AI", User: "Người dùng",
+};
+export const doctypeLabel = (d) => DOCTYPE_LABEL[d] || d || "—";
+
+// Giá trị lưu bằng mã của các ô chọn → chữ hiện ra (C12). Giá trị lưu giữ nguyên.
+export const OPTION_LABEL = {
+	...COMPONENT_LABEL, RESULT: "Kết quả", TUBE: "Ống", BATCH: "Mẻ", DAY: "Ngày", PERIOD: "Kỳ", "NC Item": "Mặt hàng", "NC Equipment": "Thiết bị",
+	NONE: "Không tính", ON_COST: "Giá thành × tỷ lệ", ON_PRICE: "Giá thành × tỷ lệ ÷ (1 − tỷ lệ)", ZERO: "Tính bằng 0", CONTINUE: "Tiếp tục tính",
+	DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", MANAGEMENT: "Quản lý chung", EXCLUDED: "Không tính vào giá",
+	LABOR_MIN: "Phút nhân công", MACHINE_MIN: "Phút máy", VOLUME: "Sản lượng", DIRECT_COST: "Chi phí trực tiếp", REVENUE: "Doanh thu", HEADCOUNT: "Số nhân lực", AREA: "Diện tích",
+};
+export const optionLabel = (v) => __(OPTION_LABEL[v] || v);
 
 export async function nameMap(doctype, field, codes) {
 	const uniq = [...new Set(codes.filter(Boolean))];

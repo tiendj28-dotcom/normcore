@@ -16,7 +16,9 @@ def run_scenario(name, harness=HARNESS):
 	node = shutil.which("node")
 	if not node:
 		raise AssertionError("Cần Node để chạy test hành vi của giao diện /nc")
-	out = subprocess.run([node, str(harness), name], capture_output=True, text=True, timeout=60, encoding="utf-8")
+	out = subprocess.run(
+		[node, str(harness), name], capture_output=True, text=True, timeout=60, encoding="utf-8"
+	)
 	if out.returncode != 0 or not out.stdout.strip():
 		raise AssertionError(out.stderr)
 	result = json.loads(out.stdout.strip().splitlines()[-1])

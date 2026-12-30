@@ -42,6 +42,7 @@
 </template>
 
 <script>
+import { maNgauNhien } from "../format.js";
 import { computed, reactive, ref, watch } from "vue";
 import NcScreen from "./NcScreen.vue";
 import NcConfirm from "./NcConfirm.vue";
@@ -169,7 +170,7 @@ export default {
 			copyHref: computed(() => props.back + (props.back.includes("/") ? "" : "/") + "+copy=" + encodeURIComponent(data.value ? data.value.name : "")),
 			titleOf: (f, row) => ((data.value.titles || {})[f.options] || {})[row[f.fieldname]] || "",
 			heading: computed(() => (!data.value ? (state.value === "loading" ? __("Đang tải…") : props.label) : data.value.name ? (data.value.name === props.doctype ? props.label : data.value.title || data.value.name) : __("Thêm {0}", [props.label]))),
-			sub: computed(() => (data.value && data.value.name && data.value.name !== props.doctype ? [props.label, data.value.title === data.value.name ? "" : data.value.name].filter(Boolean).join(" · ") : "")),
+			sub: computed(() => (data.value && data.value.name && data.value.name !== props.doctype ? [props.label, data.value.title === data.value.name || maNgauNhien(data.value.name) ? "" : data.value.name].filter(Boolean).join(" · ") : "")),
 		};
 	},
 };

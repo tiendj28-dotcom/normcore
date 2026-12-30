@@ -86,10 +86,10 @@ import NcConfirm from "./NcConfirm.vue";
 import NcField from "./NcField.vue";
 import { call, getList } from "../api.js";
 import { useLoad, toast } from "../load.js";
-import { COMPONENT_LABEL, LINKS, nameMap, withNames } from "../names.js";
+import { LINKS, nameMap, optionLabel, withNames } from "../names.js";
 import { download } from "../upload.js";
 import { isNumber, readNumber } from "../fields.js";
-import { ngay, ngayGio, nq } from "../format.js";
+import { boMa, ngay, ngayGio, nq } from "../format.js";
 import { __ } from "../i18n.js";
 
 const SIZE = 50;
@@ -330,7 +330,8 @@ export default {
 			if (c[2] === "num") return nq(v);
 			if (c[2] === "date") return ngay(v);
 			if (c[2] === "check") return +v ? __("Có") : __("Không");
-			return v;
+			if (fieldOf(c[0]).fieldtype === "Select") return optionLabel(v);
+			return typeof v === "string" ? boMa(v) : v;
 		};
 		return {
 			search, picked, sort, start, total, rows, departments, busy, hasDept, state, error, reload, refresh, cell, acting, actError, act, actBulk, chosen, __,
@@ -340,7 +341,7 @@ export default {
 			ownFilters: computed(() => props.filters),
 			condFields: computed(() => (spec.value ? [...spec.value.fields, ...spec.value.child_fields] : [])),
 			choices: (f) => String(f.options || "").split("\n").map((x) => x.trim()).filter(Boolean),
-			show: (f, o) => (f.fieldname === "component" ? COMPONENT_LABEL[o] || o : ((props.columns.find((c) => c[0] === f.fieldname && c[2] === "map") || [])[3] || {})[o] || __(o)),
+			show: (f, o) => ((m) => (m[o] ? __(m[o]) : optionLabel(o)))((props.columns.find((c) => c[0] === f.fieldname && c[2] === "map") || [])[3] || {}),
 			editOf: (name) => spec.value.editable.find((f) => f.fieldname === name),
 			canEditMany: computed(() => !props.readOnly && !!spec.value && spec.value.editable.length > 0),
 			canDeleteMany: computed(() => !props.readOnly && !!spec.value && spec.value.can_delete),

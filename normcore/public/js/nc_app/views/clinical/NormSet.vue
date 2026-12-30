@@ -71,6 +71,7 @@
 			</div>
 			<div v-if="note" class="note e" role="alert"><p v-for="(x, i) in note.split('\n')" :key="i">{{ x }} <button v-if="lineIn(x)" type="button" class="b s" @click="focusLine(lineIn(x))">{{ __("Tới dòng {0}", [lineIn(x)]) }}</button></p></div>
 			<p v-for="w in d.warnings" :key="w.code || w" class="note w">{{ w.message || w }}<template v-if="w.code === 'missing_iqc'"> <a v-if="extra.qc_plan" :href="recordOf('NC QC Plan', extra.qc_plan)">{{ __("Mở kế hoạch chất lượng") }}</a></template></p>
+			<p v-for="b in notReady" :key="b" class="note w">{{ b }}</p>
 			<p v-for="b in d.set_blockers" :key="b" class="note w">{{ b }} <button v-if="lineIn(b)" type="button" class="b s" @click="focusLine(lineIn(b))">{{ __("Tới dòng {0}", [lineIn(b)]) }}</button></p>
 			<NormTemplateItems :d="d" @focus="focusLine" />
 			<NormMatrix :d="d" @focus="focusLine" />
@@ -156,7 +157,7 @@
 				<a class="b" :href="'#' + screen">{{ __("Đổi bộ định mức") }}</a>
 				<button v-if="has('copy_norm_set') && !confirmMode" type="button" class="b" :disabled="busy" @click="((copying = true), (copyTo = ''), (confirmError = ''))">{{ __("Chép sang hệ thống khác") }}</button>
 				<button v-if="has('new_version') && !confirmMode" type="button" class="b" :disabled="busy" @click="((versioning = true), (confirmError = ''))">{{ __("Tạo phiên bản mới") }}</button>
-				<button v-if="canConfirm" type="button" class="b p" :disabled="busy || d.blockers.length > 0 || d.set_blockers.length > 0" @click="confirmSet">{{ __("Xác nhận chuyên môn") }}</button>
+				<button v-if="canConfirm" type="button" class="b p" :disabled="busy || d.blockers.length > 0 || d.set_blockers.length > 0 || notReady.length > 0" @click="confirmSet">{{ __("Xác nhận chuyên môn") }}</button>
 			</div>
 		</template>
 	</NcScreen>
@@ -233,6 +234,14 @@ export default {
 		const fDept = ref("");
 		const fSystem = ref("");
 		const fUpdate = ref(false);
+		// Bộ trống hoặc lập theo quy trình cũ thì chưa đủ điều kiện (N9); máy chủ chặn cùng điều kiện.
+		const notReady = computed(() => {
+			if (!d.value || d.value.doc.status !== "Nháp") return [];
+			const out = [];
+			if (!d.value.groups.some((g) => g.lines.some((l) => !l.is_excluded))) out.push(__("Bộ định mức chưa có dòng nguồn lực nào"));
+			if (d.value.doc.needs_update) out.push(__("Bộ định mức lập theo quy trình cũ, cần cập nhật theo quy trình mới"));
+			return out;
+		});
 		watch([q, fState, fDept, fSystem, fUpdate], () => (start.value = 0));
 		const rows = computed(() => (!id && data.value ? data.value : []));
 		const list = computed(() => {
@@ -402,6 +411,7 @@ export default {
 			refresh, file: (method, args) => run(() => download(method, args)),
 			state, error, reload, d, busy, note, progress, picked, confirm, confirmError, form, formError, deleting, dup, copying, copyTo, has, q, fState, start, list, nw, findProcedure, STATES,
 			LABEL: COMPONENT_LABEL,
+			notReady,
 			page: computed(() => list.value.slice(start.value, start.value + 50)),
 			canEdit: computed(() => has("save_line") && !props.confirmMode),
 			canConfirm: computed(() => draft.value && has("confirm_line") && props.confirmMode),
@@ -412,8 +422,9 @@ export default {
 				const st = d.value.doc.status;
 				if (st === "Đã xác nhận chuyên môn") return __("Đã xác nhận chuyên môn — chờ Tài chính khóa.");
 				if (st !== "Nháp") return __("Bộ định mức {0}.", [st.toLowerCase()]);
+				if (notReady.value.length) return __("Chưa đủ điều kiện xác nhận: {0}.", [notReady.value.join("; ")]);
 				if (d.value.unconfirmed_count) return __("Còn {0} dòng chưa xác nhận.", [d.value.unconfirmed_count]);
-				return d.value.blockers.length || d.value.set_blockers.length ? __("Còn điều kiện chưa đủ, xem cảnh báo phía trên.") : __("Bộ định mức đủ điều kiện xác nhận chuyên môn.");
+				return d.value.blockers.length || d.value.set_blockers.length || notReady.value.length ? __("Còn điều kiện chưa đủ, xem cảnh báo phía trên.") : __("Bộ định mức đủ điều kiện xác nhận chuyên môn.");
 			}),
 			res: (l) => ({ name: String(l.resource_label || "").replace(l.resource + " — ", "") || __("Chưa liên kết danh mục"), code: l.resource || "" }),
 			// Đơn giá kèm đơn vị (C4): "63.381 đ/giờ", "950.000 đ ÷ 400 lần dùng"

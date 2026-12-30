@@ -10,7 +10,7 @@
 			<template v-if="prep">
 				<h3>{{ __("Nguồn gửi cho AI") }}</h3>
 				<ul v-if="prep.sources.length" class="ql"><li v-for="s in prep.sources" :key="s.name">{{ s.section_no }} {{ s.heading }} <span class="mut">{{ s.doc_number }}</span> <button type="button" class="b s" @click="look(s)">{{ __("Xem") }}</button></li></ul>
-				<div v-else class="note w"><p>{{ __("Dịch vụ này chưa gắn với mục hướng dẫn nào còn hiệu lực. Không chọn thêm nguồn thì hệ thống chỉ dựng khung các mục, không gọi AI; nội dung phải soạn tay.") }}</p>
+				<div v-else-if="!extra.length" class="note w"><p>{{ __("Dịch vụ này chưa gắn với mục hướng dẫn nào còn hiệu lực. Không chọn thêm nguồn thì hệ thống chỉ dựng khung các mục, không gọi AI; nội dung phải soạn tay.") }}</p>
 					<label><input v-model="noSource" type="checkbox" /> {{ __("Tôi đồng ý chỉ tạo khung, không có căn cứ") }}</label></div>
 				<p v-if="prep.current_procedure" class="mut">{{ __("Quy trình đang ban hành {0} (v{1}) cũng được gửi kèm để AI tham khảo khi có nguồn.", [prep.current_procedure.name, prep.current_procedure.version_no]) }}</p>
 				<template v-if="(prep.moh_volumes || []).length"><h3>{{ __("Tập hướng dẫn của Bộ Y tế cho chuyên khoa này") }}</h3>

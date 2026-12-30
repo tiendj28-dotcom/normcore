@@ -415,7 +415,7 @@ export default {
 			submitErrors, errBox, confirm, confirmError, doSubmit,
 			textSections: computed(() => (p.value ? p.value.sections.filter((s) => s.key !== "steps") : [])),
 			title: computed(() => (p.value ? p.value.service_name || p.value.name : "")),
-			sub: computed(() => (p.value ? [p.value.name, p.value.department_name, "v" + p.value.version_no, p.value.workflow_state].filter(Boolean).join(" · ") : "")),
+			sub: computed(() => (p.value ? [p.value.name, p.value.department_name, p.value.workflow_state].filter(Boolean).join(" · ") : "")),
 			saveText,
 			addStep: () => run(async () => {
 				await call("normcore.api.procedure.add_step", { procedure: proc(), phase: nstep.phase, step_title: nstep.title, description: nstep.desc });

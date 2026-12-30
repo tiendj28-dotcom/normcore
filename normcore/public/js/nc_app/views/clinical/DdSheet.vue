@@ -54,8 +54,8 @@
 						</div>
 					</form>
 					<div class="bs">
-						<button type="button" class="b" :disabled="at === 0" @click="at--">{{ __("‹ Bước trước") }}</button>
-						<button type="button" class="b" :class="{ p: !canWrite }" :disabled="at >= e.steps.length - 1" @click="at++">{{ __("Bước kế ›") }}</button>
+						<button type="button" class="b" :disabled="at === 0" @click="leaveTo(at - 1)">{{ __("‹ Bước trước") }}</button>
+						<button type="button" class="b" :class="{ p: !canWrite }" :disabled="at >= e.steps.length - 1" @click="leaveTo(at + 1)">{{ __("Bước kế ›") }}</button>
 					</div>
 				</template>
 				<p v-else class="mut">{{ __("Quy trình chưa có bước nào.") }}</p>
@@ -63,7 +63,7 @@
 			<section class="card" style="flex:1 1 320px">
 				<h2>{{ __("Các bước") }}</h2>
 				<ul class="ql sc" style="max-height:320px">
-					<li v-for="(s, i) in e.steps" :key="s.step_id"><button type="button" class="q" :class="{ on: i === at }" :aria-pressed="i === at" @click="at = i"><b>{{ s.step_title }}</b><span>{{ s.step_id }} · {{ linesOf(s).length ? __("đã ghi {0} dòng", [linesOf(s).length]) : __("chưa ghi") }}</span></button></li>
+					<li v-for="(s, i) in e.steps" :key="s.step_id"><button type="button" class="q" :class="{ on: i === at }" :aria-pressed="i === at" @click="leaveTo(i)"><b>{{ s.step_title }}</b><span>{{ s.step_id }} · {{ linesOf(s).length ? __("đã ghi {0} dòng", [linesOf(s).length]) : __("chưa ghi") }}</span></button></li>
 				</ul>
 			</section>
 			<section class="card" style="flex:1 1 100%">
@@ -91,6 +91,10 @@
 			</section>
 			<NcActivity :key="'a' + saved" doctype="NC Time Study" :name="e.doc.name" />
 		</template>
+		<NcConfirm v-if="going" :title="__('Dừng và ghi ca này?')" :ok-label="__('Dừng và ghi ca')" :cancel-label="__('Ở lại, đồng hồ chạy tiếp')" :identity="{ name: cur.step_title, code: cur.step_id }" :consequence="__('Đồng hồ của bước này đang chạy. Dừng thì số phút đo được ghi vào phiếu rồi sang bước đã chọn.')" :valid="!lackOf(cur)" :busy="busy" :error="note" @close="going = null" @ok="stopAndGo">
+			<p v-if="lackOf(cur)" class="note w">{{ __("Chưa ghi được: {0}. Bấm Ở lại để chọn, hoặc bỏ số đo.", [lackOf(cur)]) }}</p>
+			<button type="button" class="b" :disabled="busy" @click="dropAndGo">{{ __("Bỏ số đo, sang bước khác") }}</button>
+		</NcConfirm>
 		<NcConfirm v-if="removing" :title="__('Xóa dòng bấm giờ')" :ok-label="__('Xóa')" :identity="{ name: removing.step.step_title, code: removing.job_title_label || removing.equipment_label }" :consequence="__('Số phút của dòng này bị bỏ khỏi phiếu.')" :busy="busy" @close="removing = null" @ok="removeLine" />
 	</NcScreen>
 </template>
@@ -191,6 +195,31 @@ export default {
 			}
 		};
 		onBeforeUnmount(() => Object.values(timers).forEach(clearInterval));
+		// Đồng hồ đang chạy thì hỏi trước khi sang bước khác (N8).
+		const going = ref(null); // { to, then }: bước định sang, việc làm sau khi sang
+		const now = () => data.value.steps[at.value];
+		const arrive = ({ to, then }) => {
+			going.value = null;
+			at.value = to;
+			if (then) then();
+		};
+		function leaveTo(to, then) {
+			if (!canWrite.value || !row(now()).run) return arrive({ to, then });
+			note.value = "";
+			going.value = { to, then };
+		}
+		const lackOf = (s) => (row(s).machine ? (row(s).eq ? "" : __("chưa chọn thiết bị")) : row(s).job ? "" : __("chưa chọn chức danh"));
+		async function stopAndGo() {
+			const s = now();
+			if (row(s).run) toggle(s);
+			if (!(num(row(s).min) > 0)) return void (note.value = __("Đồng hồ chưa đo được phút nào."));
+			if (await addLine(s)) arrive(going.value);
+		}
+		function dropAndGo() {
+			resetRow(now());
+			arrive(going.value);
+		}
+		const canWrite = computed(() => !!(id && data.value && data.value.can_write && !props.readOnly));
 		async function run(fn, done) {
 			busy.value = true;
 			note.value = "";
@@ -206,6 +235,18 @@ export default {
 				busy.value = false;
 			}
 		}
+		const addLine = (s) =>
+			run(async () => {
+				const r = row(s);
+				const doc = await getDoc("NC Time Study", id);
+				// Phiếu mới đã có sẵn dòng của từng bước và chức danh: ghi vào dòng đó, chưa có mới thêm (server cấm trùng bước + chức danh).
+				const cur = doc.lines.find((l) => l.step_id === s.step_id && (r.machine ? l.equipment === r.eq : l.job_title === r.job));
+				const values = r.machine ? { machine_minutes: num(r.min) } : { headcount: r.n || 1, labor_minutes: num(r.min) };
+				if (cur) Object.assign(cur, values);
+				else doc.lines.push({ doctype: "NC Time Study Line", step_id: s.step_id, ...(r.machine ? { equipment: r.eq } : { job_title: r.job }), ...values });
+				await save(doc);
+				resetRow(s);
+			}, __("Đã ghi ca: {0} · {1}", [s.step_title, id]));
 		return {
 			state, error, reload, busy, note, nw, row, toggle, id, head, saved, removing, lf, start, pack: packArg,
 			e: computed(() => (id ? data.value : null)),
@@ -236,34 +277,24 @@ export default {
 			jobOptions: (s) => (s.job_title_options && s.job_title_options.length ? s.job_title_options : (data.value && data.value.all_job_titles) || []),
 			at, num, resetRow, linesOf,
 			cur: computed(() => (id && data.value ? data.value.steps[at.value] || null : null)),
-			canWrite: computed(() => !!(id && data.value && data.value.can_write && !props.readOnly)),
+			canWrite, going, leaveTo, lackOf, stopAndGo, dropAndGo,
 			recorded: computed(() => (id && data.value ? data.value.steps.flatMap((s) => linesOf(s).map((l) => ({ ...l, step: s }))) : [])),
 			overwrites: (s) => {
 				const r = row(s);
 				const l = linesOf(s).find((x) => (r.machine ? x.equipment && x.equipment === r.eq : x.job_title && x.job_title === r.job));
 				return l && !r.edit ? n2(r.machine ? l.machine_minutes : l.labor_minutes) : "";
 			},
-			editLine: (l) => {
-				at.value = data.value.steps.findIndex((s) => s.step_id === l.step_id);
-				resetRow(l.step);
-				Object.assign(row(l.step), { machine: !l.job_title, eq: l.equipment || "", job: l.job_title || "", n: l.headcount || 1, min: String(l.job_title ? l.labor_minutes : l.machine_minutes).replace(".", ","), edit: true });
-				window.scrollTo(0, 0);
-			},
+			editLine: (l) =>
+				leaveTo(data.value.steps.findIndex((s) => s.step_id === l.step_id), () => {
+					resetRow(l.step);
+					Object.assign(row(l.step), { machine: !l.job_title, eq: l.equipment || "", job: l.job_title || "", n: l.headcount || 1, min: String(l.job_title ? l.labor_minutes : l.machine_minutes).replace(".", ","), edit: true });
+					window.scrollTo(0, 0);
+				}),
 			entry, byKey,
 			mmss: (sec) => String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"),
 			addLine: async (s) => {
 				const go = keyed && !row(s).edit;
-				const ok = await run(async () => {
-					const r = row(s);
-					const doc = await getDoc("NC Time Study", id);
-					// Phiếu mới đã có sẵn dòng của từng bước và chức danh: ghi vào dòng đó, chưa có mới thêm (server cấm trùng bước + chức danh).
-					const cur = doc.lines.find((l) => l.step_id === s.step_id && (r.machine ? l.equipment === r.eq : l.job_title === r.job));
-					const values = r.machine ? { machine_minutes: num(r.min) } : { headcount: r.n || 1, labor_minutes: num(r.min) };
-					if (cur) Object.assign(cur, values);
-					else doc.lines.push({ doctype: "NC Time Study Line", step_id: s.step_id, ...(r.machine ? { equipment: r.eq } : { job_title: r.job }), ...values });
-					await save(doc);
-					resetRow(s);
-				}, __("Đã ghi ca: {0} · {1}", [s.step_title, id]));
+				const ok = await addLine(s);
 				if (ok && go) await toNextStep();
 			},
 			create: () =>

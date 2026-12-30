@@ -4,6 +4,7 @@ import { __ } from "./i18n.js";
 export function lockWarningLines(w) {
 	const out = [];
 	if (!w) return out;
+	out.push(...(w.not_ready || []));
 	if (w.lines_missing_price && w.lines_missing_price.length)
 		out.push(__("{0} dòng thiếu đơn giá: {1}", [w.lines_missing_price.length, w.lines_missing_price.map((x) => x.item_label || x.line_id).join(", ")]));
 	if (w.steps_without_resources && w.steps_without_resources.length)

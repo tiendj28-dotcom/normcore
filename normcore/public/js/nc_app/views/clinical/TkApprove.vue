@@ -32,6 +32,7 @@
 		</section>
 		<NcConfirm v-if="confirm" :title="confirm.title" :ok-label="confirm.ok" :identity="identity(confirm.card)" :consequence="confirm.consequence" :warnings="confirm.warnings" :busy="busy" :valid="valid" :error="dlgError" @close="confirm = null" @ok="submit">
 			<template v-if="confirm.action === 'Ban hành'">
+				<CouncilNote :row="confirm.conclusion" />
 				<label>{{ __("Số quyết định ban hành") }} *<input v-model="decision" type="text" /></label>
 				<label>{{ __("Ngày hiệu lực") }} *<input v-model="effective" type="date" /></label>
 			</template>
@@ -45,6 +46,7 @@ import { computed, ref } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
 import NcName from "../../components/NcName.vue";
+import CouncilNote from "../../components/CouncilNote.vue";
 import { call } from "../../api.js";
 import { useApproval, identityOf } from "../../approval.js";
 import { useLoad } from "../../load.js";
@@ -55,7 +57,7 @@ import { __ } from "../../i18n.js";
 // hd.td đọc procedure_workflow.council_queue (thành viên hội đồng thấy hàng chờ, chỉ thư ký có nút); màn khác đọc get_tasks.
 export default {
 	name: "TkApprove",
-	components: { NcScreen, NcConfirm, NcName },
+	components: { NcScreen, NcConfirm, NcName, CouncilNote },
 	props: {
 		readOnly: Boolean,
 		titleText: { type: String, default: "Cần quyết định" },
@@ -82,7 +84,9 @@ export default {
 				.map((c) => ({ ...c, actions: [props.approveAction, "Từ chối"] }));
 		});
 		const can = (c, action) => c.actions.includes(action);
-		const title = computed(() => (!cards.value.length ? __(props.titleText) : props.readOnly ? __("{0} quy trình đang chờ thẩm định", [cards.value.length]) : __("{0} quy trình chờ bạn quyết định", [cards.value.length])));
+		// Người chỉ ghi ý kiến (không phải thư ký) thì không có việc quyết định.
+		const mine = computed(() => !props.readOnly && cards.value.some((c) => can(c, props.approveAction) || can(c, "Từ chối")));
+		const title = computed(() => (!cards.value.length ? __(props.titleText) : !mine.value ? __("{0} quy trình đang chờ thẩm định", [cards.value.length]) : __("{0} quy trình chờ bạn quyết định", [cards.value.length])));
 		const sub = computed(() => (props.council ? __("Hội đồng chuyên môn · Thẩm định") : __("Việc đang chờ bạn quyết định.")));
 		const identity = identityOf;
 		const secretary = computed(() => (data.value && data.value.secretary) || null);
