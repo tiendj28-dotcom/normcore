@@ -30,4 +30,7 @@ def get_lock_warnings(norm_set):
 					"is_excluded": bool(line.get("is_excluded")),
 				}
 			)
-	return validation.lock_warnings(rows, data["steps"])
+	return {
+		**validation.lock_warnings(rows, data["steps"]),
+		"not_ready": [_(x) for x in validation.readiness_blockers(rows, data["doc"].get("needs_update"))],
+	}

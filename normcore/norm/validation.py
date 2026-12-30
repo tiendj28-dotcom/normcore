@@ -225,6 +225,16 @@ def set_blockers(head: dict, lines, ctx: dict) -> list[str]:
 	return out
 
 
+def readiness_blockers(lines, needs_update) -> list[str]:
+	"""Điều kiện chung của cả bộ trước khi xác nhận chuyên môn (NORM-115 N9, ASM-NORM115-34)."""
+	out = []
+	if not [ln for ln in lines if not ln.get("is_excluded")]:
+		out.append("Bộ định mức chưa có dòng nguồn lực nào")
+	if needs_update:
+		out.append("Bộ định mức lập theo quy trình cũ, cần cập nhật theo quy trình mới")
+	return out
+
+
 def _group_key(line: dict):
 	return (
 		"service" if line.get("service_level") else line.get("step_id"),

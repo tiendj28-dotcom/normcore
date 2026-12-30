@@ -19,6 +19,7 @@ from normcore.library.search import (
 	normalize_doc_number,
 	normalize_text,
 	rank,
+	rank_by_match,
 	section_matches_service,
 )
 from normcore.library.sections import split_sections
@@ -498,8 +499,10 @@ def _search_service(query, fsql, fargs):
 
 
 @frappe.whitelist()
-def search_sections(query, mode="auto", doc_type=None, validity_status=None, start=0, page_length=20):
-	"""Tìm mục theo từ khóa, số hiệu hoặc mã dịch vụ (FR-LIB-010)."""
+def search_sections(
+	query, mode="auto", doc_type=None, validity_status=None, start=0, page_length=20, by_match=0
+):
+	"""Tìm mục theo từ khóa, số hiệu hoặc mã dịch vụ (FR-LIB-010). `by_match`: khớp ở tên mục đứng trước (N13)."""
 	if not frappe.has_permission("NC Legal Section", "read"):
 		frappe.throw(_("Bạn không có quyền tìm trong thư viện văn bản"), frappe.PermissionError)
 	query = " ".join((query or "").split())
@@ -524,7 +527,7 @@ def search_sections(query, mode="auto", doc_type=None, validity_status=None, sta
 	else:
 		rows = _search_text(query, fsql, fargs)
 
-	rows = rank(rows)
+	rows = rank_by_match(rows, query) if cint(by_match) else rank(rows)
 	out = []
 	for r in rows[start : start + page_length]:
 		r["page_from"] = r.page_from or None

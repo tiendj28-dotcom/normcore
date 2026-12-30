@@ -246,6 +246,12 @@ def get_department_funnel():
 	for svc in loaded["services"]:
 		for dept in loaded["by_service"].get(svc, ()):
 			members.setdefault(dept, set()).add(svc)
+	# N10: khoa có quy trình, định mức hoặc giá của dịch vụ mà dịch vụ chưa khai khoa đó thì vẫn đếm ở khoa ấy
+	active = set(loaded["services"])
+	for key in ("procedure", "norm", "cost", "price"):
+		for r in loaded[key]:
+			if r["technical_service"] in active and r["department"]:
+				members.setdefault(r["department"], set()).add(r["technical_service"])
 	rows = []
 	for dept in sorted(members, key=lambda d: names.get(d) or d):
 		if loaded["limit"] is not None and dept not in loaded["limit"]:
@@ -257,9 +263,34 @@ def get_department_funnel():
 				"department_name": names.get(dept) or dept,
 				"total": len(flags),
 				"stages": chain.count_stages(flags, readable),
+				"not_effective": _count_not_effective(loaded, members[dept], dept),
+			}
+		)
+	orphans = active - set().union(*members.values()) if loaded["limit"] is None else set()
+	if orphans:
+		flags = _flags_from({**loaded, "services": sorted(orphans)}, None)
+		rows.append(
+			{
+				"department": "",
+				"department_name": _("Chưa gắn khoa"),
+				"total": len(flags),
+				"stages": chain.count_stages(flags, readable),
+				"not_effective": 0,
 			}
 		)
 	return rows
+
+
+def _count_not_effective(loaded, services, department):
+	"""Số dịch vụ đã ban hành quy trình ở khoa nhưng chưa tới ngày hiệu lực (N10)."""
+	rows = [
+		r for r in loaded["procedure"] if r["department"] == department and r["technical_service"] in services
+	]
+	today = getdate(nowdate())
+	return sum(
+		all(p["not_effective"] for p in chain.pick_procedures(group, today).values())
+		for _svc, group in _group(rows)
+	)
 
 
 @frappe.whitelist()

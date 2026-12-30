@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from normcore.core import settings
+from normcore.core import audit, settings
 
 POSITIVE = (
 	("min_time_study_cases", "Số ca bấm giờ tối thiểu"),
@@ -34,6 +34,7 @@ class NCSettings(Document):
 			frappe.throw(_("Thư ký hội đồng phải là người dùng có vai trò NC Council Member"))
 
 	def on_update(self):
+		audit.log_config(self)
 		# TC-CLS-28: đổi số ngày nhắc thì trạng thái hồ sơ tính lại ngay (ASM-101)
 		before = self.get_doc_before_save()
 		if before is not None and before.compliance_reminder_days == self.compliance_reminder_days:

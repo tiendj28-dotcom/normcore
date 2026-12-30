@@ -426,10 +426,14 @@ def get_review(procedure):
 	last_return = history["last_return"]
 	if last_return:
 		last_return = dict(last_return, by_name=frappe.utils.get_fullname(last_return["by"]))
+	council = history.get("council")
+	if council:
+		council = dict(council, by_name=frappe.utils.get_fullname(council["by"]))
 	out.update(
 		returns=history["returns"],
 		submit_count=history["submit_count"],
 		last_return=last_return,
+		council_conclusion=council,
 		secretary=_secretary_info(),
 		identity=_identity(doc),
 	)
@@ -455,7 +459,13 @@ def history_for(names):
 	grouped = {}
 	for r in rows:
 		grouped.setdefault(r.ref_name, []).append(r)
-	return {name: approval.return_history(grouped.get(name, [])) for name in names}
+	return {
+		name: {
+			**approval.return_history(grouped.get(name, [])),
+			"council": approval.council_conclusion(grouped.get(name, [])),
+		}
+		for name in names
+	}
 
 
 @frappe.whitelist()

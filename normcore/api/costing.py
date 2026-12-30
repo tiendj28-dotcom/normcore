@@ -154,6 +154,16 @@ def get_run_results(run):
 			order_by="idx asc",
 		):
 			systems.setdefault(t.pop("parent"), []).append(t)
+	priced: dict = {}
+	warned = [r["name"] for r in rows if r["calc_status"] == engine.STATUS_WARN]
+	if warned:
+		for t in frappe.get_all(
+			"NC Service Cost Line",
+			{"parent": ["in", warned], "parenttype": COST, "warning": ["is", "set"]},
+			["parent", "resource_label", "warning"],
+			order_by="idx asc",
+		):
+			priced.setdefault(t.parent, []).append((t.resource_label, t.warning))
 	for r in rows:
 		r["test_systems"] = systems.get(r["name"], [])
 		r["service_name"] = services.get(r["service"])
@@ -171,7 +181,10 @@ def get_run_results(run):
 			)
 		)
 		r["has_volume_warning"] = allocation.VOLUME_WARNING in (r.get("calc_message") or "")
-		r["warnings"] = [x for x in (r.get("calc_message") or "").split("\n") if x.strip()]  # NORM-115 T11
+		r["warnings"] = [  # NORM-115 T11, N15
+			*explanation.split_messages(r.get("calc_message")),
+			*explanation.line_warnings(priced.get(r["name"], [])),
+		]
 		counts[r["calc_status"]] = counts.get(r["calc_status"], 0) + 1
 	return {
 		"results": rows,
@@ -391,6 +404,7 @@ def get_explanation(service_cost):
 			"service": sc.technical_service,
 			"service_name": frappe.db.get_value("NC Technical Service", sc.technical_service, "service_name"),
 			"department": sc.department,
+			"department_name": frappe.db.get_value("NC Department", sc.department, "department_name"),
 			"costing_run": sc.costing_run,
 			"run_status": run.status,
 			"calc_status": sc.calc_status,
@@ -410,6 +424,30 @@ def get_explanation(service_cost):
 		},
 		"structure": structure,
 		"direct_groups": groups,
+		"direct_steps": [
+			{
+				"step_id": step,
+				"step_label": label(step) if step else _("Chung"),
+				"total": float(total),
+				"lines": [
+					{
+						**_line_dict(x, label(x.step_id)),
+						"component_label": explanation.component_label(x.component),
+					}
+					for x in rows
+				],
+			}
+			for step, total, rows in explanation.direct_by_step(
+				[x for x in lines if x.line_type == engine.LINE_DIRECT]
+			)
+		],
+		# câu hiện cho người dùng: đã tách, bỏ mã nội bộ, bỏ trùng (N15); `calc_message`, `notes` giữ nguyên
+		"messages": explanation.split_messages(sc.calc_message),
+		"plain_notes": [
+			x
+			for x in explanation.split_messages(*notes)
+			if x not in explanation.split_messages(sc.calc_message)
+		],
 		"allocation_lines": allocation_lines,
 		"notes": notes,
 		"paraclinical": paraclinical,

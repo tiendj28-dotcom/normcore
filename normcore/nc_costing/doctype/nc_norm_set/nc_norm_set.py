@@ -218,6 +218,10 @@ class NCNormSet(Document):
 		)
 		if not ok:
 			frappe.throw(_("Chỉ đổi trạng thái bằng nút trên lưới định mức"))
+		if action == "confirm_set":  # NORM-115 N9
+			why = validation.readiness_blockers([r.as_dict() for r in self.lines], cint(self.needs_update))
+			if why:
+				frappe.throw("<br>".join(_(x) for x in why), title=_("Chưa xác nhận chuyên môn được"))
 
 	def on_trash(self):
 		if self.status in (LOCKED, REPLACED):
