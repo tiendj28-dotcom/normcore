@@ -28,7 +28,7 @@
 		<section v-else-if="d" class="card" style="flex:1 1 100%">
 			<p><span class="tag" :class="tone(d.doc.workflow_state)">{{ d.doc.workflow_state }}</span> · {{ __("Áp dụng từ") }} {{ ngay(d.doc.apply_from) }} · {{ __("{0} dịch vụ", [d.summary.count]) }}<span v-if="d.summary.below_cost"> · <b>{{ __("{0} dòng dưới giá thành", [d.summary.below_cost]) }}</b></span></p>
 			<p v-if="d.confirmations.length" class="mut">{{ __("Khoa xác nhận") }}: <template v-for="(c, i) in d.confirmations" :key="c.name">{{ i ? "; " : "" }}{{ c.department_name || c.department }} ({{ c.confirmed_by ? __("đã xác nhận, {0}", [c.user_name || c.confirmed_by]) : __("chưa xác nhận") }})</template></p>
-			<p v-if="d.revenue">{{ __("Tác động doanh thu ước tính") }}: <b>{{ signed(d.revenue.total) }}</b>{{ " " }}<small class="mut">{{ __("(giá đề xuất − giá hiện hành) × sản lượng năm {0}, kịch bản {1}; đủ số liệu {2} trên {3} dòng. Giả định — chờ xác nhận.", [d.revenue.fiscal_year, d.revenue.scenario, d.revenue.known, d.revenue.count]) }}</small></p>
+			<p v-if="d.revenue">{{ __("Tác động doanh thu ước tính") }}: <b>{{ signed(d.revenue.total) }}</b>{{ " " }}<small class="mut">{{ __("(giá đề xuất − giá hiện hành) × sản lượng năm {0}, kịch bản {1}; đủ số liệu {2} trên {3} dòng.", [d.revenue.fiscal_year, d.revenue.scenario, d.revenue.known, d.revenue.count]) }}</small></p>
 			<div v-if="editable" class="form-grid"><label>{{ __("Ngày áp dụng") }} *<input type="date" :value="d.doc.apply_from || ''" @change="setFrom($event.target.value)" /></label></div>
 			<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 			<div class="tw">

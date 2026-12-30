@@ -23,7 +23,7 @@ Menu "Thao tác khác" tự đóng; một đường tạo quy trình (`normcore.
 ## Bổ sung ngày 30/12/2026
 - **Quản trị xem đủ 12 vai** (ASM-NORM115-23): chỉ xem ở vai không có quyền ghi.
 - **Rút lại** (G2, AMD-NORM115-03): người soạn hoặc người đã gửi rút quy trình về Nháp khi trưởng khoa chưa xử lý.
-- **Tác động doanh thu** (T10, ASM-NORM115-24): (giá đề xuất − giá hiện hành) × sản lượng. Công thức là giả định, chờ xác nhận.
+- **Tác động doanh thu** (T10, ASM-NORM115-24): (giá đề xuất − giá hiện hành) × sản lượng. Chủ dự án chốt công thức ngày 30/12/2026.
 - **T14** (AMD-NORM115-04): `api/nc_form.py` và `NcForm.vue`; bốn vai thêm, sửa ngay trên `/nc`.
 
 ## Kết luận các mục cần kiểm tra
