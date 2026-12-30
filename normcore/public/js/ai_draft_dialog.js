@@ -16,6 +16,32 @@ frappe.provide("normcore.procedure");
 		return perms.length ? perms[0].doc : "";
 	}
 
+	// Đường tạo quy trình duy nhất: chọn dịch vụ bằng ô có tìm kiếm, rồi hộp thoại AI hoặc bản nháp trống (NORM-115 G29).
+	// only_select: ẩn "Tạo mới" và "Tìm kiếm nâng cao" với người soạn (NORM-115 G30).
+	normcore.procedure.start_new = function () {
+		frappe.prompt(
+			[{ fieldname: "service", fieldtype: "Link", options: "NC Technical Service", label: __("Technical service"), reqd: 1, only_select: 1 }],
+			({ service }) =>
+				frappe.db.get_value("NC Technical Service", service, "service_name").then((r) => {
+					const service_name = (r.message || {}).service_name;
+					if (normcore.ai.enabled()) return normcore.procedure.open_ai_draft_dialog({ technical_service: service, service_name });
+					frappe.prompt(
+						[{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1, only_select: 1 }],
+						({ department }) =>
+							frappe.call({
+								method: API + "create_procedure",
+								args: { technical_service: service, department },
+								callback: (res) => frappe.set_route("procedure-editor", res.message.name),
+							}),
+						__("Draft procedure"),
+						__("Create")
+					);
+				}),
+			__("Draft a new procedure"),
+			__("Continue", null, "Procedure Hub")
+		);
+	};
+
 	normcore.procedure.open_ai_draft_dialog = function (opts) {
 		const state = {
 			step: 1,
@@ -31,7 +57,7 @@ frappe.provide("normcore.procedure");
 			size: "large",
 			fields: [
 				{ fieldname: "steps_html", fieldtype: "HTML" },
-				{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1, default: first_department() },
+				{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1, only_select: 1, default: first_department() },
 				{ fieldname: "sources_html", fieldtype: "HTML" },
 				{ fieldname: "confirm_no_source", fieldtype: "Check", label: __("I understand and want to continue"), hidden: 1 },
 				{
@@ -160,7 +186,8 @@ frappe.provide("normcore.procedure");
 									.join("") +
 								"</ul>";
 						}
-					} else {
+					} else if (p.sources.length) {
+						// Không có mục đã xác nhận thì không hiện dòng "0 mục" và bảng trống (NORM-115 G49)
 						html += `<p>${__("{0} confirmed guideline sections in effect", [p.sources.length])}</p>`;
 						html +=
 							`<table class="table table-bordered"><thead><tr><th>${__("Document")}</th><th>${__("Section no.")}</th><th>${__("Heading")}</th><th></th></tr></thead><tbody>` +

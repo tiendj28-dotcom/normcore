@@ -248,31 +248,9 @@ export default {
 		cardHref(c) {
 			return c.kind === "review" ? this.url("review-queue") : this.url("procedure-editor", c.name);
 		},
+		// Cùng luồng với form Dịch vụ kỹ thuật và trình soạn: có AI thì mở hộp thoại ba bước, không thì tạo bản nháp trống
 		startNew() {
-			frappe.prompt(
-				[{ fieldname: "service", fieldtype: "Link", options: "NC Technical Service", label: __("Technical service"), reqd: 1 }],
-				({ service }) => frappe.db.get_value("NC Technical Service", service, "service_name").then((r) => this.start(service, (r.message || {}).service_name)),
-				__("Draft a new procedure"),
-				__("Continue", null, "Procedure Hub")
-			);
-		},
-		// Cùng luồng với form Dịch vụ kỹ thuật: có AI thì mở hộp thoại ba bước, không thì tạo bản nháp trống
-		start(service, service_name) {
-			if (normcore.ai.enabled()) {
-				frappe.require("/assets/normcore/js/ai_draft_dialog.js", () => normcore.procedure.open_ai_draft_dialog({ technical_service: service, service_name }));
-				return;
-			}
-			frappe.prompt(
-				[{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1 }],
-				({ department }) =>
-					frappe.call({
-						method: "normcore.api.procedure.create_procedure",
-						args: { technical_service: service, department },
-						callback: (r) => frappe.set_route("procedure-editor", r.message.name),
-					}),
-				__("Draft procedure"),
-				__("Create")
-			);
+			frappe.require("/assets/normcore/js/ai_draft_dialog.js", () => normcore.procedure.start_new());
 		},
 	},
 };

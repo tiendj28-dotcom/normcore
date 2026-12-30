@@ -8,22 +8,11 @@
 					<option value="">{{ __("Select a procedure") }}</option>
 					<option v-for="p in procedures" :key="p.name" :value="p.name">{{ p.name }} ({{ __(p.workflow_state) }})</option>
 				</select>
-				<button v-if="canCreate && !doc" class="btn btn-default" type="button" @click="openForm('create')">
+				<button v-if="canCreate && !doc" class="btn btn-default" type="button" @click="startNew">
 					{{ __("Create procedure") }}
 				</button>
 			</div>
 
-			<form v-if="form.kind === 'create' || form.kind === 'copy'" class="nc-pe__panel nc-pe__form" data-form @submit.prevent="submitProcedureForm" @keydown.esc="closeForm">
-				<h3 class="nc-pe__h3">{{ form.kind === "copy" ? __("Copy from this procedure") : __("Create procedure") }}</h3>
-				<div class="nc-pe__fields">
-					<label class="nc-pe__field"><span>{{ __("Technical service") }}</span><input v-model="form.service" class="form-control" required /></label>
-					<label class="nc-pe__field"><span>{{ __("Department") }}</span><input v-model="form.department" class="form-control" required /></label>
-				</div>
-				<div class="nc-pe__row">
-					<button type="submit" class="btn btn-primary" :disabled="busy">{{ form.kind === "copy" ? __("Copy") : __("Create") }}</button>
-					<button type="button" class="btn btn-default" @click="closeForm">{{ __("Cancel") }}</button>
-				</div>
-			</form>
 
 			<div v-if="error" class="nc-pe__error" role="alert">
 				{{ error }}
@@ -71,8 +60,8 @@
 									<button type="button" class="nc-pe__menu-item" @click="download('download_docx')">{{ __("Download DOCX") }}</button>
 									<button type="button" class="nc-pe__menu-item" @click="openService">{{ __("Back to service") }}</button>
 									<button type="button" class="nc-pe__menu-item" @click="openHistory">{{ __("View change history") }}</button>
-									<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="openForm('copy')">{{ __("Copy from this procedure") }}</button>
-									<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="openForm('create')">{{ __("Create procedure") }}</button>
+									<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="pickCopy">{{ __("Copy from this procedure") }}</button>
+									<button v-if="canCreate" type="button" class="nc-pe__menu-item" @click="startNew">{{ __("Create procedure") }}</button>
 									<button type="button" class="nc-pe__menu-item" @click="showPicker = !showPicker">{{ __("Open another procedure") }}</button>
 									<button v-if="review && review.actions.includes(withdrawAction)" type="button" class="nc-pe__menu-item nc-pe__menu-item--danger" :disabled="busy" @click="withdraw">{{ __("Withdraw") }}</button>
 								</div>
@@ -715,6 +704,10 @@ export default {
 	mounted() {
 		this.refreshList();
 		if (this.selected) this.load(this.selected);
+		if (typeof document !== "undefined") document.addEventListener("pointerdown", this.onOutside);
+	},
+	beforeUnmount() {
+		document.removeEventListener("pointerdown", this.onOutside);
 	},
 	methods: {
 		// Bản 1.2: nội dung phần có thể được lưu kèm thẻ HTML; ở chế độ chỉ đọc hiện chữ thường, giữ xuống dòng
@@ -731,7 +724,31 @@ export default {
 				.trim();
 		},
 		closeMenu() {
-			if (this.$refs.menu) this.$refs.menu.open = false;
+			const menu = (this.$refs || {}).menu;
+			if (menu) menu.open = false;
+		},
+		// Bấm ra ngoài menu "Thao tác khác" thì đóng (NORM-115 G28)
+		onOutside(e) {
+			const menu = this.$refs.menu;
+			if (menu && menu.open && !menu.contains(e.target)) this.closeMenu();
+		},
+		// Một đường tạo quy trình duy nhất, dùng chung với danh sách (NORM-115 G29)
+		startNew() {
+			frappe.require("/assets/normcore/js/ai_draft_dialog.js", () => normcore.procedure.start_new());
+		},
+		pickCopy() {
+			frappe.prompt(
+				[
+					{ fieldname: "service", fieldtype: "Link", options: "NC Technical Service", label: __("Technical service"), reqd: 1, only_select: 1 },
+					{ fieldname: "department", fieldtype: "Link", options: "NC Department", label: __("Department"), reqd: 1, only_select: 1 },
+				],
+				({ service, department }) => {
+					this.form = { kind: "copy", service, department };
+					this.submitProcedureForm();
+				},
+				__("Copy from this procedure"),
+				__("Copy")
+			);
 		},
 		loadLegalDocuments() {
 			return this.call("list_legal_documents").then((r) => (this.legalDocuments = r || [])).catch(() => (this.legalDocuments = []));
@@ -929,6 +946,7 @@ export default {
 		},
 		load(name) {
 			this.closeForm();
+			this.closeMenu();
 			const same = !!this.doc && this.doc.name === name;
 			if (!same) {
 				this.closeConsistency();
@@ -1174,8 +1192,7 @@ export default {
 		// --- biểu mẫu ---
 		openForm(kind, row, stepId) {
 			this.error = "";
-			if (kind === "create" || kind === "copy") this.form = { kind, service: "", department: "" };
-			else if (kind === "step")
+			if (kind === "step")
 				this.form = { kind, row, phase: row ? row.phase : "Thực hiện", step_title: row ? row.step_title : "", description: row ? row.description : "" };
 			else if (kind === "resource")
 				this.form = {
