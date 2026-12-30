@@ -64,6 +64,22 @@ SKELETON_FINAL_STEP = {
 	"reference_minutes": None,
 }
 
+# NORM-115 G31: dịch vụ xét nghiệm không có văn bản nguồn thì khung theo mẫu xét nghiệm, có sẵn bước Thực hiện.
+SKELETON_LAB_SECTIONS = {
+	"preparation_notes": "2.1. Người thực hiện\n2.2. Phương tiện, hóa chất\n2.3. Mẫu bệnh phẩm\n2.4. Phiếu xét nghiệm",
+	"monitoring": "5. NHỮNG SAI SÓT VÀ XỬ TRÍ\n" + LAB_QUALITY_HEAD,
+}
+SKELETON_LAB_STEPS = (
+	{"phase": "Thực hiện", "step_title": "Tiến hành kỹ thuật", "description": "", "reference_minutes": None},
+	{
+		"phase": "Kết thúc",
+		"step_title": "Nhận định và trả kết quả",
+		"description": "",
+		"reference_minutes": None,
+	},
+)
+LAB_GROUPS = frozenset({"Hóa sinh", "Miễn dịch", "Huyết học", "Vi sinh", "Giải phẫu bệnh"})
+
 Draft = namedtuple("Draft", ["sections", "steps", "warnings"])
 BuildResult = namedtuple(
 	"BuildResult",
@@ -365,13 +381,20 @@ def build_rows(draft, sources, doctor_request):
 	)
 
 
-def skeleton_rows():
+def skeleton_layout(is_paraclinical, cls_group):
+	"""Mẫu của khung khi không có văn bản nguồn: nhóm cận lâm sàng là xét nghiệm thì dùng mẫu xét nghiệm (G31)."""
+	return LAB if is_paraclinical and cls_group in LAB_GROUPS else CLINICAL
+
+
+def skeleton_rows(layout=CLINICAL):
 	"""FR-AI-021: bản nháp chỉ có khung theo văn bản QTKT của Bộ, mọi ô và bước "Chưa có căn cứ". Không gọi AI."""
-	sections = {k: SKELETON_SECTIONS.get(k, "") for k in SECTION_KEYS}
-	steps = [dict(SKELETON_FINAL_STEP, ai_suggested=1)]
-	order = [("section", k) for k in SECTION_KEYS] + [("step", 0)]
+	lab = layout == LAB
+	texts = SKELETON_LAB_SECTIONS if lab else SKELETON_SECTIONS
+	sections = {k: texts.get(k, "") for k in SECTION_KEYS}
+	steps = [dict(s, ai_suggested=1) for s in (SKELETON_LAB_STEPS if lab else (SKELETON_FINAL_STEP,))]
+	order = [("section", k) for k in SECTION_KEYS] + [("step", i) for i in range(len(steps))]
 	citations = {t: [{"relation": citation.REL_NONE}] for t in order}
-	return BuildResult(sections, steps, [[]], citations, 0, {}, [])
+	return BuildResult(sections, steps, [[] for _ in steps], citations, 0, {}, [])
 
 
 # ---------------------------------------------------------------------------------------------

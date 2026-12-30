@@ -44,6 +44,44 @@ def missing_iqc_warning(test_system: str) -> dict:
 
 
 @frappe.whitelist()
+def list_plans() -> list:
+	"""NORM-115 G25: danh sách kế hoạch chất lượng kèm số test ước tính và cảnh báo nội kiểm, một lần gọi."""
+	frappe.has_permission("NC QC Plan", "read", throw=True)
+	out = []
+	for name in frappe.get_list("NC QC Plan", order_by="modified desc", pluck="name", limit_page_length=0):
+		plan = frappe.get_doc("NC QC Plan", name).as_dict()
+		system = frappe.db.get_value(
+			"NC Test System",
+			plan.test_system,
+			["technical_service", "department", "main_equipment"],
+			as_dict=True,
+		)
+		service = (
+			frappe.db.get_value(
+				"NC Technical Service", system.technical_service, ["service_name", "cls_group"], as_dict=True
+			)
+			if system
+			else None
+		)
+		iqc, cal = qc_plans.estimated_tests(plan)
+		message = qc_plans.missing_iqc_warning(service.cls_group if service else None, plan, plan.test_system)
+		out.append(
+			{
+				"name": name,
+				"test_system": plan.test_system,
+				"service_name": service.service_name if service else None,
+				"department": system.department if system else None,
+				"run_days_per_year": plan.run_days_per_year,
+				"iqc_tests": float(iqc),
+				"calibration_tests": float(cal),
+				"complete": qc_plans.estimate_complete(plan),
+				"warning": _(message) if message else None,
+			}
+		)
+	return out
+
+
+@frappe.whitelist()
 def eqa_summary(program) -> dict:
 	"""Số mẫu mỗi năm và tỷ lệ hiệu lực từng dịch vụ từ form chưa lưu (không đọc CSDL)."""
 	frappe.has_permission("NC EQA Program", "read", throw=True)

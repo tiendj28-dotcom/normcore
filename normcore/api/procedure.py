@@ -187,7 +187,16 @@ def list_procedures(state=None, department=None, needs_review=None):
 	rows = frappe.get_list(
 		DT,
 		filters=filters,
-		fields=["name", "technical_service", "department", "version_no", "workflow_state", "needs_review"],
+		fields=[
+			"name",
+			"technical_service",
+			"department",
+			"version_no",
+			"workflow_state",
+			"needs_review",
+			"decision_no",
+			"effective_date",
+		],
 		order_by="modified desc",
 		limit_page_length=100,
 	)
@@ -1047,8 +1056,12 @@ def run_ai_draft(draft_job, technical_service, department, doctor_request, extra
 		sources = _collect_sources(technical_service, extra_sections, strict=False)
 		if not sources:
 			# FR-AI-021 (TBD-22): không có văn bản của Bộ thì chỉ dựng khung, không gọi AI
-			built = ai_draft.skeleton_rows()
-			doc = _write_ai_draft(technical_service, department, doctor_request, built, None)
+			svc = frappe.db.get_value(
+				"NC Technical Service", technical_service, ["is_paraclinical", "cls_group"], as_dict=True
+			)
+			layout = ai_draft.skeleton_layout(svc.is_paraclinical, svc.cls_group)
+			built = ai_draft.skeleton_rows(layout)
+			doc = _write_ai_draft(technical_service, department, doctor_request, built, None, layout)
 			return _job_set(
 				draft_job,
 				status="done",

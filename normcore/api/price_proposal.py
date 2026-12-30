@@ -149,6 +149,14 @@ def _items_view(doc):
 			["name", "service_name"],
 		)
 	}
+	history = {}
+	if frappe.has_permission("NC Technical Service", "read"):
+		for r in frappe.get_all(
+			"NC Service Price History",
+			{"parenttype": "NC Technical Service", "parent": ["in", list(names) or [""]]},
+			["parent", "price_category", "price", "effective_date", "price_proposal"],
+		):
+			history.setdefault(r.parent, []).append(r)
 	out = []
 	for i in doc.items:
 		d = i.as_dict()
@@ -156,6 +164,12 @@ def _items_view(doc):
 		d["needs_basis"] = 1 if logic.needs_basis(d) else 0
 		d["below_cost_reason"] = logic.below_cost_reason(d)  # NORM-115 L4: chỉ để hiển thị
 		d.update(logic.cost_gap(d))
+		cur = logic.current_price(
+			history.get(i.technical_service, []), doc.price_category, nowdate(), proposal=doc.name
+		)
+		d["current_price"] = cur["price"] if cur else None  # NORM-115 T10: chỉ để hiển thị
+		d["current_price_from"] = cur["effective_date"] if cur else None
+		d.update(logic.price_change(d["current_price"], d["proposed_price"]))
 		out.append(d)
 	return out
 

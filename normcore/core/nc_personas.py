@@ -52,7 +52,7 @@ PERSONAS = [
 			["xn.dm", "Định mức một kết quả"],
 		],
 	),
-	_p("hd", "Thư ký hội đồng", ["NC Council Member"], [["hd.td", "Thẩm định"]]),
+	_p("hd", "Hội đồng chuyên môn", ["NC Council Member"], [["hd.td", "Thẩm định"]]),
 	_p(
 		"gd",
 		"Giám đốc",
@@ -108,7 +108,7 @@ PERSONAS = [
 		"tv",
 		"Tư vấn triển khai",
 		["NC Consultant"],
-		[["tv.bg", "Kết quả bấm giờ"], ["tv.gtc", "Giá tham chiếu"], ["tv.thieu", "Dữ liệu còn thiếu"]],
+		[["tv.bg", "Kết quả bấm giờ"], ["tv.gtc", "Giá tham chiếu"]],
 	),
 ]
 

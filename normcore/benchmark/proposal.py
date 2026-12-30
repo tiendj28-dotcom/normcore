@@ -96,6 +96,30 @@ def cost_gap(item):
 	}
 
 
+def current_price(history, price_category, on_date, proposal=None):
+	"""Giá hiện hành của một dịch vụ: dòng lịch sử giá cùng loại giá, ngày áp dụng <= `on_date` gần nhất, không
+	tính dòng do chính `proposal` ghi (NORM-115 T10). Không có thì None."""
+	rows = [
+		r
+		for r in history
+		if r["price_category"] == price_category
+		and str(r["effective_date"]) <= str(on_date)
+		and r.get("price_proposal") != proposal
+	]
+	return max(rows, key=lambda r: str(r["effective_date"])) if rows else None
+
+
+def price_change(current, proposed):
+	"""Thay đổi giá đề xuất so với giá hiện hành (đ và %), chỉ để hiển thị (NORM-115 T10)."""
+	if current is None or proposed is None or _dec(current) == 0:
+		return {"diff_vs_current": None, "diff_vs_current_pct": None}
+	diff = _dec(proposed) - _dec(current)
+	return {
+		"diff_vs_current": diff,
+		"diff_vs_current_pct": (diff / _dec(current) * 100).quantize(Decimal("0.01")),
+	}
+
+
 def build_items(costs, bench) -> list[dict]:
 	"""FR-PRICE-001: mỗi NC Service Cost không lỗi một dòng; giá đề xuất mặc định = giá làm tròn."""
 	items = []
