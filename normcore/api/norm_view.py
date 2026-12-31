@@ -7,7 +7,7 @@ Thêm vào kết quả của `norm.get_norm_set`: đơn vị của đơn giá, �
 import frappe
 from frappe import _
 
-from normcore.api import norm, norm_allowance
+from normcore.api import norm, norm_allowance, norm_version
 from normcore.norm import validation
 
 HOURLY = ("LABOR", "EQUIPMENT", "INFRA")
@@ -67,6 +67,7 @@ def get_norm_view(norm_set):
 	data["doc"]["department_name"] = frappe.db.get_value(
 		"NC Department", data["doc"]["department"], "department_name"
 	)
+	data["doc"]["open_version"] = norm_version.open_version(frappe._dict(data["doc"]))
 	data["missing_price_count"] = missing
 	data["deferred_count"] = sum(
 		1 for g in data["groups"] for x in g["lines"] if x["cost"].get("deferred") and not x["excluded"]

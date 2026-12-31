@@ -9,6 +9,7 @@ from frappe import _
 
 from normcore.ai import gateway, guard
 from normcore.ai.providers.base import ProviderError
+from normcore.core import permissions as scope
 from normcore.procedure import ai_draft, diff, versioning
 from normcore.procedure.copying import copy_structure
 from normcore.procedure.steps import reorder
@@ -113,6 +114,27 @@ def _deny(message):
 def _require(ptype, doc=None, message=None):
 	if not frappe.has_permission(DT, ptype, doc=doc):
 		_deny(message or _("Bạn không có quyền thực hiện thao tác này"))
+
+
+def _require_department(technical_service, department):
+	"""Phạm vi khoa (FEAT-001): hook has_permission so khoa của bản ghi tạm với khoa của người gọi."""
+	probe = frappe.get_doc({"doctype": DT, "technical_service": technical_service, "department": department})
+	if not frappe.has_permission(DT, "create", doc=probe):
+		_deny(_("Bạn không thuộc khoa này nên không tạo được quy trình cho khoa."))
+
+
+@frappe.whitelist()
+def get_departments():
+	"""Khoa mà người gọi tạo được quy trình (NORM-116 YC-05): khoa được gán; không bị hẹp theo khoa thì mọi khoa."""
+	_require("create", message=_("Bạn không có quyền tạo quy trình"))
+	mine = scope.readable_departments(DT, ptype="create")
+	return frappe.get_list(
+		"NC Department",
+		{} if mine is None else {"name": ["in", sorted(mine) or [""]]},
+		["name", "department_name"],
+		order_by="department_name asc",
+		limit_page_length=0,
+	)
 
 
 def _editable(procedure):
@@ -241,6 +263,7 @@ def find_existing(technical_service, department):
 def create_procedure(technical_service, department, doctor_request=None):
 	"""FR-PROC-001/002: bản nháp phiên bản 1 (hoặc kế tiếp) với 8 phần cố định; Q3: từ chối khi đã ban hành."""
 	_require("create", message=_("Bạn không có quyền tạo quy trình"))
+	_require_department(technical_service, department)
 	version, latest = _refuse_if_exists(technical_service, department)
 	doc = frappe.get_doc(
 		{
@@ -720,6 +743,7 @@ def copy_procedure(source, technical_service, department):
 	Đích qua cùng kiểm tra của create_procedure (FR-PROC-002, Q3)."""
 	_require("create", message=_("Bạn không có quyền tạo quy trình"))
 	_require("read", doc=source, message=_("Bạn không có quyền xem quy trình nguồn"))
+	_require_department(technical_service, department)
 	version, latest = _refuse_if_exists(technical_service, department)
 	src = frappe.get_doc(DT, source)
 	copied = copy_structure(
@@ -761,14 +785,8 @@ def _ai_access(technical_service, department=None):
 	_require("create", message=_("Bạn không có quyền tạo quy trình"))
 	if not frappe.has_permission("NC Technical Service", "read", doc=technical_service):
 		_deny(_("Bạn không có quyền xem dịch vụ này"))
-	if (
-		department
-	):  # phạm vi khoa (FEAT-001): hook has_permission so khoa của bản ghi tạm với khoa của người gọi
-		probe = frappe.get_doc(
-			{"doctype": DT, "technical_service": technical_service, "department": department}
-		)
-		if not frappe.has_permission(DT, "create", doc=probe):
-			_deny(_("Bạn không có quyền với khoa này"))
+	if department:
+		_require_department(technical_service, department)
 
 
 def _legal_documents(names):
@@ -793,7 +811,8 @@ def _doc_numbers(names):
 
 
 def _extra_sources(names, strict):
-	"""Mục do người soạn chọn thêm: chỉ mục "Còn hiệu lực" (ASM-024-03); qua guard.build_source."""
+	"""Mục do người soạn chọn thêm: chỉ mục "Còn hiệu lực" (ASM-024-03) của văn bản hướng dẫn quy trình kỹ thuật
+	(NORM-116 YC-06); qua guard.build_source."""
 	out = []
 	for name in names:
 		rec = frappe.db.get_value(
@@ -811,12 +830,20 @@ def _extra_sources(names, strict):
 			as_dict=True,
 		)
 		if rec:
-			rec.doc_number, rec.doc_title = frappe.db.get_value(
-				"NC Legal Document", rec.legal_document, ["doc_number", "title"]
-			) or (None, None)
+			rec.doc_number, rec.doc_title, guideline = frappe.db.get_value(
+				"NC Legal Document", rec.legal_document, ["doc_number", "title", "is_procedure_guideline"]
+			) or (None, None, 0)
 		if not rec or rec.validity_status != VALID:
 			if strict:
 				frappe.throw(_("Mục {0} không tồn tại hoặc không còn hiệu lực").format(name))
+			continue
+		if not guideline:
+			if strict:
+				frappe.throw(
+					_(
+						"{0}, {1} không thuộc văn bản hướng dẫn quy trình kỹ thuật nên không dùng để soạn"
+					).format(rec.doc_number, rec.section_no)
+				)
 			continue
 		from normcore.api.library import with_parts
 
@@ -947,13 +974,16 @@ def prepare_ai_draft(technical_service, department):
 
 @frappe.whitelist()
 def search_extra_sources(query, technical_service, start=0, page_length=20):
-	"""Mục còn hiệu lực để chọn thêm, bỏ mục đã có trong nguồn ánh xạ (FR-AI-001, ASM-024-03)."""
+	"""Mục còn hiệu lực của văn bản hướng dẫn quy trình kỹ thuật để chọn thêm, bỏ mục đã có trong nguồn ánh xạ
+	(FR-AI-001, ASM-024-03, NORM-116 YC-06)."""
 	_ai_access(technical_service)
 	from normcore.api.library import get_draft_sources, search_sections
 	from normcore.library.search import CONTENT_ONLY, relevance
 
 	have = {s["name"] for s in get_draft_sources(technical_service, valid_only=True)}
-	found = search_sections(query, validity_status=VALID, start=start, page_length=page_length, by_match=1)
+	found = search_sections(
+		query, validity_status=VALID, start=start, page_length=page_length, by_match=1, guideline_only=1
+	)
 	rows = found["rows"]
 	out = []
 	for r in rows:
@@ -997,7 +1027,8 @@ def start_ai_draft(technical_service, department, doctor_request, extra_sections
 	if not sources and not frappe.utils.cint(confirm_no_source):
 		raise NoSourceError(
 			_(
-				"Dịch vụ chưa có mục hướng dẫn nào đã xác nhận và còn hiệu lực. Xác nhận để soạn tiếp không có căn cứ."
+				"Dịch vụ chưa có văn bản hướng dẫn còn hiệu lực. Hệ thống chỉ tạo khung trống, "
+				"bác sĩ tự soạn nội dung."
 			)
 		)
 	from normcore.ai.prompts_install import ensure_draft_procedure_v3
@@ -1044,7 +1075,9 @@ def _write_ai_draft(technical_service, department, doctor_request, built, log_na
 			"ai_log": log_name,
 			"qtkt_layout": layout or ai_draft.CLINICAL,
 			**built.sections,
-			"steps": [dict(s, description=s["description"] or s["step_title"]) for s in built.steps],
+			"steps": [
+				dict(s, description=s["description"] or ai_draft.MISSING_DESCRIPTION) for s in built.steps
+			],
 		}
 	)
 	doc.insert()  # controller cấp step_id (DI-01)

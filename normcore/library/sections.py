@@ -59,7 +59,9 @@ _PART_WORDS = (
 )
 
 _QTKT = re.compile(r"^\s*(\d{1,4})\s*[.)]\s+(.+?)\s*$")
-_DIEU = re.compile(r"^\s*Điều\s+(\d+[a-zđ]?)\s*[.:]?\s*(.*?)\s*$", re.IGNORECASE)
+# Tiêu đề là "Điều N." hoặc "Điều N:", hoặc dòng chỉ có "Điều N". Có chữ theo sau mà không có dấu là câu dẫn chiếu
+# bị xuống dòng ("…điểm b khoản 1 / Điều 3 Nghị định này…"), không phải tiêu đề (NORM-116 YC-09).
+_DIEU = re.compile(r"^\s*Điều\s+(\d+[a-zđ]?)(?:\s*[.:]\s*(.*?))?\s*$", re.IGNORECASE)
 # Cho phép gạch đầu dòng trước số ("- 6.TIẾN HÀNH QUY TRÌNH KỸ THUẬT").
 _PART_HEAD = re.compile(r"^\s*(?:[-\u2013\u2022]\s*)?(\d{1,2}|[IVX]{1,4})\s*[.)]\s*(\S.*?)\s*$")
 # Biến thể trong QĐ 782/2016: "I-ĐẠI CƯƠNG", ".I-ĐẠI CƯƠNG", "I..ĐẠI CƯƠNG"; chỉ nhận với số La Mã.
@@ -157,7 +159,7 @@ def _match_heading(line, guideline):
 	m = _DIEU.match(line)
 	if m:
 		no = f"Điều {m.group(1)}"
-		return no, (" ".join(m.group(2).split()) or no)
+		return no, (" ".join((m.group(2) or "").split()) or no)
 	return None
 
 

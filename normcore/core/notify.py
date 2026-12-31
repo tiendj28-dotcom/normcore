@@ -12,14 +12,16 @@ SKIP_USERS = ("Administrator", "Guest")
 HOOK = "normcore_pending_sources"
 
 
-def notify(users, subject, ref_doctype, ref_name, from_user=None):
+def notify(users, subject, ref_doctype, ref_name, from_user=None, repeat=False):
 	"""Notification Log (Alert) cho từng người; bỏ người trống, Administrator, Guest, user tắt; gộp trùng;
-	không tạo nếu đã có cùng (người nhận, DocType, bản ghi, tiêu đề). Trả số thông báo đã tạo."""
+	không tạo nếu đã có cùng (người nhận, DocType, bản ghi, tiêu đề), kể cả đã đọc. Trả số thông báo đã tạo.
+	`repeat=True` cho lần chuyển trạng thái: mỗi lần gọi là một việc mới nên luôn báo, dù tiêu đề trùng lần trước
+	(NORM-116 YC-02). Tác vụ hằng ngày giữ mặc định để không nhắc lặp. Email theo đúng quy tắc này."""
 	created = 0
 	for user in dict.fromkeys(users or []):
 		if not user or user in SKIP_USERS or not frappe.db.get_value("User", user, "enabled"):
 			continue
-		if frappe.db.exists(
+		if not repeat and frappe.db.exists(
 			"Notification Log",
 			{"for_user": user, "document_type": ref_doctype, "document_name": ref_name, "subject": subject},
 		):

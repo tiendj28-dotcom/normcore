@@ -131,18 +131,50 @@ def get_inbox():
 	if user == "Guest":
 		frappe.throw(_("Bạn cần đăng nhập"), frappe.PermissionError)
 	mine = {"for_user": user, "document_type": ["like", "NC %"]}
+	assigned = nc_data.my_assignments()
+	notifications = frappe.get_all(
+		"Notification Log",
+		mine,
+		["name", "subject", "document_type", "document_name", "read", "creation"],
+		order_by="creation desc",
+		limit_page_length=20,
+	)
+	states = _states(
+		[(t["reference_type"], t["reference_name"]) for t in assigned]
+		+ [(n.document_type, n.document_name) for n in notifications]
+	)
+	for t in assigned:
+		t["state"] = states.get((t["reference_type"], t["reference_name"]))
+	for n in notifications:
+		n["state"] = states.get((n.document_type, n.document_name))
 	return {
-		"assigned": nc_data.my_assignments(),
+		"assigned": assigned,
 		"pending": notify.pending_for(user),
 		"unread": frappe.db.count("Notification Log", {**mine, "read": 0}),
-		"notifications": frappe.get_all(
-			"Notification Log",
-			mine,
-			["name", "subject", "document_type", "document_name", "read", "creation"],
-			order_by="creation desc",
-			limit_page_length=20,
-		),
+		"notifications": notifications,
 	}
+
+
+def _states(records):
+	"""{(DocType, tên): trạng thái hiện tại} của bản ghi có luồng duyệt mà người gọi đọc được (NORM-116 YC-03):
+	chuông mở đúng màn của người đang phải xử lý."""
+	by_type = {}
+	for doctype, name in records:
+		if doctype and name:
+			by_type.setdefault(doctype, set()).add(name)
+	out = {}
+	for doctype, names in by_type.items():
+		if not frappe.db.exists("DocType", doctype) or not frappe.get_meta(doctype).has_field(
+			"workflow_state"
+		):
+			continue
+		if not frappe.has_permission(doctype, "read"):
+			continue
+		rows = frappe.get_list(
+			doctype, {"name": ["in", list(names)]}, ["name", "workflow_state"], limit_page_length=0
+		)
+		out.update({(doctype, r.name): r.workflow_state for r in rows})
+	return out
 
 
 @frappe.whitelist()

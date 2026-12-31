@@ -5,10 +5,48 @@
 
 import html
 import re
+import unicodedata
+
+from normcore.procedure import ai_draft
 
 
 def _blank(value):
 	return value is None or not str(value).strip()
+
+
+# Chỗ chờ điền của khung và của bước AI chưa ghi mô tả (NORM-116 YC-01).
+_PLACEHOLDER = re.compile(r"\[\s*cần điền\s*\]", re.IGNORECASE)
+
+
+def _plain(value):
+	"""Chữ của ô văn bản, bỏ thẻ HTML; thẻ khối thành chỗ xuống dòng để so từng dòng với khung."""
+	text = re.sub(
+		r"</?(?:br|p|div|li|ul|ol|h[1-6]|table|tr|td)\b[^>]*>", "\n", str(value or ""), flags=re.IGNORECASE
+	)
+	text = html.unescape(re.sub(r"<[^>]*>", "", text)).replace("\xa0", " ")
+	return unicodedata.normalize("NFC", text)
+
+
+def _line_key(line):
+	return " ".join(line.split()).rstrip(" :.").casefold()
+
+
+_SKELETON_LINES = frozenset(
+	_line_key(line)
+	for texts in (ai_draft.SKELETON_SECTIONS, ai_draft.SKELETON_LAB_SECTIONS)
+	for text in texts.values()
+	for line in _plain(text).splitlines()
+	if line.strip()
+)
+
+
+def _only_skeleton(value):
+	"""Phần chỉ còn tên các mục của khung (lâm sàng hoặc xét nghiệm), chưa có chữ nào khác."""
+	return all(_line_key(line) in _SKELETON_LINES for line in _plain(value).splitlines() if line.strip())
+
+
+def _has_placeholder(value):
+	return bool(_PLACEHOLDER.search(" ".join(_plain(value).split())))
 
 
 def submit_errors(steps, resources, citations):
@@ -21,6 +59,8 @@ def submit_errors(steps, resources, citations):
 	for s in steps:
 		if _blank(s.get("description")):
 			errors.append(f"Bước {s.get('step_id')} thiếu mô tả")
+		if _has_placeholder(s.get("step_title")) or _has_placeholder(s.get("description")):
+			errors.append(f'Bước {s.get("step_id")} ({s.get("step_title")}) còn chỗ "[Cần điền]"')
 	# (3) nguồn lực thiếu số lượng, đơn vị
 	for r in resources:
 		qty = r.get("quantity")
@@ -45,21 +85,27 @@ def submit_errors(steps, resources, citations):
 
 def _html_blank(value):
 	"""Trống = None, chỉ khoảng trắng, hoặc HTML không có chữ."""
-	if value is None:
-		return True
-	text = re.sub(r"<[^>]*>", " ", str(value))
-	text = html.unescape(text).replace("\xa0", " ")
-	return not text.strip()
+	return not _plain(value).strip()
+
+
+def _unfilled(value):
+	return _only_skeleton(value) or _has_placeholder(value)
 
 
 def section_errors(sections, titles):
 	"""Mỗi phần văn bản bắt buộc còn trống là một lỗi, nêu tên phần như người soạn thấy trên màn hình
-	(ASM-NORM115-29). Phần không áp dụng thì người soạn ghi "Không có", tính là đã điền."""
-	return [
-		f'Phần {titles.get(key, key)} còn trống; không áp dụng thì ghi "Không có"'
-		for key, value in sections.items()
-		if _html_blank(value)
-	]
+	(ASM-NORM115-29). Phần không áp dụng thì người soạn ghi "Không có", tính là đã điền.
+	NORM-116 YC-01: phần chỉ có tên các mục của khung, hoặc còn chỗ "[Cần điền]", cũng là chưa điền."""
+	errors = []
+	for key, value in sections.items():
+		title = titles.get(key, key)
+		if _html_blank(value):
+			errors.append(f'Phần {title} còn trống; không áp dụng thì ghi "Không có"')
+		elif _only_skeleton(value):
+			errors.append(f'Phần {title} còn trống, mới có tên các mục; không áp dụng thì ghi "Không có"')
+		elif _has_placeholder(value):
+			errors.append(f'Phần {title} còn chỗ "[Cần điền]"')
+	return errors
 
 
 def submit_warnings(sections, steps, resources, labels=None):
@@ -67,7 +113,7 @@ def submit_warnings(sections, steps, resources, labels=None):
 	trống thì `section_errors` đã chặn (ASM-NORM115-29)."""
 	labels = labels or {}
 	empty = [
-		{"key": key, "label": labels.get(key, key)} for key, value in sections.items() if _html_blank(value)
+		{"key": key, "label": labels.get(key, key)} for key, value in sections.items() if _unfilled(value)
 	]
 	with_resources = {r.get("step_id") for r in resources if r.get("step_id")}
 	missing = [

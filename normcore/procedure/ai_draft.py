@@ -56,11 +56,11 @@ SKELETON_SECTIONS = {
 	"7.3. Biến chứng muộn",
 	"references": "",
 }
+# NORM-116 YC-07: không có văn bản hướng dẫn thì hệ thống không viết sẵn nội dung nào; bác sĩ tự soạn.
 SKELETON_FINAL_STEP = {
 	"phase": "Kết thúc",
 	"step_title": "Kết thúc quy trình",
-	"description": "- Đánh giá tình trạng người bệnh sau thực hiện kỹ thuật.\n"
-	"- Hoàn thiện ghi chép hồ sơ bệnh án, lưu hồ sơ.\n- Bàn giao người bệnh cho bộ phận tiếp theo.",
+	"description": "[Cần điền] Ghi các việc phải làm khi kết thúc kỹ thuật.",
 	"reference_minutes": None,
 }
 
@@ -83,6 +83,8 @@ SKELETON_LAB_STEPS = (
 		"reference_minutes": None,
 	},
 )
+# Bước không có mô tả (AI hoặc văn bản nguồn để trống): đánh dấu để người soạn điền, không lấy tên bước thay.
+MISSING_DESCRIPTION = "[Cần điền] Ghi cách thực hiện bước này."
 LAB_GROUPS = frozenset({"Hóa sinh", "Miễn dịch", "Huyết học", "Vi sinh", "Giải phẫu bệnh"})
 
 Draft = namedtuple("Draft", ["sections", "steps", "warnings"])
@@ -147,8 +149,8 @@ def parse_draft(data):
 			errors.append(f"bước {i} thiếu tên hoặc mô tả")
 			continue
 		if not str(st.get("description") or "").strip():  # N2: không bỏ cả bản nháp vì một bước thiếu mô tả
-			st = dict(st, description=str(st["step_title"]).strip())
-			warnings.append(f"Bước {i}: AI chưa ghi mô tả, tạm lấy tên bước; cần soạn thêm.")
+			st = dict(st, description=MISSING_DESCRIPTION)
+			warnings.append(f'Bước {i}: AI chưa ghi mô tả, đã đánh dấu "[Cần điền]"; cần soạn thêm.')
 		phase = st.get("phase")
 		if phase not in PHASES:
 			warnings.append(f"Bước {i}: giai đoạn '{phase}' không hợp lệ, đặt '{DEFAULT_PHASE}'.")

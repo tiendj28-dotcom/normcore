@@ -39,9 +39,9 @@ export default {
 			try {
 				const r = await call("normcore.api.nc_portal.get_inbox");
 				box.unread = r.unread;
-				box.assigned = (r.assigned || []).map((t) => ({ ...t, href: recordOf(t.reference_type, t.reference_name) }));
+				box.assigned = (r.assigned || []).map((t) => ({ ...t, href: recordOf(t.reference_type, t.reference_name, t.state) }));
 				box.pending = (await withTaskNames(r.pending)).map((p) => ({ ...p, href: screenOf(p.doctype, p.name, p.state) }));
-				box.notifications = r.notifications.map((n) => ({ ...n, subject: String(n.subject || "").replace(/<[^>]+>/g, ""), href: n.document_type && n.document_name ? recordOf(n.document_type, n.document_name) : "" }));
+				box.notifications = r.notifications.map((n) => ({ ...n, subject: String(n.subject || "").replace(/<[^>]+>/g, ""), href: n.document_type && n.document_name ? recordOf(n.document_type, n.document_name, n.state) : "" }));
 			} catch (e) {
 				/* chuông không chặn màn hình đang mở */
 			}
