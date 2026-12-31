@@ -1,7 +1,5 @@
 """NORM-116 đợt 1, 2: logic thuần của YC-01, YC-07, YC-09 và giao diện /nc của YC-03, YC-05, YC-08."""
 
-import pytest
-
 from normcore.library.extract import Page
 from normcore.library.sections import split_sections
 from normcore.procedure import ai_draft
@@ -16,25 +14,25 @@ def _steps(layout):
 	return [dict(s, step_id=f"S00{i}") for i, s in enumerate(ai_draft.skeleton_rows(layout).steps, 1)]
 
 
-@pytest.mark.parametrize("layout", LAYOUTS)
-def test_YC01_khung_chua_dien_bao_du_phan_va_buoc(layout):
-	built = ai_draft.skeleton_rows(layout)
-	errors = section_errors(built.sections, ai_draft.SECTION_KEYS)
-	assert len(errors) == len(ai_draft.SECTION_KEYS)
-	for title, error in zip(ai_draft.SECTION_KEYS.values(), errors, strict=True):
-		assert error.startswith(f"Phần {title} còn ") and "\n" not in error
-	steps = _steps(layout)
-	marked = [e for e in submit_errors(steps, [], []) if MARK in e]
-	assert marked == [f'Bước {s["step_id"]} ({s["step_title"]}) còn chỗ "{MARK}"' for s in steps]
+def test_YC01_khung_chua_dien_bao_du_phan_va_buoc():
+	for layout in LAYOUTS:
+		built = ai_draft.skeleton_rows(layout)
+		errors = section_errors(built.sections, ai_draft.SECTION_KEYS)
+		assert len(errors) == len(ai_draft.SECTION_KEYS)
+		for title, error in zip(ai_draft.SECTION_KEYS.values(), errors, strict=True):
+			assert error.startswith(f"Phần {title} còn ") and "\n" not in error
+		steps = _steps(layout)
+		marked = [e for e in submit_errors(steps, [], []) if MARK in e]
+		assert marked == [f'Bước {s["step_id"]} ({s["step_title"]}) còn chỗ "{MARK}"' for s in steps]
 
 
-@pytest.mark.parametrize("layout", LAYOUTS)
-def test_YC01_dien_het_thi_khong_con_loi(layout):
-	built = ai_draft.skeleton_rows(layout)
-	filled = {k: (f"{v}\nKhông có" if v else "Không có") for k, v in built.sections.items()}
-	assert section_errors(filled, {}) == []
-	steps = [dict(s, description="Đã soạn", ai_suggested=0, phase="Thực hiện") for s in _steps(layout)]
-	assert submit_errors(steps, [], []) == []
+def test_YC01_dien_het_thi_khong_con_loi():
+	for layout in LAYOUTS:
+		built = ai_draft.skeleton_rows(layout)
+		filled = {k: (f"{v}\nKhông có" if v else "Không có") for k, v in built.sections.items()}
+		assert section_errors(filled, {}) == []
+		steps = [dict(s, description="Đã soạn", ai_suggested=0, phase="Thực hiện") for s in _steps(layout)]
+		assert submit_errors(steps, [], []) == []
 
 
 def test_YC01_khung_dang_html_va_cho_cham_dien_trong_phan():
@@ -58,9 +56,9 @@ def test_YC01_danh_sach_da_dat_khong_tinh_phan_chi_co_khung():
 	assert [e["key"] for e in empty] == list(ai_draft.SECTION_KEYS)
 
 
-@pytest.mark.parametrize("layout", LAYOUTS)
-def test_YC07_moi_buoc_cua_khung_la_cho_can_dien(layout):
-	assert all(s["description"].startswith(MARK) for s in ai_draft.skeleton_rows(layout).steps)
+def test_YC07_moi_buoc_cua_khung_la_cho_can_dien():
+	for layout in LAYOUTS:
+		assert all(s["description"].startswith(MARK) for s in ai_draft.skeleton_rows(layout).steps)
 
 
 def test_YC09_dan_chieu_xuong_dong_khong_thanh_dieu_moi():
