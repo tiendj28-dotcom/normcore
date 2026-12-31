@@ -1,0 +1,171 @@
+{
+ "actions": [],
+ "autoname": "MPC-.YYYY.-.##",
+ "creation": "2026-12-31 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "source",
+  "doc_no",
+  "doc_date",
+  "attachment",
+  "col_right",
+  "effective_from",
+  "effective_to",
+  "apply_cap",
+  "is_system",
+  "meal_support",
+  "surgery_section",
+  "surgery_rates",
+  "oncall_section",
+  "oncall_rates"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "label": "Tên",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source",
+   "label": "Nguồn",
+   "fieldtype": "Select",
+   "options": "Quy chế chi tiêu nội bộ\nQuy định nhà nước",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "doc_no",
+   "label": "Số văn bản",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "doc_date",
+   "label": "Ngày văn bản",
+   "fieldtype": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "attachment",
+   "label": "Tệp văn bản",
+   "fieldtype": "Attach",
+   "mandatory_depends_on": "eval:doc.source === 'Quy chế chi tiêu nội bộ'",
+   "description": "Bắt buộc với bộ mức của đơn vị: tệp quy chế chi tiêu nội bộ."
+  },
+  {
+   "fieldname": "col_right",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "effective_from",
+   "label": "Hiệu lực từ",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "label": "Hiệu lực đến",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "description": "Để trống nếu còn hiệu lực."
+  },
+  {
+   "fieldname": "apply_cap",
+   "label": "Áp trần cho Nhóm 3, Nhóm 4",
+   "fieldtype": "Check",
+   "depends_on": "eval:doc.source === 'Quy định nhà nước'"
+  },
+  {
+   "fieldname": "is_system",
+   "label": "Bộ mức nạp sẵn",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "meal_support",
+   "label": "Tiền ăn một phiên trực",
+   "fieldtype": "Currency",
+   "description": "Bộ mức của đơn vị để trống thì dùng mức nhà nước."
+  },
+  {
+   "fieldname": "surgery_section",
+   "label": "Phụ cấp phẫu thuật, thủ thuật",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "surgery_rates",
+   "label": "Mức phẫu thuật, thủ thuật",
+   "fieldtype": "Table",
+   "options": "NC Surgery Allowance Rate",
+   "description": "Loại và vai trò không khai thì dùng mức nhà nước."
+  },
+  {
+   "fieldname": "oncall_section",
+   "label": "Phụ cấp trực",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "oncall_rates",
+   "label": "Mức trực 24/24 giờ ngày thường",
+   "fieldtype": "Table",
+   "options": "NC Oncall Allowance Rate",
+   "description": "Hạng không khai thì dùng mức nhà nước."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "NC Costing",
+ "name": "NC Allowance Rate Set",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "NC Finance",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "NC Resource Manager",
+   "read": 1
+  },
+  {
+   "role": "NC Director",
+   "read": 1
+  },
+  {
+   "role": "NC Consultant",
+   "read": 1
+  },
+  {
+   "role": "NC Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "NC Auditor",
+   "read": 1,
+   "print": 1,
+   "export": 1,
+   "report": 1
+  }
+ ],
+ "quick_entry": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

@@ -7,6 +7,13 @@
   "facility_section",
   "facility_name",
   "facility_logo",
+  "autonomy_section",
+  "autonomy_group",
+  "autonomy_note_html",
+  "autonomy_doc_no",
+  "autonomy_doc_date",
+  "facility_class",
+  "autonomy_change_reason",
   "operating_section",
   "min_time_study_cases",
   "price_valid_months",
@@ -36,6 +43,52 @@
    "fieldtype": "Attach Image",
    "label": "Logo đơn vị",
    "description": "Ảnh PNG/JPG; in ở đầu trang PDF quy trình kỹ thuật"
+  },
+  {
+   "fieldname": "autonomy_section",
+   "label": "Phân loại đơn vị",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "autonomy_group",
+   "label": "Nhóm tự chủ tài chính",
+   "fieldtype": "Select",
+   "options": "\nNhóm 1\nNhóm 2\nNhóm 3\nNhóm 4",
+   "description": "Theo văn bản phân loại đơn vị sự nghiệp công lập. Quyết định cách áp mức phụ cấp phẫu thuật, thủ thuật."
+  },
+  {
+   "fieldname": "autonomy_note_html",
+   "label": "Cách áp mức phụ cấp",
+   "fieldtype": "HTML"
+  },
+  {
+   "fieldname": "autonomy_doc_no",
+   "label": "Số văn bản phân loại",
+   "fieldtype": "Data",
+   "mandatory_depends_on": "eval:doc.autonomy_group",
+   "depends_on": "eval:doc.autonomy_group"
+  },
+  {
+   "fieldname": "autonomy_doc_date",
+   "label": "Ngày văn bản phân loại",
+   "fieldtype": "Date",
+   "mandatory_depends_on": "eval:doc.autonomy_group",
+   "depends_on": "eval:doc.autonomy_group"
+  },
+  {
+   "fieldname": "facility_class",
+   "label": "Hạng cơ sở y tế",
+   "fieldtype": "Select",
+   "options": "\nĐặc biệt hoặc I\nII\nCòn lại",
+   "mandatory_depends_on": "eval:doc.autonomy_group",
+   "description": "Dùng cho mức phụ cấp trực."
+  },
+  {
+   "fieldname": "autonomy_change_reason",
+   "label": "Lý do thay đổi",
+   "fieldtype": "Small Text",
+   "depends_on": "eval:doc.autonomy_group",
+   "description": "Bắt buộc khi đổi nhóm tự chủ hoặc hạng cơ sở y tế đã khai."
   },
   {
    "fieldname": "operating_section",
@@ -113,7 +166,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Core",
  "name": "NC Settings",
