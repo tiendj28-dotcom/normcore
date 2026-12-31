@@ -213,6 +213,12 @@ def get_submit_check(procedure):
 	}
 
 
+def _error_text(doc, errors):
+	"""YC-25: câu báo mở đầu bằng tên và mã quy trình, sau đó mỗi lỗi một dòng."""
+	who = _identity(doc)
+	return "<br>".join([f"{who['service_name'] or who['service']} ({doc.name}):", *errors])
+
+
 def _rows(doc, table):
 	return [row.as_dict() for row in doc.get(table) or []]
 
@@ -237,11 +243,11 @@ def apply_action(procedure, action, reason=None, decision_no=None, effective_dat
 	if action == "Gửi duyệt":
 		errors = _content_errors(doc)
 		if errors:
-			frappe.throw("<br>".join(errors), title=_("Chưa gửi duyệt được"))
+			frappe.throw(_error_text(doc, errors), title=_("Chưa gửi duyệt được"))
 	elif action in CONTENT_CHECKED_ACTIONS:
 		errors = _content_errors(doc)  # NORM-115 G1, G35: lỗi nội dung chặn cả Đồng ý, Thông qua, Ban hành
 		if errors:
-			frappe.throw("<br>".join(errors), title=_("Quy trình còn lỗi, chưa duyệt được"))
+			frappe.throw(_error_text(doc, errors), title=_("Quy trình còn lỗi, chưa duyệt được"))
 		if action == "Thông qua" and not _secretary():
 			frappe.throw(_("Chưa cấu hình thư ký hội đồng ở Cài đặt Normcore"))
 		if action == "Ban hành":

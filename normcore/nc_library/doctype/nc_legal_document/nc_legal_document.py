@@ -124,6 +124,12 @@ class NCLegalDocument(Document):
 		from normcore.api.library import apply_supersessions
 
 		apply_supersessions(self)
+		if before is None or before.doc_number != self.doc_number:
+			from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set import (
+				link_legal_documents,
+			)
+
+			link_legal_documents(self.name)
 		if self.flags.get("needs_index"):
 			from normcore.api.library import enqueue_index
 

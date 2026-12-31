@@ -113,6 +113,12 @@ def basis_label(rate_source):
 	return f"{level} · {BASIS_LABEL.get(driver, driver)}"
 
 
+def source_label(rate_source):
+	"""YC-35: kết quả đã lưu trước đây ghi số văn bản hai lần ("… 192/… · 192/…"); hiện một lần."""
+	head, sep, tail = (rate_source or "").rpartition(" · ")
+	return head if sep and tail and head.endswith(tail) else rate_source
+
+
 def component_label(component):
 	return CATEGORY_LABEL.get(component) or COMPONENT_LABEL.get(component, component)
 

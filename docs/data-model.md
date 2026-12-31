@@ -9,6 +9,7 @@
 | Version | Date | Changes |
 | :-- | :-- | :-- |
 | 1.0 | 2026-11-13 | Bản đầu, phân hệ A đến D |
+| 1.1 (AMD-NORM117-01) | 2026-12-31 | Thêm `legal_document` vào NC Allowance Rate Set; tiền ăn chỉ ở bộ nhà nước; tám loại bản ghi có bộ đếm mã riêng. |
 | 1.1 (AMD-ND192-01) | 2026-12-31 | Thêm NC Allowance Rate Set và hai bảng con, trường phụ cấp ở chín DocType, DI-18 đến DI-20. |
 | 1.1 | 2026-11-13 | Gộp `docs/sua-doi-1.1/data-model.md` (hợp nhất phân hệ E theo SRS 1.1). Thêm 9 DocType: NC Equipment Type, NC Equipment Compliance, NC Test System, NC QC Plan, NC EQA Program, NC Norm Template, NC Test System Volume, NC Equipment Usage, NC Stock Issue Actual. Thêm 10 bảng con: NC Service Code Map, NC Panel Component, NC Document Resource Link, NC Equipment Component, NC Equipment Allocation, NC QC IQC Line, NC QC Calibration Line, NC EQA Service, NC Norm Template Item, NC Test System Cost. Mở rộng 15 DocType: NC Settings, NC Legal Document, NC Technical Service, NC Prompt Template, NC Costing Parameter Set, NC Item, NC Item Price, NC Equipment, NC Norm Set, NC Norm Line, NC Service Volume, NC Costing Run, NC Service Cost, NC Service Cost Line, NC Reconciliation Line. Thêm vai trò NC Auditor. Sửa DI-03; thêm DI-09 đến DI-17. Trường và DocType thêm ở bản này mang nhãn **[1.1]** |
 
@@ -806,7 +807,8 @@ Lần nhập "Nháp" có `error_count` > 0 không chốt được [FR-ACCT-002].
 | effective_from, effective_to | Hiệu lực từ, Hiệu lực đến | Date | Có, — | DI-18 |
 | apply_cap | Áp trần cho Nhóm 3, Nhóm 4 | Check | | Bộ nhà nước |
 | is_system | Bộ mức nạp sẵn | Check | | Chỉ đọc, không xóa |
-| meal_support | Tiền ăn một phiên trực | Currency | | |
+| legal_document | Văn bản trong thư viện | Link NC Legal Document | | **[AMD-NORM117-01]** Tự điền khi thư viện có văn bản cùng số |
+| meal_support | Tiền ăn một phiên trực | Currency | | **[AMD-NORM117-01]** Chỉ bộ nhà nước; bộ của đơn vị luôn là 0 |
 | surgery_rates | Mức phẫu thuật, thủ thuật | Table NC Surgery Allowance Rate | | `allowance_class` (PD, P1, P2, P3, TD, T1, T2, T3), `role` (CHINH, PHU, GIUP_VIEC), `amount` |
 | oncall_rates | Mức trực 24/24 giờ ngày thường | Table NC Oncall Allowance Rate | | `facility_class` (Đặc biệt hoặc I / II / Còn lại), `amount` |
 
@@ -818,7 +820,7 @@ Trường thêm vào DocType đã có:
 
 | DocType | Trường | Ghi chú |
 | :-- | :-- | :-- |
-| NC Settings | `autonomy_group`, `autonomy_doc_no`, `autonomy_doc_date`, `facility_class`, `autonomy_change_reason` | Mục "Phân loại đơn vị"; đổi giá trị đã khai phải có lý do |
+| NC Settings | `autonomy_group`, `autonomy_doc_no`, `autonomy_doc_date`, `facility_class`, `autonomy_change_reason` | Mục "Phân loại đơn vị"; đổi hoặc bỏ trống giá trị đã khai phải có lý do **[AMD-NORM117-01]** |
 | NC Technical Service | `allowance_class`, `allowance_class_reason` | Mặc định theo `pttt_class`; NONE = không hưởng |
 | NC Service Department | `receives_oncall` | Khoa không đánh dấu dịch vụ nào thì mọi dịch vụ cùng nhận |
 | NC Norm Line | `labor_basis` (TIME / PER_CASE), `allowance_role` | Dòng PER_CASE: `hospital_qty` là số người, `authority_qty` là số người tối đa, không có `resource` |

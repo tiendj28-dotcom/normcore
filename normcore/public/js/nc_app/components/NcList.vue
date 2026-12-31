@@ -8,8 +8,8 @@
 				<template v-for="f in stdFilters" :key="'s' + f.fieldname">
 					<NcPicker v-if="f.fieldtype === 'Link' && f.options !== 'User'" v-model="std[f.fieldname]" :doctype="f.options" :title-field="f.title_field || ''" :label="f.label" />
 					<label v-else>{{ f.label }}
-						<select v-if="f.fieldtype === 'Check'" v-model="std[f.fieldname]"><option value="">{{ __("Tất cả") }}</option><option value="1">{{ __("Có") }}</option><option value="0">{{ __("Không") }}</option></select>
-						<select v-else-if="f.fieldtype === 'Select'" v-model="std[f.fieldname]"><option value="">{{ __("Tất cả") }}</option><option v-for="o in choices(f)" :key="o" :value="o">{{ show(f, o) }}</option></select>
+						<select v-if="f.fieldtype === 'Check'" :value="std[f.fieldname] || ''" @change="std[f.fieldname] = $event.target.value"><option value="">{{ __("Tất cả") }}</option><option value="1">{{ __("Có") }}</option><option value="0">{{ __("Không") }}</option></select>
+						<select v-else-if="f.fieldtype === 'Select'" :value="std[f.fieldname] || ''" @change="std[f.fieldname] = $event.target.value"><option value="">{{ __("Tất cả") }}</option><option v-for="o in choices(f)" :key="o" :value="o">{{ show(f, o) }}</option></select>
 						<input v-else v-model.lazy="std[f.fieldname]" :type="['Date', 'Datetime'].includes(f.fieldtype) ? 'date' : 'text'" /></label>
 				</template>
 			</div>

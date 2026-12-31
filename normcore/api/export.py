@@ -42,7 +42,7 @@ ANNEX_CODE = {"annex_ii": "II", "annex_iii": "III", "annex_iv": "IV", "annex_v":
 MONEY_FIELDS = (
 	"direct_labor direct_surgery direct_drug direct_supply direct_equipment direct_infra direct_utility alloc_labor "
 	"alloc_drug_supply alloc_depreciation alloc_utility alloc_management alloc_oncall full_cost accumulation obligation "
-	"calculated_price rounded_price eqa_cost"
+	"calculated_price rounded_price eqa_cost surgery_state_funded"
 ).split()
 
 
@@ -97,12 +97,13 @@ def _dec(x):
 	return Decimal(str(x or 0))
 
 
-def _service_row(sc, names, his, groups=None):
+def _service_row(sc, names, his, groups=None, departments=None, rules=None):
 	row = {f: _dec(sc.get(f)) for f in MONEY_FIELDS}
 	row.update(
 		service_code=sc.technical_service,
 		service_name=names.get(sc.technical_service) or sc.technical_service,
 		department=sc.department,
+		department_name=(departments or {}).get(sc.department),
 		volume=sc.volume,
 		his_code=his.get(sc.technical_service) or "",
 		calc_status=sc.calc_status,
@@ -113,6 +114,7 @@ def _service_row(sc, names, his, groups=None):
 			{
 				"component": ln.component,
 				"allocation_rule": ln.allocation_rule,
+				"rule_name": (rules or {}).get(ln.allocation_rule),
 				"driver_value": ln.driver_value,
 				"driver_total": ln.driver_total,
 				"pool_amount": ln.pool_amount,
@@ -138,16 +140,21 @@ def _annex_data(run_doc, meta):
 	):
 		his.setdefault(r.parent, r.external_code)
 	groups = dict(frappe.get_all("NC Technical Service", fields=["service_code", "cls_group"], as_list=True))
+	departments = dict(frappe.get_all("NC Department", fields=["name", "department_name"], as_list=True))
+	rules = dict(frappe.get_all("NC Allocation Rule", fields=["name", "rule_name"], as_list=True))
+	category_name = frappe.db.get_value("NC Price Category", run_doc.price_category, "category_name")
 	services = []
 	for name in frappe.get_all(COST, {"costing_run": run_doc.name}, pluck="name"):
-		row = _service_row(frappe.get_doc(COST, name), names, his, groups)
+		row = _service_row(frappe.get_doc(COST, name), names, his, groups, departments, rules)
 		row["price_category"] = run_doc.price_category
+		row["price_category_name"] = category_name
 		services.append(row)
 	return {
 		"run": {
 			"name": run_doc.name,
 			"costing_date": run_doc.costing_date,
 			"price_category": run_doc.price_category,
+			"price_category_name": category_name,
 			"parameter_set": run_doc.parameter_set,
 		},
 		"services": services,

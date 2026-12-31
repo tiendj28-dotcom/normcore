@@ -2,7 +2,7 @@
 	<NcPicker v-if="linkTo && !locked" :model-value="modelValue || ''" :doctype="user ? '' : linkTo" :title-field="f.title_field || ''" :fetcher="user ? findUser : null" :filters="linkFilters" :search-fields="f.search || []" :title="title" :label="label" @update:model-value="$emit('update:modelValue', $event)" />
 	<label v-else-if="f.fieldtype === 'Check'"><input type="checkbox" :checked="!!+modelValue" :disabled="locked" @change="$emit('update:modelValue', $event.target.checked ? 1 : 0)" /> {{ f.label }}</label>
 	<div v-else-if="locked" class="fro" :class="{ full: isLong }"><b>{{ f.label }}</b>
-		<a v-if="isFile && modelValue" :href="modelValue" target="_blank" rel="noopener">{{ __("Mở tệp") }}</a><span v-else class="pre">{{ shown }}</span></div>
+		<a v-if="isFile && modelValue" :href="modelValue" target="_blank" rel="noopener">{{ __("Mở tệp") }}</a><a v-else-if="docHref" :href="docHref">{{ shown }}</a><span v-else class="pre">{{ shown }}</span></div>
 	<label v-else :class="{ full: isLong }">{{ label }}
 		<select v-if="f.fieldtype === 'Select'" :value="modelValue || ''" @change="$emit('update:modelValue', $event.target.value)"><option v-for="o in choices" :key="o" :value="o">{{ o ? optionLabel(o) : "—" }}</option></select>
 		<textarea v-else-if="isLong" :value="modelValue || ''" :rows="f.fieldtype === 'Small Text' ? 2 : 6" @input="$emit('update:modelValue', $event.target.value)"></textarea>
@@ -27,6 +27,7 @@ import { call } from "../api.js";
 import { check, isNumber, linkFilters, readNumber } from "../fields.js";
 import { uploadPrivate } from "../upload.js";
 import { optionLabel, ruleLabel } from "../names.js";
+import { recordOf } from "../routes.js";
 import { boMa, dg, ngay, ngayGio, nq } from "../format.js";
 import { __ } from "../i18n.js";
 
@@ -62,6 +63,8 @@ export default {
 				const list = String(props.f.options || "").split("\n").map((x) => x.trim()).filter((x) => !(drop && drop.includes(x) && check(when, props.row)));
 				return !props.modelValue && !list.includes("") ? ["", ...list] : list;
 			}),
+			// Văn bản pháp lý bấm mở được ngay tại chỗ đang trích (YC-14).
+			docHref: computed(() => (linkTo.value === "NC Legal Document" && props.modelValue ? recordOf(linkTo.value, props.modelValue) : "")),
 			linkFilters: computed(() => linkFilters(props.f, props.row)),
 			isLong: computed(() => LONG.includes(props.f.fieldtype)),
 			isFile: computed(() => ["Attach", "Attach Image"].includes(props.f.fieldtype)),
@@ -73,6 +76,7 @@ export default {
 				if (props.title && props.title !== v) return ruleLabel(props.title) + " · " + v;
 				if (props.f.fieldtype === "Date") return ngay(v);
 				if (props.f.fieldtype === "Datetime") return ngayGio(v);
+				if (props.f.fieldname === "fiscal_year") return String(v); // năm, không phải số đếm (YC-44)
 				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : nq(readNumber(v));
 				return props.f.fieldtype === "Select" ? optionLabel(v, props.f.fieldname) : LONG.includes(props.f.fieldtype) ? boMa(v) : ruleLabel(v);
 			}),

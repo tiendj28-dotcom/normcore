@@ -414,6 +414,22 @@ def skeleton_rows(layout=CLINICAL):
 _STEP_HEAD = re.compile(r"^\s*[46]\.(\d{1,2})\.?(?=\s|$)", re.MULTILINE)
 _STEP_TITLE = re.compile(r"^\s*[46]\.\d{1,2}\.?\s*(?:Bước\s*\d+\s*[:.\-]?\s*)?(.*?)\s*:?\s*$", re.IGNORECASE)
 MAX_STEP_TITLE = 140
+
+
+def step_title(text):
+	"""Tên bước ngắn, trọn nghĩa (NORM-117 YC-28): câu dài quá ô thì lấy phần trước dấu hai chấm, hoặc cắt ở dấu câu
+	hay khoảng trắng gần nhất; không cắt giữa chữ. Mô tả của bước vẫn giữ đủ câu."""
+	name = " ".join((text or "").split())
+	if len(name) <= MAX_STEP_TITLE:
+		return name
+	head = name[: MAX_STEP_TITLE - 1]
+	lead, colon, _rest = head.partition(": ")
+	if colon:
+		return lead
+	cut = max(head.rfind(mark) for mark in (". ", "; ", ", "))
+	return head[:cut] if cut > 0 else head.rsplit(" ", 1)[0] + "…"
+
+
 _TABLE_HEAD = re.compile(
 	r"^\s*(?:Các )?bước\s+Nội dung\s*$", re.IGNORECASE
 )  # PDF có lúc ngắt "Các" lên dòng trên
@@ -463,6 +479,7 @@ _BULLET = re.compile(r"^\s*[-\u2013•]\s+(?=\S)")
 _LAB_SUB = re.compile(r"^\s*4\.\d+\.\d+\.?(?=\s|$)")
 _NOTE = re.compile(r"^\s*(?:lưu ý|chú ý|ghi chú)\b", re.IGNORECASE)
 _BULLET_NO = re.compile(r"^Bước\s*\d+\s*[:.\-]\s*", re.IGNORECASE)
+_HAS_CONTENT = re.compile(r":\s*\S")
 _PREPARE = re.compile(r"^(?:xử lý|lấy|chuẩn bị|thu thập)\b.*(?:bệnh phẩm|mẫu)", re.IGNORECASE)
 
 
@@ -504,7 +521,8 @@ def split_operations(chunk):
 		if kind == "sub":
 			name = _SECTION_NO.sub("", _one_line(body), count=1).strip()
 			preparing = bool(_PREPARE.match(name))
-			if i + 1 < len(items) and items[i + 1][0] != "sub":  # dẫn vào danh sách thao tác bên dưới
+			# mục con có nội dung sau dấu hai chấm là một việc riêng; chỉ có tiêu đề thì dẫn vào danh sách bên dưới
+			if i + 1 < len(items) and items[i + 1][0] != "sub" and not _HAS_CONTENT.search(name):
 				if out and out[-1][3] == "sub" and len(out) == 1:
 					out[0] = (out[0][0], chunk[items[0][1] : end].strip(), out[0][2], "lead")
 				else:
@@ -516,7 +534,7 @@ def split_operations(chunk):
 		if lead is not None:
 			body, lead = chunk[lead:end].strip(), None
 		out.append((name, body, "Chuẩn bị" if preparing else DEFAULT_PHASE, kind))
-	return [(t[:MAX_STEP_TITLE], b, p) for t, b, p, _k in out]
+	return [(step_title(t), b, p) for t, b, p, _k in out]
 
 
 TARGET_STEP = re.compile(r"^step:(\d+)$")
@@ -550,9 +568,9 @@ def split_steps(text):
 			opening, rows = table
 			if opening:
 				title = _SECTION_NO.sub("", _first_line(opening), count=1).strip()
-				out.append((title[:MAX_STEP_TITLE] or "Bước", opening, "Chuẩn bị"))
+				out.append((step_title(title) or "Bước", opening, "Chuẩn bị"))
 			for row in rows:
-				out.append((" ".join(row.split())[:MAX_STEP_TITLE], row, DEFAULT_PHASE))
+				out.append((step_title(row), row, DEFAULT_PHASE))
 			continue
 		operations = split_operations(chunk) if at is not None else None
 		if operations:
@@ -572,7 +590,7 @@ def split_steps(text):
 				if "kết thúc" in low or low.startswith("trả kết quả")
 				else ("Chuẩn bị" if low.startswith("vô cảm") else DEFAULT_PHASE)
 			)
-		out.append((title[:MAX_STEP_TITLE] or "Bước", body, phase))
+		out.append((step_title(title) or "Bước", body, phase))
 	return out
 
 
@@ -638,7 +656,7 @@ def apply_changes(base, data, src):
 			cell = merged["steps"][int(m.group(1)) - 1]
 			part = cell["description"]
 			if str(ch.get("step_title") or "").strip():
-				cell["step_title"] = str(ch["step_title"]).strip()[:MAX_STEP_TITLE]
+				cell["step_title"] = step_title(str(ch["step_title"]))
 		else:
 			notes.append(f"Bỏ chỗ sửa không rõ ô '{target}'.")
 			continue

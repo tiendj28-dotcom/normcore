@@ -21,6 +21,16 @@ COST_CATEGORIES = (
 	"MANAGEMENT",
 	"EXCLUDED",
 )
+COST_CATEGORY_LABELS = {  # trùng nhãn đang hiện ở màn Bảng ánh xạ tài khoản (views/index.js LEVELS)
+	"LABOR": "Nhân công",
+	LABOR_SURGERY: "Phụ cấp phẫu thuật, thủ thuật",
+	LABOR_ONCALL: "Phụ cấp trực",
+	"DRUG_SUPPLY": "Thuốc, vật tư",
+	"DEPRECIATION": "Khấu hao",
+	"UTILITY": "Điện, nước, tiện ích",
+	"MANAGEMENT": "Quản lý chung",
+	"EXCLUDED": "Loại trừ",
+}
 ALLOCATABLE = COST_CATEGORIES[:-1]  # có số kế toán vào giá hoặc đối soát; LABOR_SURGERY chỉ để đối soát
 EXCLUDED = "EXCLUDED"
 # FR-ACCT-016: khoản nhân công, nguồn kinh phí. Để trống = giá trị đầu.

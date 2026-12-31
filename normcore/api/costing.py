@@ -241,6 +241,20 @@ def _cost_line(ln) -> engine.CostLine:
 	)
 
 
+HOURLY = ("LABOR", "EQUIPMENT", "INFRA")  # lượng tính bằng phút, đơn giá tính theo giờ
+
+
+def _add_units(rows, headcounts, norm_set):
+	"""YC-32: đơn vị của lượng và đơn giá, số người của dòng nhân công. Chỉ để hiển thị."""
+	for ln in rows:
+		if ln["component"] not in HOURLY or ln["unit_rate"] is None or ln["allowance"] or not ln["unit_rate"]:
+			continue
+		ln["qty_unit"], ln["rate_unit"] = _("phút"), _("đ/giờ")
+		if ln["component"] == "LABOR":
+			own = norm_set.get(ln["test_system"] or "")
+			ln["headcount"] = headcounts.get((own, ln["norm_line_id"]))
+
+
 def _line_dict(c: engine.CostLine, step_label=None) -> dict:
 	out = {
 		"line_type": c.line_type,
@@ -252,7 +266,7 @@ def _line_dict(c: engine.CostLine, step_label=None) -> dict:
 		"applied_qty": None if c.applied_qty is None else float(c.applied_qty),
 		"unit_rate": None if c.unit_rate is None else float(c.unit_rate),
 		"amount": float(c.amount),
-		"rate_source": c.rate_source,
+		"rate_source": explanation.source_label(c.rate_source),
 		"warning": c.warning,
 		"test_system": c.test_system,
 		"line_origin": c.line_origin,
@@ -342,7 +356,9 @@ def get_explanation(service_cost):
 	"""FR-COST-010, FR-COST-007, NFR-CPL-001 (SCR-DSK-023): bảng giải trình của một dịch vụ."""
 	sc = frappe.get_doc(COST, service_cost)
 	frappe.has_permission(COST, "read", doc=sc, throw=True)
-	run = frappe.db.get_value(RUN, sc.costing_run, ["status", "price_category", "name"], as_dict=True)
+	run = frappe.db.get_value(
+		RUN, sc.costing_run, ["status", "price_category", "name", "costing_date"], as_dict=True
+	)
 	include_depr = bool(frappe.db.get_value("NC Price Category", run.price_category, "include_depreciation"))
 	lines = [_cost_line(ln) for ln in sc.lines]
 	step_titles = {}
@@ -381,6 +397,7 @@ def get_explanation(service_cost):
 	for ln in allocation_lines:  # NORM-115 L6: nhãn tiếng Việt thay mã
 		ln["component_label"] = explanation.component_label(ln["component"])
 		ln["basis_label"] = explanation.basis_label(ln["rate_source"])
+		ln["rule_name"] = frappe.db.get_value("NC Allocation Rule", ln["allocation_rule"], "rule_name")
 	notes = []
 	for marker, text in (
 		(cls.EXPIRED_ZERO_NOTE, "Khấu hao thiết bị hết thời gian sử dụng: ZERO"),
@@ -394,6 +411,37 @@ def get_explanation(service_cost):
 		notes.append(_(NOTE_NO_ALLOCATION))
 	if allocation.VOLUME_WARNING in (sc.calc_message or ""):
 		notes.append(_(allocation.VOLUME_WARNING))
+	direct_steps = [
+		{
+			"step_id": step,
+			"step_label": label(step) if step else _("Chung"),
+			"total": float(total),
+			"lines": [
+				{
+					**_line_dict(x, label(x.step_id)),
+					"component_label": explanation.component_label(x.component),
+				}
+				for x in rows
+			],
+		}
+		for step, total, rows in explanation.direct_by_step(
+			[x for x in lines if x.line_type == engine.LINE_DIRECT]
+		)
+	]
+	norm_sets = {"": sc.norm_set, **{r.test_system: r.norm_set for r in sc.test_system_costs}}
+	headcounts = {
+		(r.parent, r.line_id): r.headcount
+		for r in frappe.get_all(
+			"NC Norm Line",
+			{"parenttype": "NC Norm Set", "parent": ["in", [n for n in norm_sets.values() if n] or [""]]},
+			["parent", "line_id", "headcount"],
+		)
+	}
+	steps = [
+		s for system in (paraclinical or {}).get("systems", ()) for g in system["groups"] for s in g["steps"]
+	]
+	for s in [*direct_steps, *steps, *(s for g in groups for s in g["steps"])]:
+		_add_units(s["lines"], headcounts, norm_sets)
 	return {
 		"header": {
 			"service": sc.technical_service,
@@ -402,6 +450,7 @@ def get_explanation(service_cost):
 			"department_name": frappe.db.get_value("NC Department", sc.department, "department_name"),
 			"costing_run": sc.costing_run,
 			"run_status": run.status,
+			"costing_date": str(run.costing_date or ""),
 			"calc_status": sc.calc_status,
 			"calc_message": sc.calc_message,
 			"volume": sc.volume,
@@ -420,23 +469,7 @@ def get_explanation(service_cost):
 		},
 		"structure": structure,
 		"direct_groups": groups,
-		"direct_steps": [
-			{
-				"step_id": step,
-				"step_label": label(step) if step else _("Chung"),
-				"total": float(total),
-				"lines": [
-					{
-						**_line_dict(x, label(x.step_id)),
-						"component_label": explanation.component_label(x.component),
-					}
-					for x in rows
-				],
-			}
-			for step, total, rows in explanation.direct_by_step(
-				[x for x in lines if x.line_type == engine.LINE_DIRECT]
-			)
-		],
+		"direct_steps": direct_steps,
 		# câu hiện cho người dùng: đã tách, bỏ mã nội bộ, bỏ trùng (N15); `calc_message`, `notes` giữ nguyên
 		"messages": explanation.split_messages(sc.calc_message),
 		"plain_notes": [

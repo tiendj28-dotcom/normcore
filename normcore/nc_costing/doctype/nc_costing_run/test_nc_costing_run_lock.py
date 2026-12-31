@@ -104,6 +104,9 @@ class TestCostingRunLock(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError) as cm:
 			run.lock_costing()
 		self.assertIn("Đầu vào đã thay đổi", str(cm.exception))
+		self.assertNotRegex(
+			str(cm.exception), r"[a-z]+_[a-z]+: "
+		)  # NORM-117 YC-34: nhãn, không phải tên trường
 		self.assertIn("khác biệt", str(cm.exception))
 		self.assertIn("≠", str(cm.exception))
 		self.assertEqual(frappe.db.get_value("NC Costing Run", run.name, "status"), "Đã tính")

@@ -241,7 +241,9 @@ class NCCostingRun(Document):
 		snap = loader.capture_snapshot(self, eligible)
 		rec = snapshot.recompute(snap)
 		diffs = snapshot.diff_rows(
-			writer.expected_rows(self.name, rec.results, rec.recon_rows), loader.stored_rows(self)
+			writer.expected_rows(self.name, rec.results, rec.recon_rows),
+			loader.stored_rows(self),
+			label_of=writer.field_label,
 		)
 		if diffs:
 			frappe.throw(
@@ -293,7 +295,9 @@ class NCCostingRun(Document):
 			return {"ok": False, "diffs": [str(e)], "diff_count": 1, "hash": self.snapshot_hash}
 		rec = snapshot.recompute(snap)
 		stored = loader.stored_rows(self)
-		diffs = snapshot.diff_rows(writer.expected_rows(self.name, rec.results, rec.recon_rows), stored)
+		diffs = snapshot.diff_rows(
+			writer.expected_rows(self.name, rec.results, rec.recon_rows), stored, label_of=writer.field_label
+		)
 		kinds = [r["key"][0] for r in stored]
 		return {
 			"ok": not diffs,

@@ -13,6 +13,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
 from normcore.costing import engine
+from normcore.costing.explanation import component_label
 from normcore.exports import explanation
 from normcore.exports import meta as meta_mod
 
@@ -119,7 +120,6 @@ DIRECT_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS if lv == 1 and k.starts
 ALLOC_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS if lv == 1 and k.startswith("alloc_"))
 # Dòng phụ cấp chỉ hiện khi dịch vụ có số tiền (FR-OUT-013); dịch vụ không có phụ cấp giữ mẫu như trước
 OPTIONAL_FIELDS = ("direct_surgery", "alloc_oncall")
-ONCALL_LABEL = "Phụ cấp trực"
 # NORM-94 YC-09: nhãn theo loại dịch vụ cận lâm sàng. PARACLINICAL_NOTE là nhãn chung (nhóm Khác, chưa chọn nhóm).
 LAB_NOTE = "Bình quân gia quyền theo hệ thống xét nghiệm"
 DEVICE_NOTE = "Bình quân gia quyền theo hệ thống thiết bị"
@@ -182,6 +182,19 @@ def _d(x) -> Decimal:
 	return x if isinstance(x, Decimal) else Decimal(str(x))
 
 
+def _qty(x):
+	"""Số đếm in ra tệp: số nguyên không có phần lẻ ("500", không phải "500.0"; YC-21)."""
+	return int(x) if isinstance(x, float | Decimal) and x == int(x) else x
+
+
+def _department(svc) -> str:
+	return svc.get("department_name") or svc.get("department") or ""
+
+
+def _price_category(row) -> str:
+	return row.get("price_category_name") or row.get("price_category") or ""
+
+
 def _is_error(svc) -> bool:
 	return svc.get("calc_status") == "Lỗi"
 
@@ -219,7 +232,8 @@ def annex_rows_ii(svc: dict) -> list[list]:
 	rows = []
 	number = 0
 	for stt, label, key, level in ANNEX_II_ROWS:
-		if key in OPTIONAL_FIELDS and not _d(svc.get(key)):
+		state_funded = _d(svc.get("surgery_state_funded")) if key == "direct_surgery" else ZERO
+		if key in OPTIONAL_FIELDS and not _d(svc.get(key)) and not state_funded:
 			continue
 		number = number + 1 if level == 1 else 0
 		stt = str(number) if level == 1 else stt
@@ -233,6 +247,8 @@ def annex_rows_ii(svc: dict) -> list[list]:
 		note = ""
 		if key == "@direct" and paraclinical:
 			note = paraclinical_note(svc.get("cls_group"))
+		if state_funded:
+			note = f"Đã trừ {explanation.money0(state_funded)} do ngân sách nhà nước bảo đảm"
 		if key == "full_cost":
 			diff = _direct(svc) + _alloc(svc) - full
 			if abs(diff) > MISMATCH_TOLERANCE:
@@ -254,8 +270,8 @@ def annex_rows_iii(svc: dict) -> list:
 	return [
 		svc.get("service_code"),
 		svc.get("service_name"),
-		svc.get("department"),
-		svc.get("volume"),
+		_department(svc),
+		_qty(svc.get("volume")),
 		*[el[k] for k in ELEMENT_ORDER],
 		full,
 		note,
@@ -264,7 +280,7 @@ def annex_rows_iii(svc: dict) -> list:
 
 def annex_rows_iv(svc: dict) -> list[list]:
 	"""Một khối: tiêu đề, trực tiếp, các dòng phân bổ, giá thành. Dòng = 8 cột ANNEX_IV_COLUMNS (STT đặt sau)."""
-	head = f"{svc.get('service_code')} — {svc.get('service_name')} ({svc.get('department')}, SL {svc.get('volume')})"
+	head = f"{svc.get('service_code')} — {svc.get('service_name')} ({_department(svc)}, SL {_qty(svc.get('volume'))})"
 	rows = [["", head, "", "", "", "", "", ""]]
 	rows.append(["", "Chi phí trực tiếp", "Trực tiếp", "", "", "", "", _direct(svc)])
 	alloc = svc.get("alloc_lines") or []
@@ -274,9 +290,9 @@ def annex_rows_iv(svc: dict) -> list[list]:
 		rows.append(
 			[
 				"",
-				ONCALL_LABEL if ln.get("component") == "LABOR_ONCALL" else ln.get("component"),
+				component_label(ln.get("component")),
 				"Phân bổ",
-				ln.get("allocation_rule"),
+				ln.get("rule_name") or ln.get("allocation_rule"),
 				ln.get("driver_value"),
 				ln.get("driver_total"),
 				ln.get("pool_amount"),
@@ -300,8 +316,8 @@ def annex_row_v(svc: dict) -> list:
 		svc.get("service_code"),
 		svc.get("service_name"),
 		svc.get("his_code") or "",
-		svc.get("department"),
-		svc.get("price_category") or "",
+		_department(svc),
+		_price_category(svc),
 		price("full_cost"),
 		price("calculated_price"),
 		price("rounded_price"),
@@ -363,7 +379,7 @@ def _run_line(data):
 	run = data.get("run") or {}
 	cd = run.get("costing_date")
 	cd = cd.strftime("%d/%m/%Y") if hasattr(cd, "strftime") else (cd or "")
-	return f"Lần tính giá {run.get('name') or ''} · Ngày tính giá {cd} · Loại giá {run.get('price_category') or ''}"
+	return f"Lần tính giá {run.get('name') or ''} · Ngày tính giá {cd} · Loại giá {_price_category(run)}"
 
 
 def _sheet_name(base, used):
@@ -425,7 +441,7 @@ def build_annex_ii(data: dict) -> bytes:
 		_fill_header(ws, data)
 		ws["A5"] = (
 			f"Mã dịch vụ: {svc.get('service_code')} · Tên dịch vụ: {svc.get('service_name')} · "
-			f"Khoa: {svc.get('department')} · Sản lượng: {svc.get('volume')}"
+			f"Khoa: {_department(svc)} · Sản lượng: {_qty(svc.get('volume'))}"
 		)
 		r = spec["header_row"] + 1
 		for row in annex_rows_ii(svc):

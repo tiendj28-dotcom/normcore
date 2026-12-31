@@ -12,6 +12,7 @@ POSITIVE = (
 	("min_benchmark_facilities", "Số đơn vị tham chiếu tối thiểu"),
 )
 AUTONOMY_FIELDS = ("autonomy_group", "facility_class")
+CLEARED_WITH_GROUP = ("autonomy_doc_no", "autonomy_doc_date", "facility_class")
 
 
 class NCSettings(Document):
@@ -41,8 +42,10 @@ class NCSettings(Document):
 		before = self.get_doc_before_save()
 		old = {f: (before.get(f) or None) if before else None for f in AUTONOMY_FIELDS}
 		if not self.autonomy_group:
-			if old["autonomy_group"]:
-				frappe.throw(_("Chọn một trong bốn nhóm tự chủ tài chính"))
+			if old["autonomy_group"]:  # YC-16: trả về chưa khai, kèm lý do; phần đi theo nhóm được xóa cùng
+				self._need_change_reason(before)
+				for f in CLEARED_WITH_GROUP:
+					self.set(f, None)
 			return
 		if self.autonomy_group not in allowance.GROUPS:
 			frappe.throw(_("Chọn một trong bốn nhóm tự chủ tài chính"))
@@ -54,11 +57,15 @@ class NCSettings(Document):
 		if missing:
 			frappe.throw(_("Phân loại đơn vị còn thiếu: {0}").format(", ".join(missing)))
 		changed = [f for f in AUTONOMY_FIELDS if old[f] and old[f] != self.get(f)]
-		reason = (self.autonomy_change_reason or "").strip()
-		if changed and (not reason or reason == (before.autonomy_change_reason or "").strip()):
-			frappe.throw(_("Nhập lý do thay đổi nhóm tự chủ hoặc hạng cơ sở y tế"))
+		if changed:
+			self._need_change_reason(before)
 		if "autonomy_group" in changed:
 			self.flags.nc_group_changed = True
+
+	def _need_change_reason(self, before):
+		reason = (self.autonomy_change_reason or "").strip()
+		if not reason or reason == (before.autonomy_change_reason or "").strip():
+			frappe.throw(_("Nhập lý do thay đổi nhóm tự chủ hoặc hạng cơ sở y tế"))
 
 	def on_update(self):
 		audit.log_config(self)

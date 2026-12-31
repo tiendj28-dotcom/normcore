@@ -68,7 +68,7 @@ export default {
 			work: computed(() => screenOf(doctype, name, data.value && data.value.values && (data.value.values.workflow_state || data.value.values.status))),
 			columns: computed(() => {
 				const list = data.value.columns.length ? data.value.columns : [data.value.title_field, ...data.value.standard].filter(Boolean);
-				return (list.length ? [...new Set(list)] : ["modified"]).map((n) => data.value.fields.find((f) => f.fieldname === n)).filter(Boolean).map((f) => [f.fieldname, f.label, KIND[f.fieldtype] || ""]);
+				return (list.length ? [...new Set(list)] : ["modified"]).map((n) => data.value.fields.find((f) => f.fieldname === n)).filter(Boolean).map((f) => [f.fieldname, f.label, f.fieldname === "fiscal_year" ? "" : KIND[f.fieldtype] || ""]);
 			}),
 			groups: computed(() => {
 				const t = q.value.trim().toLowerCase();
@@ -90,6 +90,7 @@ export default {
 				if (c.fieldtype === "Check") return +v ? __("Có") : __("Không");
 				if (c.fieldtype === "Date") return ngay(v);
 				if (c.fieldtype === "Datetime") return ngayGio(v);
+				if (c.fieldname === "fiscal_year") return String(v);
 				if (KIND[c.fieldtype] === "num") return c.money ? dg(v) : nq(v);
 				return String(v).includes("<") ? String(v).replace(/<[^>]+>/g, " ") : v;
 			},

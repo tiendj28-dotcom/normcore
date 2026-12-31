@@ -9,9 +9,20 @@ from frappe.utils import cint, flt, getdate, today
 
 from normcore.core import settings
 from normcore.costing import allowance
+from normcore.library.search import normalize_doc_number
 
 DT = "NC Allowance Rate Set"
 STATE_EDITORS = {"NC Admin", "System Manager"}
+
+
+class StateSourceError(frappe.PermissionError):
+	"""Người không phải quản trị ghi bộ mức nhà nước; màn hình hiện nguyên câu báo này (NORM-117 YC-39)."""
+
+	shows_message = True
+
+
+def can_edit_state() -> bool:
+	return bool(STATE_EDITORS & set(frappe.get_roles()))
 
 
 def money(v) -> str:
@@ -20,6 +31,12 @@ def money(v) -> str:
 
 def _day(d) -> str:
 	return getdate(d).strftime("%d/%m/%Y")
+
+
+def label_of(title, doc_no) -> str:
+	"""Tên bộ mức kèm số văn bản; tên đã nêu số văn bản thì không ghi lại (YC-35)."""
+	title, doc_no = (title or "").strip(), (doc_no or "").strip()
+	return title if not doc_no or doc_no.casefold() in title.casefold() else f"{title} · {doc_no}"
 
 
 def to_rate_set(doc) -> allowance.RateSet:
@@ -31,8 +48,9 @@ def to_rate_set(doc) -> allowance.RateSet:
 		bool(cint(doc.apply_cap)),
 		{(r.allowance_class, r.role): Decimal(str(r.amount or 0)) for r in doc.surgery_rates},
 		{r.facility_class: Decimal(str(r.amount or 0)) for r in doc.oncall_rates},
-		Decimal(str(doc.meal_support)) if flt(doc.meal_support) else None,
-		f"{doc.title} · {doc.doc_no}",
+		# tiền ăn phiên trực chỉ lấy ở bộ mức nhà nước (YC-12)
+		Decimal(str(doc.meal_support)) if doc.source == allowance.STATE and flt(doc.meal_support) else None,
+		label_of(doc.title, doc.doc_no),
 	)
 
 
@@ -88,10 +106,11 @@ class NCAllowanceRateSet(Document):
 		if prev and prev.source != self.source:
 			frappe.throw(_("Không đổi được nguồn của bộ mức đã lưu"))
 		if self.source == allowance.STATE:
-			if not installing and not STATE_EDITORS & set(frappe.get_roles()):
-				frappe.throw(_("Chỉ quản trị được tạo, sửa bộ mức nhà nước"), frappe.PermissionError)
+			if not installing and not can_edit_state():
+				frappe.throw(_("Chỉ quản trị được tạo, sửa bộ mức nhà nước"), StateSourceError)
 		else:
 			self.apply_cap = 0
+			self.meal_support = 0  # YC-12: tiền ăn luôn theo mức nhà nước
 
 	def _check_fields(self):
 		errors = []
@@ -178,6 +197,24 @@ STATE_TITLES = {
 	"QD73": ("Mức phụ cấp theo Quyết định 73/2011/QĐ-TTg", "2011-12-28"),
 	"ND192": ("Mức phụ cấp theo Nghị định 192/2026/NĐ-CP", "2026-05-30"),
 }
+
+
+def link_legal_documents(document=None):
+	"""YC-14: gắn văn bản thư viện cùng số hiệu vào bộ mức chưa liên kết. `document`: chỉ xét văn bản này."""
+	sets = frappe.get_all(DT, {"legal_document": ["is", "not set"]}, ["name", "doc_no"])
+	if not sets:
+		return
+	docs = frappe.get_all(
+		"NC Legal Document",
+		{"name": document} if document else {},
+		["name", "doc_number"],
+		order_by="creation",
+	)
+	by_number = {normalize_doc_number(d.doc_number): d.name for d in reversed(docs) if d.doc_number}
+	for s in sets:
+		found = by_number.get(normalize_doc_number(s.doc_no))
+		if found:  # chỉ điền liên kết tra cứu, không đổi mức nên không qua `validate` của bộ chỉ đọc
+			frappe.db.set_value(DT, s.name, "legal_document", found, update_modified=False)
 
 
 def ensure_state_rate_sets():

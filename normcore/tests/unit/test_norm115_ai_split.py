@@ -61,27 +61,40 @@ GRAM = (Path(__file__).parent / "data" / "norm115_2633_qt1_steps.txt").read_text
 
 
 def test_N4_nhuom_gram_moi_thao_tac_mot_buoc():
-	"""QĐ 2633 quy trình 1 (QT-28.1-K01-v1): 8 gạch đầu dòng là 8 bước, đọc kết quả trước khi trả kết quả."""
+	"""QĐ 2633 quy trình 1 (QT-28.1-K01-v1): 8 gạch đầu dòng là 8 bước, đọc kết quả trước khi trả kết quả.
+
+	NORM-117 YC-28 đổi hai chỗ: "Tiến hành kỹ thuật" tách khỏi bước xử lý bệnh phẩm; tên bước dài không cụt giữa chữ.
+	"""
 	out = d.split_steps(GRAM)
 	assert [(t, p) for t, _b, p in out] == [
 		("Xử lý bệnh phẩm: theo quy trình của phòng xét nghiệm.", "Chuẩn bị"),
+		("Tiến hành kỹ thuật: theo quy trình của phòng xét nghiệm.", "Thực hiện"),
 		("Chuẩn bị tiêu bản nhuộm", "Thực hiện"),
 		("Nhỏ dung dịch tím gentian, phủ kín nơi dàn đồ phiến, để trong 1 phút", "Thực hiện"),
 		("Đổ dung dịch tím gentian, rửa tiêu bản dưới vòi nước chảy nhẹ", "Thực hiện"),
 		("Nhỏ dung dịch lugol, để trong 1 phút", "Thực hiện"),
 		("Đổ dung dịch lugol, rửa nước", "Thực hiện"),
-		(
-			"Tẩy màu: để nghiêng tiêu bản, nhỏ vài giọt cồn 95% nghiêng đi nghiêng lại tiêu bản đến khi thấy màu "
-			"tím trên lam kính vừa phai hết thì rửa n",
-			"Thực hiện",
-		),
+		("Tẩy màu", "Thực hiện"),
 		("Nhỏ dung dịch đỏ fuchsin (hoặc safranin), để trong 1 phút", "Thực hiện"),
 		("Rửa nước kỹ, để khô tiêu bản, soi kính hiển vi.", "Thực hiện"),
 		("Nhận định kết quả", "Thực hiện"),
 		("Trả kết quả và lưu trữ hồ sơ", "Kết thúc"),
 	]
 	assert all(body and body in GRAM for _t, body, _p in out)
-	assert out[6][1].endswith("rửa nước ngay.")  # mô tả giữ đủ câu dù tên bước bị cắt
+	assert out[7][1].endswith("rửa nước ngay.")  # mô tả giữ đủ câu dù tên bước rút gọn
+
+
+def test_YC28_ten_buoc_dai_cat_o_cho_tron_nghia():
+	assert d.step_title("Rửa   nước.\n") == "Rửa nước."
+	dai = "Rửa tiêu bản dưới vòi nước chảy nhẹ, " + "để ráo nước rồi soi trên kính hiển vi " * 4
+	assert d.step_title(dai) == "Rửa tiêu bản dưới vòi nước chảy nhẹ"
+	lien = d.step_title("để ráo nước rồi soi trên kính hiển vi " * 5)
+	assert (
+		len(lien) <= d.MAX_STEP_TITLE
+		and lien.endswith("…")
+		and lien[:-1].split()[-1] in "để ráo nước rồi soi trên kính hiển vi".split()
+	)
+	assert len(d.step_title("x" * 300)) <= d.MAX_STEP_TITLE
 
 
 def test_N4_muc_con_va_cau_moi():

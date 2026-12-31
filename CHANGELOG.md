@@ -12,6 +12,7 @@
 
 ## [Chưa phát hành]
 
+- NORM-117: Phiếu cập nhật v1, đợt 3 và 4. Tiền ăn phiên trực luôn theo mức nhà nước (đổi giá của lần tính có khai tiền ăn riêng); Phụ lục II đến V in tên khoa, loại giá, quy tắc thay cho mã, Phụ lục II ghi phần ngân sách nhà nước đã trừ; form lần tính hiện số đề xuất trước khi lưu; bộ mức nhà nước liên kết văn bản trong thư viện; mỗi loại bản ghi một bộ đếm mã; sửa câu báo, nhãn và cảnh báo ở các màn soạn quy trình, định mức, giải trình, chuông thông báo.
 - NORM-116: Phiếu cập nhật v1, đợt 1 và 2. Chặn gửi và duyệt quy trình còn "[Cần điền]"; mỗi lần chuyển trạng thái có thông báo mới, bấm vào mở đúng màn; việc rà soát và ô Khoa chỉ theo khoa được gán; nguồn soạn quy trình chỉ lấy văn bản hướng dẫn, không có thì chỉ tạo khung trống; tạo phiên bản định mức mới không bị bản nháp cũ chặn; tách Điều không nhầm câu dẫn chiếu; nạp thử Excel báo đủ lỗi như khi ghi.
 - NORM-115: Sửa 7 lỗi thấy khi chạy trên site chính: tỷ lệ ngân sách 0% bị đổi thành số đề xuất khi tạo lần tính, thứ tự tìm mục hướng dẫn, liên kết văn bản ở màn Rà soát quy trình, mã kỹ thuật còn sót, thông báo chặn duyệt khó đọc.
 - FEAT-040: Phụ cấp phẫu thuật, thủ thuật và phụ cấp trực theo Nghị định 192/2026/NĐ-CP vào giá thành theo bốn nhóm tự chủ. Thêm bộ mức phụ cấp, dòng Phụ cấp theo ca trong định mức, hai cột ở tệp số kế toán, đối soát, hai dòng ở Phụ lục II và hai cột ở Phụ lục III.

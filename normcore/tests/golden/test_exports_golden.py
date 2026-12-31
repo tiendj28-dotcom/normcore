@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "golden"))
 import golden_engine as g
 
+from normcore.costing.explanation import component_label
 from normcore.exports import annex as a
 
 FIELD = {
@@ -97,7 +98,7 @@ class TestExportsGolden(unittest.TestCase):
 		alloc = [r for r in rows if r[2] == "Phân bổ"]
 		self.assertEqual(
 			{r[1]: r[7] for r in alloc},
-			{k: v for k, v in res["DV-TEST-A"]["alloc"].items()},
+			{component_label(k): v for k, v in res["DV-TEST-A"]["alloc"].items()},  # YC-20: tên, không in mã
 		)
 		self.assertEqual(len(alloc), 5)
 		self.assertEqual(rows[1][7], res["DV-TEST-A"]["direct"])

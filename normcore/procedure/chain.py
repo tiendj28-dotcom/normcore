@@ -185,9 +185,9 @@ def build_item(key, departments, picked, allowed, names=None):
 STAGES = ("no_procedure", "procedure", "norm_locked", "costed", "price_approved")
 STAGE_LABELS = {
 	"no_procedure": "Chưa có quy trình",
-	"procedure": "Có quy trình",
-	"norm_locked": "Có định mức đã khóa",
-	"costed": "Đã tính giá",
+	"procedure": "Mới có quy trình",
+	"norm_locked": "Mới có định mức",
+	"costed": "Mới tính giá",
 	"price_approved": "Đã duyệt giá",
 }
 

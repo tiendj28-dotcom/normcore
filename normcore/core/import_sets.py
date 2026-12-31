@@ -1,7 +1,7 @@
 """Sổ đăng ký các bộ nhập Excel (FEAT-004). FEAT sau thêm một khai báo + một dòng `register`."""
 
 from normcore.core.importer import Column, ImportSet, register
-from normcore.costing.accounting import COST_CATEGORIES, REGIMES
+from normcore.costing.accounting import COST_CATEGORIES, COST_CATEGORY_LABELS, REGIMES
 
 JOB_GROUPS = ("Bác sĩ", "Điều dưỡng", "Kỹ thuật viên", "Dược sĩ", "Hộ lý", "Khác")
 
@@ -290,7 +290,13 @@ NC_ACCOUNT_MAPPING = ImportSet(
 		),
 		Column("account_prefix", "Tiền tố tài khoản", "Data", required=True, example="61111"),
 		Column(
-			"cost_category", "Loại chi phí", "Select", required=True, options=COST_CATEGORIES, example="LABOR"
+			"cost_category",
+			"Loại chi phí",
+			"Select",
+			required=True,
+			options=COST_CATEGORIES,
+			labels=COST_CATEGORY_LABELS,
+			example="Nhân công",
 		),
 		Column("note", "Ghi chú", "Data"),
 	),

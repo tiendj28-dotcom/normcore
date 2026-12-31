@@ -55,6 +55,7 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .note.e{background:var(--err-bg)}
 #nc-app .note.i{background:var(--tint-2)}
 #nc-app .cols{display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;align-items:flex-start}
+#nc-app .cols>*{min-width:0;max-width:100%}
 #nc-app .l{flex:1 1 216px;min-width:0;display:flex;flex-direction:column;gap:24px}
 #nc-app .m{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
 #nc-app .r{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px}

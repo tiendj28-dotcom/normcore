@@ -4,9 +4,9 @@
 		<tbody><tr v-for="(l, i) in lines" :key="i" :class="{ wa: l.warning }">
 			<td v-if="hasPart">{{ l.component_label }}</td><td>{{ l.resource_label || l.component }}<small v-if="l.cost_level_label" class="mut"> · {{ l.cost_level_label }}</small><small v-if="l.allowance" class="mut"><br />{{ chiTiet(l.allowance) }}</small></td>
 			<td>{{ lineName(l.norm_line_id) }}<small v-if="lineName(l.norm_line_id) !== l.norm_line_id" class="mut"> {{ l.norm_line_id }}</small></td>
-			<td class="num">{{ nq(l.applied_qty) }}<small v-if="l.divisor_value" class="mut"> ÷ {{ nq(l.divisor_value) }} {{ l.divisor_label }}<template v-if="l.divisor_source"> ({{ l.divisor_source }})</template></small></td>
+			<td class="num"><template v-if="l.headcount">{{ __("{0} người", [nq(l.headcount)]) }} × </template>{{ nq(l.applied_qty) }}{{ l.qty_unit ? " " + l.qty_unit : "" }}<small v-if="l.divisor_value" class="mut"> ÷ {{ nq(l.divisor_value) }} {{ l.divisor_label }}<template v-if="l.divisor_source"> ({{ l.divisor_source }})</template></small></td>
 			<td v-if="hasK" class="num">{{ nk(l.k_factor) }}</td>
-			<td class="num">{{ nq(l.unit_rate) }}</td><td class="num">{{ dg(l.amount) }}</td>
+			<td class="num">{{ nq(l.unit_rate) }}{{ l.rate_unit ? " " + l.rate_unit : "" }}</td><td class="num">{{ dg(l.amount) }}</td>
 			<td>{{ l.rate_source || "—" }}<small v-if="l.line_origin" class="mut"> · {{ l.line_origin }}</small><p v-if="l.warning" class="mut">{{ boMa(l.warning) }}</p></td>
 		</tr></tbody>
 	</table></div>

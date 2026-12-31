@@ -122,6 +122,50 @@ const run = {
 		const p = { steps: [{ step_id: "S001" }], resources: [], sections: [{ key: "monitoring", title: "Theo dõi", label: "Theo dõi" }] };
 		return ["Phần Theo dõi còn trống, mới có tên các mục", 'Phần Theo dõi còn chỗ "[Cần điền]"', 'Bước S001 (A) còn chỗ "[Cần điền]"'].map((t) => placeOf(t, p));
 	},
+	// NORM-117 YC-41: không xem được giá thành thì chặng Giá nói "không có quyền xem", không nói "chưa có"
+	chain_price() {
+		const v = load("components/NcChain.vue", { "i18n.js": i18n }).default;
+		const text = (cost, price) => v.setup({ dots: [{ key: "cost", state: cost }, { key: "price", state: price }], procedureState: "" }).steps.value[2].text;
+		return { doctor: text("no_permission", "empty"), noRight: text("no_permission", "no_permission"), empty: text("empty", "empty"), costed: text("ok", "empty"), costedOnly: text("ok", "no_permission"), approved: text("ok", "ok") };
+	},
+	// NORM-117 YC-29: cảnh báo nội dung gọi tên phần theo mẫu đang dùng
+	lab_titles() {
+		const { checkOf } = load("approval.js", { "i18n.js": i18n, "api.js": {}, "names.js": names, "load.js": loadJs() });
+		const none = (target_section) => ({ relation: "Chưa có căn cứ", target_section });
+		const p = { steps: [], resources: [], relations: {}, sections: [{ key: "cautions", label: "Thận trọng", title: "An toàn", value: "x" }, { key: "overview", label: "Đại cương", title: "Đại cương", value: "x" }], citations: [none("Thận trọng"), none("Đại cương"), none("")] };
+		return checkOf({ errors: [], warnings: { steps_without_resources: [], empty_sections: [] } }, p, null).warnings.map((w) => [w.text, w.place]);
+	},
+	// NORM-117 YC-26: lưu xong thì tự kiểm lại, hết lỗi là gửi được ngay
+	async recheck() {
+		const section = { key: "indications", label: "Chỉ định", title: "Chỉ định", value: "" };
+		const doc = { name: "QT-1", can_edit: true, workflow_state: "Nháp", sections: [section], steps: [], citations: [], relations: {}, resources: [] };
+		let checks = 0;
+		const call = async (m, args) => {
+			if (m.endsWith(".save_sections")) section.value = args.sections.indications;
+			if (m.endsWith("get_submit_check")) return checks++, { errors: section.value ? [] : ["Phần Chỉ định còn trống"], warnings: { steps_without_resources: [], empty_sections: [] }, identity: { name: "QT-1" } };
+			if (m.endsWith("get_review")) return { comments_by_step: {}, comments_by_section: {}, comments_general: [], open_comments: 0, actions: [], returns: [] };
+			return JSON.parse(JSON.stringify(doc));
+		};
+		const e = load("views/clinical/BsDraft.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default.setup({ arg: "QT-1", readOnly: false }, { emit() {} });
+		mount();
+		await wait();
+		flush();
+		await e.submit();
+		const before = e.submitErrors.value.map((x) => x.text);
+		e.draft.indications = "Đã điền";
+		await e.saveText();
+		return { before, after: e.submitErrors.value, checks, note: e.note.value };
+	},
+	// NORM-117 YC-33: dòng Giá thành dẫn về kết quả đang xem; YC-15: nút mở Tham số vận hành theo câu báo và quyền
+	async explain_own() {
+		const header = { service: "DV", department: "K1", price_category: "", run_status: "Đã khóa", costing_date: "2026-08-01" };
+		const other = { key: "cost", rows: [{ department: "K1", doctype: "NC Service Cost", name: "SC-9", status: "Đã tính" }] };
+		const norm = { key: "norm_set", rows: [{ department: "K1", name: "DM-1" }, { department: "K2", name: "DM-2" }] };
+		const call = async (m) => (m.endsWith("get_explanation") ? { header } : { items: [other, norm] });
+		const o = load("views/finance/TcExplain.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default.setup({ arg: "SC-1", screen: "tc.tg.gt" });
+		await wait();
+		return { cost: o.own(other), norm: o.own(norm).map((r) => r.name) };
+	},
 	// hàng chờ hội đồng: chỉ người có nút mới thấy "chờ bạn quyết định"
 	async council() {
 		let now = [];
