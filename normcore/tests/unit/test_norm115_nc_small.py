@@ -1,5 +1,6 @@
 """NORM-115 T71: các mục không gấp ở giao diện /nc (N6, N8, N12, N15, N18, C12), chạy mã thật trong Node."""
 
+import json
 import unittest
 from pathlib import Path
 
@@ -81,3 +82,24 @@ class TestSmallItems(unittest.TestCase):
 		self.assertEqual(r["missing"], '"K9" không tồn tại trong danh mục Khoa')
 		self.assertEqual(r["type"], "Dịch vụ kỹ thuật")
 		self.assertNotEqual(r["option"], "ON_COST")
+		self.assertNotIn("BR-ADJ", r["adj"])
+		self.assertEqual(r["other"], "Khác")
+
+	def test_C12_mo_ta_truong_khong_mang_ma_lua_chon(self):
+		root = Path(__file__).resolve().parents[2]
+		for path, words in (
+			(
+				"nc_costing/doctype/nc_allocation_rule/nc_allocation_rule.json",
+				("HEADCOUNT", "AREA", "REVENUE"),
+			),
+			("nc_ai/doctype/nc_ai_settings/nc_ai_settings.json", ("NC Admin",)),
+		):
+			fields = json.loads((root / path).read_text(encoding="utf-8"))["fields"]
+			for f in fields:
+				for w in words:
+					self.assertNotIn(w, f.get("description") or "", f["fieldname"])
+
+	def test_N13_noi_ro_khi_chi_khop_noi_dung(self):
+		r = scenario("sources")
+		self.assertEqual(r["none"], [False, "huyết áp"])
+		self.assertEqual((r["content"][0], r["mixed"][0]), (True, False))

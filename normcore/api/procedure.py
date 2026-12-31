@@ -950,16 +950,24 @@ def search_extra_sources(query, technical_service, start=0, page_length=20):
 	"""Mục còn hiệu lực để chọn thêm, bỏ mục đã có trong nguồn ánh xạ (FR-AI-001, ASM-024-03)."""
 	_ai_access(technical_service)
 	from normcore.api.library import get_draft_sources, search_sections
+	from normcore.library.search import CONTENT_ONLY, relevance
 
 	have = {s["name"] for s in get_draft_sources(technical_service, valid_only=True)}
-	rows = search_sections(query, validity_status=VALID, start=start, page_length=page_length, by_match=1)
-	rows = rows.get("rows", rows) if isinstance(rows, dict) else rows
+	found = search_sections(query, validity_status=VALID, start=start, page_length=page_length, by_match=1)
+	rows = found["rows"]
 	out = []
 	for r in rows:
 		if r.get("section") in have:  # search_sections trả tên mục ở khóa `section`
 			continue
 		out.append(
-			{"name": r.get("section"), **{k: r.get(k) for k in ("doc_number", "section_no", "heading")}}
+			{
+				"name": r.get("section"),
+				**{k: r.get(k) for k in ("doc_number", "section_no", "heading", "snippet")},
+				# tên mục không có từ khóa, chỉ nội dung nhắc tới (N13)
+				"content_only": int(
+					found["mode"] == "text" and relevance(r.get("heading"), query) == CONTENT_ONLY
+				),
+			}
 		)
 	return out
 

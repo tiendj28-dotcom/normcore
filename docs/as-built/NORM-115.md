@@ -67,11 +67,21 @@ Thử trên site cục bộ, dữ liệu giả, ngày 30/12/2026.
 | N1 | Thêm bước không làm mất chữ chưa lưu ở phần khác |
 | G26 đến G30 | Không còn áp dụng: `/nc` đã bỏ liên kết sang Desk (T61) |
 
+## Sửa sau khi chạy trên site chính (31/12/2026)
+Chạy 393 màn và bản ghi trên site chính sau PR 129, chỉ đọc, rồi sửa các lỗi thấy được.
+
+| Lỗi | Cách sửa | Test |
+| :-- | :-- | :-- |
+| Tạo lần tính với tỷ lệ ngân sách 0% thì bị đổi thành số đề xuất, mất lý do | Chỉ ô trống mới lấy số đề xuất (ASM-040-08) | `test_feat040_allowance.py::test_ty_le_0_khi_tao_lan_tinh_khong_bi_doi_thanh_so_de_xuat` |
+| N13: từ khóa không có trong tên mục nào thì kết quả xếp theo số văn bản | Mục nhắc nhiều đứng trước; màn soạn mới nói rõ chỉ khớp nội dung và hiện đoạn trích | `test_norm115_t71_logic.py`, `test_norm115_nc_small.py`, `test_norm115_t62_quy_trinh.py` |
+| Rà soát quy trình: trích dẫn chỉ ghi mục thì liên kết văn bản dẫn tới trang trống | Máy chủ trả văn bản của mục | `test_review_queue.py` |
+| Còn mã `BR-ADJ-…`, `HEADCOUNT, AREA, REVENUE`, `NC Admin`; "Quản lý" và "Quản lý chung" không thống nhất | Hiện tên tiếng Việt; mã lưu giữ nguyên | `test_norm115_nc_small.py` |
+| Thông báo chặn duyệt dồn thành một đoạn | Mỗi phần trống một dòng | Chưa có test tự động |
+
 ## Chưa làm
 | Mã | Lý do |
 | :-- | :-- |
 | D1, C14 | Xóa dữ liệu, chờ chủ dự án xác nhận danh sách |
-| T13 | Nghị định 192: phiếu AMD-ND192-01 và `golden_allowance.py` chưa có trên nhánh nào, chưa làm được |
 
 ## Giới hạn đã biết
 - Đã thử trên site cục bộ với dữ liệu giả, chưa thử trên dữ liệu THU của site rà soát.

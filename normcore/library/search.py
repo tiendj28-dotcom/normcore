@@ -63,13 +63,16 @@ def natural_key(section_no):
 	return [(0, t, "") if isinstance(t, int) else (1, 0, t) for t in _natural_key(section_no)]
 
 
+CONTENT_ONLY = 4  # mức khớp: tên mục không khớp, chỉ nội dung có từ khóa
+
+
 def relevance(heading, query):
 	"""Độ khớp của tên mục với từ khóa, nhỏ là khớp hơn (NORM-115 N13): trùng tên, bắt đầu bằng, có cả cụm,
 	có đủ từ, chỉ khớp ở nội dung."""
 	head, needle = normalize_text(heading), normalize_text(query)
 	bare = re.sub(r"^[\divxlc]+[.)]\s*|^[\d.]+\s+", "", head)  # bỏ số thứ tự đầu tên mục
 	if not needle:
-		return 4
+		return CONTENT_ONLY
 	if needle in (head, bare):
 		return 0
 	if bare.startswith(needle):
@@ -77,15 +80,25 @@ def relevance(heading, query):
 	if needle in head:
 		return 2
 	words = set(tokenize(head))
-	return 3 if set(tokenize(needle)) <= words else 4
+	return 3 if set(tokenize(needle)) <= words else CONTENT_ONLY
+
+
+def mentions(text, query):
+	"""Số lần cụm từ khóa xuất hiện trong nội dung mục."""
+	needle = normalize_text(query)
+	return normalize_text(text).count(needle) if needle else 0
 
 
 def rank_by_match(results, query):
-	"""Như `rank`, nhưng trong cùng nhóm hiệu lực thì mục khớp ở tên đứng trước (N13)."""
-	return sorted(
-		rank(results),
-		key=lambda r: (_VALIDITY_ORDER.get(r.get("validity_status"), 9), relevance(r.get("heading"), query)),
-	)
+	"""Như `rank`, nhưng trong cùng nhóm hiệu lực thì mục khớp ở tên đứng trước; các mục chỉ khớp ở nội dung
+	thì mục nhắc tới từ khóa nhiều hơn đứng trước (N13)."""
+
+	def key(r):
+		level = relevance(r.get("heading"), query)
+		count = mentions(r.get("plain_text"), query) if level == CONTENT_ONLY else 0
+		return (_VALIDITY_ORDER.get(r.get("validity_status"), 9), level, -count)
+
+	return sorted(rank(results), key=key)
 
 
 def rank(results):

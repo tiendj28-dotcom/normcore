@@ -21,7 +21,8 @@
 				<template v-if="matches.length"><h3>{{ __("Mục của Bộ Y tế có thể liên quan") }}</h3>
 					<ul class="ql"><li v-for="m in matches" :key="m.name"><label><input type="checkbox" :checked="picked(m)" :disabled="!picked(m) && extra.length >= MAX_EXTRA" @change="toggle(m)" /> {{ m.section_no }} {{ m.heading }} <span class="mut">{{ m.doc_number }}</span></label> <button type="button" class="b s" @click="look(m)">{{ __("Xem") }}</button></li></ul></template>
 				<form class="tbar" @submit.prevent="find"><label>{{ __("Tìm thêm mục hướng dẫn") }}<input v-model="q" type="search" /></label><button type="submit" class="b s" :disabled="q.trim().length < 2 || busy">{{ __("Tìm") }}</button></form>
-				<ul v-if="found" class="ql"><li v-for="m in found" :key="m.name"><label><input type="checkbox" :checked="picked(m)" :disabled="!picked(m) && extra.length >= MAX_EXTRA" @change="toggle(m)" /> {{ m.section_no }} {{ m.heading }} <span class="mut">{{ m.doc_number }}</span></label> <button type="button" class="b s" @click="look(m)">{{ __("Xem") }}</button></li><li v-if="!found.length" class="mut">{{ __("Không thấy mục nào phù hợp.") }}</li></ul>
+				<p v-if="contentOnly" class="note w" role="status">{{ __("Không mục nào có tên chứa “{0}”. Các mục dưới đây chỉ nhắc tới trong nội dung, mục nhắc nhiều đứng trước.", [asked]) }}</p>
+				<ul v-if="found" class="ql"><li v-for="m in found" :key="m.name"><label><input type="checkbox" :checked="picked(m)" :disabled="!picked(m) && extra.length >= MAX_EXTRA" @change="toggle(m)" /> {{ m.section_no }} {{ m.heading }} <span class="mut">{{ m.doc_number }}</span></label> <button type="button" class="b s" @click="look(m)">{{ __("Xem") }}</button><small v-if="+m.content_only && m.snippet" class="mut" style="display:block">{{ m.snippet }}</small></li><li v-if="!found.length" class="mut">{{ __("Không thấy mục nào phù hợp.") }}</li></ul>
 				<p v-if="extra.length >= MAX_EXTRA" class="mut">{{ __("Đã chọn đủ {0} mục. Bỏ bớt để chọn mục khác.", [MAX_EXTRA]) }}</p>
 				<p v-if="src" class="note i" role="status">{{ src.doc_number }} · {{ src.section_no }}: <a v-if="src.file_url" :href="src.file_url + (src.file_kind === 'pdf' && src.page_from ? '#page=' + src.page_from : '')" target="_blank" rel="noopener">{{ src.page_from ? __("Mở tệp ở trang {0}", [src.page_from]) : __("Mở tệp gốc") }}</a><span v-else>{{ __("Văn bản chưa có tệp gốc.") }}</span></p>
 			</template>
@@ -92,6 +93,7 @@ export default {
 		const extra = ref([]);
 		const q = ref("");
 		const found = ref(null);
+		const asked = ref(""); // từ khóa của kết quả đang hiện
 		const err = ref("");
 		const failed = ref(false);
 		const busy = ref(false);
@@ -183,7 +185,13 @@ export default {
 				if (!request.value.trim()) return __("Nhập yêu cầu để nhờ AI soạn, hoặc tạo bản nháp trống.");
 				return prep.value.no_sources && !extra.value.length && !noSource.value ? __("Chọn thêm nguồn hoặc đồng ý chỉ tạo khung.") : "";
 			}),
-			find: () => work(async () => (found.value = await call("normcore.api.procedure.search_extra_sources", { query: q.value.trim(), technical_service: service.value }))),
+			asked,
+			contentOnly: computed(() => !!(found.value && found.value.length) && found.value.every((m) => +m.content_only)),
+			find: () => work(async () => {
+				const query = q.value.trim();
+				found.value = await call("normcore.api.procedure.search_extra_sources", { query, technical_service: service.value });
+				asked.value = query;
+			}),
 			create: () => work(async () => {
 				const r = await call("normcore.api.procedure.create_procedure", { technical_service: service.value, department: department.value, doctor_request: request.value.trim() || null });
 				open(typeof r === "string" ? r : r.name);

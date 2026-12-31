@@ -4,7 +4,7 @@
 			<p v-if="proposalScreen"><a class="b" :href="'#' + proposalScreen">{{ __("Phương án giá chờ quyết định") }}</a></p>
 			<p v-if="council && secretary" class="mut">{{ __("Thư ký đang giữ việc kết luận: {0}", [secretary.full_name || secretary.user || "—"]) }}
 				<a v-if="canChangeSecretary" href="#qt.ts">{{ __("Đổi thư ký") }}</a></p>
-			<p v-if="note" class="note e" role="alert">{{ note }}</p>
+			<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 			<div class="tw">
 				<table class="t">
 					<thead><tr><th>{{ __("Quy trình") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Đến từ") }}</th><th>{{ __("Trạng thái") }}</th><th></th></tr></thead>

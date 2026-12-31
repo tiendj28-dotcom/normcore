@@ -194,8 +194,8 @@ def get_review_queue(department=None, start=0, page_length=50):
 					"target_step_id": c["target_step_id"],
 					"relation": c["relation"],
 					"quote": c["quote"],
-					"legal_document": c["legal_document"],
-					"legal_section": c["legal_section"],
+					"legal_document": doc,  # trích dẫn chỉ ghi mục thì lấy văn bản của mục
+					"legal_section": sec,
 					"doc_number": doc_info.doc_number,
 					"section_no": sec_info.section_no if sec_info else None,
 					"heading": sec_info.heading if sec_info else None,

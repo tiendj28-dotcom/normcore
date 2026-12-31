@@ -9,7 +9,7 @@
 				<label v-if="u.name"><input v-model="f.enabled" type="checkbox" :disabled="!canEdit || u.is_self" /> {{ __("Được đăng nhập") }}</label>
 			</div>
 			<h2>{{ __("Vai trò") }}</h2>
-			<div class="form-grid"><label v-for="r in u.all_roles" :key="r"><input v-model="f.roles" type="checkbox" :value="r" :disabled="!canEdit || (u.is_self && r === 'NC Admin')" /> {{ ROLE[r] || r }} <small class="mut">{{ r }}</small></label></div>
+			<div class="form-grid"><label v-for="r in u.all_roles" :key="r"><input v-model="f.roles" type="checkbox" :value="r" :disabled="!canEdit || (u.is_self && r === 'NC Admin')" /> {{ ROLE[r] || r }}</label></div>
 			<p v-if="f.roles.includes('NC Auditor') && f.roles.length > 1" class="note w">{{ __("Kiểm soát nội bộ nên đứng riêng: giao thêm vai khác thì người này sửa được dữ liệu của vai đó.") }}</p>
 			<p v-if="!canEdit"><a class="b" :href="back">{{ __("Về danh sách") }}</a></p>
 		</section>

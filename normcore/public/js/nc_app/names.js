@@ -49,6 +49,12 @@ export const OPTION_LABEL = {
 	DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", MANAGEMENT: "Quản lý chung", EXCLUDED: "Không tính vào giá",
 	LABOR_MIN: "Phút nhân công", MACHINE_MIN: "Phút máy", VOLUME: "Sản lượng", DIRECT_COST: "Chi phí trực tiếp", REVENUE: "Doanh thu", HEADCOUNT: "Số nhân lực", AREA: "Diện tích",
 };
+// Mã quy tắc gợi ý điều chỉnh (benchmark/rules.py) → tên hiện ra (C12).
+const ADJ_RULE = {
+	"BR-ADJ-001": "Hệ số sử dụng thiết bị thấp", "BR-ADJ-002": "Thời gian định mức cao hơn bấm giờ", "BR-ADJ-003": "Có mặt hàng tương đương rẻ hơn", "BR-ADJ-004": "Hao hụt vượt trần",
+	"BR-ADJ-005": "Tỷ lệ tích lũy", "BR-ADJ-006": "Dịch vụ thiếu cấu phần", "BR-ADJ-007": "Dữ liệu đã cũ",
+};
+export const ruleLabel = (v) => (ADJ_RULE[v] ? __(ADJ_RULE[v]) : v);
 // Cùng một mã nhưng nghĩa khác ở trường khác.
 const FIELD_OPTION = { allowance_class: { NONE: "Không hưởng" } };
 export const optionLabel = (v, field) => __((FIELD_OPTION[field] || {})[v] || OPTION_LABEL[v] || v);

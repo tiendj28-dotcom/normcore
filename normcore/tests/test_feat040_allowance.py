@@ -360,6 +360,29 @@ class TestCosting(Base):
 		)
 		self.assertIn("Nhóm 1", field["lock_when"])
 
+	def test_ty_le_0_khi_tao_lan_tinh_khong_bi_doi_thanh_so_de_xuat(self):
+		"""Nhập 0% lúc tạo: giữ 0% nếu có lý do, thiếu lý do thì báo; để trống mới lấy số đề xuất."""
+		sf.set_group("Nhóm 3")
+		imp = sf.make_accounting(3)
+		self.refuse(lambda: sf.make_run(self.params, imp, surgery_state_pct=0), "lý do")
+		reason = "Năm nay ngân sách không cấp"
+		run = sf.make_run(self.params, imp, surgery_state_pct=0, surgery_state_pct_reason=reason)
+		run.reload()
+		self.assertEqual((run.surgery_state_pct, run.surgery_state_pct_suggested), (0, 40))
+		self.assertEqual(run.surgery_state_pct_reason, reason)
+		values = {
+			f: run.get(f) for f in ("fiscal_year", "parameter_set", "accounting_import", "price_category")
+		}
+		values.update(title="Tạo ở giao diện mới", costing_date=str(run.costing_date), oncall_factor=None)
+		made = nc_form.save_form(
+			sf.RUN, {**values, "surgery_state_pct": 0, "surgery_state_pct_reason": reason}
+		)["name"]
+		self.assertEqual(frappe.db.get_value(sf.RUN, made, "surgery_state_pct"), 0)
+		blank = nc_form.save_form(sf.RUN, {**values, "surgery_state_pct": None})["name"]
+		self.assertEqual(frappe.db.get_value(sf.RUN, blank, "surgery_state_pct"), 40)
+		run.run_costing()
+		self.assertEqual(run.reload().surgery_state_pct, 0)
+
 	def test_TC_ALW_19_he_so_quy_truc(self):
 		want = {
 			sf.CLASS_I: (2.807692, 1.524314),

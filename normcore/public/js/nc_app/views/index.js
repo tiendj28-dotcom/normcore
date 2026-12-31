@@ -70,7 +70,7 @@ const DEPT = { doctype: "NC Department", titleField: "department_name" };
 const SERVICE = { doctype: "NC Technical Service", titleField: "service_name" };
 const ACTIVE = [["is_active", "Đang dùng", [[1, "Có"], [0, "Không"]]]];
 const STAGE = ["stage", "Tình trạng", [["no_procedure", "Chưa có quy trình"], ["procedure", "Có quy trình"], ["norm_locked", "Có định mức đã khóa"], ["costed", "Đã tính giá"], ["price_approved", "Đã duyệt giá"]], (stage, now) => call("normcore.api.home.services_in_stage", { stage, department: now["departments.department"] || null })];
-const LEVELS = { LABOR: "Nhân công", LABOR_SURGERY: "Phụ cấp phẫu thuật, thủ thuật", LABOR_ONCALL: "Phụ cấp trực", DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", UTILITY: "Điện, nước, tiện ích", MANAGEMENT: "Quản lý", EXCLUDED: "Loại trừ" };
+const LEVELS = { LABOR: "Nhân công", LABOR_SURGERY: "Phụ cấp phẫu thuật, thủ thuật", LABOR_ONCALL: "Phụ cấp trực", DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", UTILITY: "Điện, nước, tiện ích", MANAGEMENT: "Quản lý chung", EXCLUDED: "Loại trừ" };
 const rec = (screen, ...tabs) => ({ component: NcRecords, props: { screen, tabs } });
 
 // Các loại dữ liệu dùng lại ở nhiều màn (NORM-115 T61). `key` của tab đầu không nằm trong địa chỉ.
