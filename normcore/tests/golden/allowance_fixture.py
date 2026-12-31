@@ -50,9 +50,7 @@ def sets(own):
 
 def golden_run(name, **kw):
 	group, own, receivers = SCENARIOS[name]
-	return ga.run(
-		group, ga.HOSPITAL_SET if own else None, oncall_receivers=receivers or None, **kw
-	)
+	return ga.run(group, ga.HOSPITAL_SET if own else None, oncall_receivers=receivers or None, **kw)
 
 
 def service_input(service, group, own, per_case=True):
@@ -122,6 +120,8 @@ def run(name, per_case=True, **kw):
 	drivers = {(i.service, DEPT): allocation.service_drivers(i, CENTER) for i in inputs}
 	results = [engine.cost_service(i, params()) for i in inputs]
 	out = allocation.allocate(results, drivers, ainput)
-	fin = {r.service: engine.finish_service(r, out.lines.get((r.service, DEPT), []), params()) for r in results}
+	fin = {
+		r.service: engine.finish_service(r, out.lines.get((r.service, DEPT), []), params()) for r in results
+	}
 	rows = reconcile.financial_rows(out, ainput, list(fin.values()), g.PARAM["recon_tolerance"])
 	return out, fin, rows

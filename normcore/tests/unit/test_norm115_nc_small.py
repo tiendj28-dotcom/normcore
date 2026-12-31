@@ -26,6 +26,10 @@ class TestSmallItems(unittest.TestCase):
 		want = [{"norm_set": "DM-1", "line_id": x} for x in ("L001", "L002")]
 		self.assertEqual(r["sent"], want, r["note"])
 
+	def test_FR_NORM_026_dong_theo_ca_xac_nhan_bang_ham_rieng(self):
+		r = scenario("confirm_per_case")
+		self.assertEqual(r["sent"], [["confirm_line", "L001"], ["confirm_allowance_line", "L002"]], r["note"])
+
 	def test_N1_them_buoc_khong_mat_chu_chua_luu(self):
 		self.assertEqual(scenario("add_step"), {"sent": 1, "steps": 1, "kept": "chữ gõ dở"})
 

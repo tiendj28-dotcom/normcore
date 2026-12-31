@@ -4,8 +4,8 @@ import unittest
 from datetime import date
 from decimal import Decimal as D
 
-from normcore.costing import allowance as al
 from normcore.costing import allocation, engine, reconcile
+from normcore.costing import allowance as al
 from normcore.tests.golden import allowance_fixture as fx
 from normcore.tests.golden.allowance_fixture import GROUP, ga
 
@@ -30,7 +30,7 @@ class TestAllowanceRates(unittest.TestCase):
 				p1 = al.applied_rate(ON, group, "P1", al.CHINH, fx.sets(True))
 				t2 = al.applied_rate(ON, group, "T2", al.CHINH, fx.sets(True))
 				self.assertEqual((p1, t2), (D(300000) if n in (1, 2) else D(250000), D(35000)))
-				for (cls, role) in ga.STATE_SETS[1]["surgery"]:
+				for cls, role in ga.STATE_SETS[1]["surgery"]:
 					for own in (True, False):
 						self.assertEqual(
 							al.applied_rate(ON, group, cls, role, fx.sets(own)),
@@ -139,11 +139,14 @@ class TestAllowanceScenarios(unittest.TestCase):
 			self.assertEqual(fin["DV-KB-1"].price.full_cost, D("30191.65"))
 			self.assertEqual(fin["DV-KB-1"].price.rounded_price, D(31700))
 			self.assertEqual(
-				(fin["DV-NG-1"].price.full_cost, fin["DV-NG-1"].price.rounded_price), (D("46349.20"), D(48700))
+				(fin["DV-NG-1"].price.full_cost, fin["DV-NG-1"].price.rounded_price),
+				(D("46349.20"), D(48700)),
 			)
 		for s in ga.SERVICES:
 			with_, without = fx.service_input(s, 1, False), fx.service_input(s, 1, False, per_case=False)
-			self.assertEqual(allocation.service_drivers(with_, "K10"), allocation.service_drivers(without, "K10"))
+			self.assertEqual(
+				allocation.service_drivers(with_, "K10"), allocation.service_drivers(without, "K10")
+			)
 
 	def test_TC_ALW_20_kich_ban_E(self):
 		fin = self._check(

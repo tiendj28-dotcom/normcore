@@ -131,6 +131,21 @@ const run = {
 		await o.confirmLines(["L001", "L002"]);
 		return { sent, note: o.note.value };
 	},
+	// FEAT-040: dòng Phụ cấp theo ca xác nhận bằng hàm riêng (không ghi số phút, chức danh)
+	async confirm_per_case() {
+		const sent = [];
+		const groups = [{ key: "LABOR", lines: [{ line_id: "L001", labor_basis: "TIME" }, { line_id: "L002", labor_basis: "PER_CASE", allowance_role: "PHU" }] }];
+		const view = { doc: { name: "DM-1", status: "Nháp", technical_service_name: "A" }, meta: {}, groups, lines: [], steps: [], confirmable: ["L001", "L002"], blockers: [], set_blockers: [], actions: ["confirm_line"], options: {} };
+		const call = async (m, args) => {
+			if (args && args.line_id) sent.push([m.split(".").pop(), args.line_id]);
+			return m.endsWith("get_norm_view") ? view : {};
+		};
+		const v = load("views/clinical/NormSet.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default;
+		const o = v.setup({ arg: "DM-1", screen: "tk.dm", readOnly: false, confirmMode: true }, { emit() {} });
+		await wait();
+		await o.confirmLines(["L001", "L002"]);
+		return { sent, note: o.note.value };
+	},
 	// N1: thêm bước khi còn chữ chưa lưu ở phần khác thì chữ ở lại
 	async add_step() {
 		const section = { key: "indications", label: "Chỉ định", title: "Chỉ định", value: "cũ" };
