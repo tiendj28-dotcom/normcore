@@ -7,7 +7,8 @@ Thêm vào kết quả của `norm.get_norm_set`: đơn vị của đơn giá, �
 import frappe
 from frappe import _
 
-from normcore.api import norm
+from normcore.api import norm, norm_allowance
+from normcore.norm import validation
 
 HOURLY = ("LABOR", "EQUIPMENT", "INFRA")
 
@@ -40,12 +41,17 @@ def _latest_k(norm_set):
 
 @frappe.whitelist()
 def get_norm_view(norm_set):
-	data = norm.get_norm_set(norm_set)  # kiểm quyền đọc ở đây
+	data = norm_allowance.apply_costs(norm.get_norm_set(norm_set))  # kiểm quyền đọc ở đây
 	prices = norm._Prices()
 	no_price = _(norm.NO_PRICE)
 	missing = 0
 	for group in data["groups"]:
 		for line in group["lines"]:
+			if validation.is_per_case(line):
+				line.update({"unit": "người", "divided_by": None})
+				line["no_price"] = bool(line["cost"].get("missing"))
+				missing += line["no_price"]
+				continue
 			line.update(rate_unit(line["component"], prices.reuse(line), line.get("uom")))
 			cost = line["cost"]
 			if (
@@ -70,7 +76,10 @@ def get_norm_view(norm_set):
 	data["unconfirmed_count"] = len(open_lines)
 	# điều kiện của norm.confirm_line: đã liên kết danh mục, không còn đề xuất AI, không thuộc bước đã bỏ
 	data["confirmable"] = [
-		x["line_id"] for x in open_lines if x["resource"] and not x["ai_suggested"] and not x["step_removed"]
+		x["line_id"]
+		for x in open_lines
+		if (validation.is_per_case(x) and (x["is_excluded"] or (x["hospital_qty"] or 0) >= 1))
+		or (x["resource"] and not x["ai_suggested"] and not x["step_removed"])
 	]
 	data["k_factor"] = _latest_k(norm_set) if data["doc"]["test_system"] else None
 	return data

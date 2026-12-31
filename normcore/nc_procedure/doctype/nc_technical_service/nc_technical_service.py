@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from normcore.costing import allowance
 from normcore.procedure import service_rules, technique_catalog
 
 CATALOG_FIELDS = ("technique_name", "chapter", "moh_stt", "legacy_codes", "pttt_class")
@@ -14,6 +15,23 @@ class NCTechnicalService(Document):
 
 	def before_validate(self):
 		self.apply_catalog()
+		self.apply_allowance_class()
+
+	def apply_allowance_class(self):
+		"""FR-SVC-015: mặc định bằng phân loại phẫu thuật, thủ thuật; đổi khác mặc định phải có lý do."""
+		before = None if self.is_new() else self.get_doc_before_save()
+		default = self.pttt_class if self.pttt_class in allowance.CLASSES else None
+		followed = before is not None and before.pttt_class == self.allowance_class != self.pttt_class
+		if not self.allowance_class or followed:
+			self.allowance_class = default
+		if not default or self.allowance_class == default:
+			self.allowance_class_reason = None
+		elif not (self.allowance_class_reason or "").strip():
+			frappe.throw(
+				_("Nhập lý do chọn loại hưởng phụ cấp khác phân loại {0} của danh mục").format(
+					self.pttt_class
+				)
+			)
 
 	def apply_catalog(self):
 		"""AMD-SVC2538-01, FR-SVC-013, FR-SVC-014: dịch vụ trong danh mục QĐ 2538 lấy mã, tên, chương,

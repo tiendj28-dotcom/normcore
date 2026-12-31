@@ -10,6 +10,8 @@
   "procedure_resource_row",
   "step_removed",
   "component",
+  "labor_basis",
+  "allowance_role",
   "cost_level",
   "apply_k",
   "attach_to",
@@ -72,6 +74,22 @@
    "reqd": 1,
    "options": "LABOR\nDRUG\nSUPPLY\nEQUIPMENT\nINFRA\nUTILITY",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "labor_basis",
+   "label": "Cách tính nhân lực",
+   "fieldtype": "Select",
+   "options": "TIME\nPER_CASE",
+   "default": "TIME",
+   "depends_on": "eval:doc.component === 'LABOR'"
+  },
+  {
+   "fieldname": "allowance_role",
+   "label": "Vai trò hưởng phụ cấp",
+   "fieldtype": "Select",
+   "options": "\nCHINH\nPHU\nGIUP_VIEC",
+   "depends_on": "eval:doc.labor_basis === 'PER_CASE'",
+   "mandatory_depends_on": "eval:doc.labor_basis === 'PER_CASE'"
   },
   {
    "fieldname": "resource_doctype",
@@ -205,7 +223,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-21 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Norm Line",

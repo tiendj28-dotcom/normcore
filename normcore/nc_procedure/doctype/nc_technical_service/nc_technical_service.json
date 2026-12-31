@@ -12,6 +12,8 @@
   "col_right",
   "is_active",
   "pttt_class",
+  "allowance_class",
+  "allowance_class_reason",
   "legacy_codes",
   "moh_stt",
   "chain_section",
@@ -104,6 +106,20 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "depends_on": "eval:doc.catalog_code"
+  },
+  {
+   "fieldname": "allowance_class",
+   "label": "Loại hưởng phụ cấp",
+   "fieldtype": "Select",
+   "options": "\nPD\nP1\nP2\nP3\nTD\nT1\nT2\nT3\nNONE",
+   "description": "Mặc định theo phân loại phẫu thuật, thủ thuật của danh mục."
+  },
+  {
+   "fieldname": "allowance_class_reason",
+   "label": "Lý do chọn loại hưởng phụ cấp",
+   "fieldtype": "Small Text",
+   "depends_on": "eval:doc.pttt_class && doc.allowance_class && doc.allowance_class !== doc.pttt_class",
+   "mandatory_depends_on": "eval:doc.pttt_class && doc.allowance_class && doc.allowance_class !== doc.pttt_class"
   },
   {
    "fieldname": "legacy_codes",
@@ -260,7 +276,7 @@
    "group": "Cận lâm sàng"
   }
  ],
- "modified": "2026-12-17 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Procedure",
  "name": "NC Technical Service",

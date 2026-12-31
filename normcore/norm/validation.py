@@ -3,7 +3,7 @@ FEAT-034 nối thêm luật vào cùng hàm, giữ chữ ký."""
 
 from datetime import date
 
-from normcore.costing import parameters
+from normcore.costing import allowance, parameters
 from normcore.norm.init_from_procedure import RESOURCE_DOCTYPE_BY_COMPONENT
 
 COMPONENTS = ("LABOR", "DRUG", "SUPPLY", "EQUIPMENT", "INFRA", "UTILITY")
@@ -42,6 +42,44 @@ def is_placeholder(line: dict) -> bool:
 	)
 
 
+def is_per_case(line: dict) -> bool:
+	"""FR-NORM-026: dòng Phụ cấp theo ca, không có chức danh, số phút, đơn giá giờ công."""
+	return line.get("labor_basis") == allowance.PER_CASE
+
+
+def allowance_lines(lines, allowance_class) -> list[dict]:
+	"""FR-NORM-027: dòng theo ca còn thiếu của dịch vụ có loại hưởng phụ cấp; chung cho cả dịch vụ, chưa có số người."""
+	if not allowance.has_class(allowance_class):
+		return []
+	return [
+		{
+			"component": "LABOR",
+			"labor_basis": allowance.PER_CASE,
+			"allowance_role": role,
+			"service_level": 1,
+			"headcount": 1,
+			"basis": "Quy trình",
+			"uom": "người",
+			"cost_level": "RESULT",
+		}
+		for role in allowance.missing_roles(lines)
+	]
+
+
+def allowance_blockers(lines, allowance_class) -> list[str]:
+	"""FR-NORM-028: dòng theo ca phải khớp loại hưởng phụ cấp của dịch vụ khi xác nhận chuyên môn."""
+	lines = list(lines)
+	if not allowance.has_class(allowance_class):
+		if any(is_per_case(ln) for ln in lines):
+			return ["Dịch vụ không có loại hưởng phụ cấp nên không được có dòng Phụ cấp theo ca"]
+		return []
+	missing = allowance.missing_roles(lines)
+	if not missing:
+		return []
+	roles = ", ".join(allowance.ROLE_LABEL[r] for r in missing)
+	return [f"Thiếu dòng Phụ cấp theo ca của vai trò: {roles}. Vai trò không có trong ca thì loại trừ dòng"]
+
+
 def _level(line: dict) -> str:
 	return line.get("cost_level") or "RESULT"
 
@@ -58,6 +96,14 @@ def qc_conflict(line: dict, ctx: dict) -> bool:
 def normalize_line(line: dict, ctx: dict) -> dict:
 	"""ASM-034-07, 08, 09: đặt lại trường phụ thuộc, không báo lỗi. Trả bản sao. ctx: paraclinical, has_test_system."""
 	out = dict(line)
+	out["labor_basis"] = out.get("labor_basis") or allowance.TIME
+	if is_per_case(out):  # AMD-ND192-01 mục 5.3
+		out.update(
+			resource_doctype="NC Job Title", resource=None, headcount=1, cost_level="RESULT", apply_k=0
+		)
+		out.update(wastage_rate=0, wastage_reason=None, ai_suggested=0, uom=out.get("uom") or "người")
+	else:
+		out["allowance_role"] = None
 	if not ctx.get("paraclinical"):
 		out["cost_level"] = "RESULT"
 		out["apply_k"] = 0
@@ -93,11 +139,16 @@ def line_errors(line: dict, ctx: dict) -> list[str]:
 	missing = []
 	if not component:
 		missing.append("Cấu phần")
-	if ctx.get("changed") and not line.get("resource"):
+	per_case = is_per_case(line)
+	if per_case:
+		errors += _per_case_errors(line, lid)
+	if ctx.get("changed") and not line.get("resource") and not per_case:
 		missing.append("Nguồn lực")
 	if not line.get("uom") and not holder:
 		missing.append("Đơn vị")
-	if component == "LABOR":
+	if per_case:
+		pass
+	elif component == "LABOR":
 		if _num(line.get("headcount")) < 1 and not holder:
 			missing.append("Số người")
 		if _num(line.get("hospital_qty")) <= 0 and not excluded and not holder:
@@ -134,7 +185,7 @@ def line_errors(line: dict, ctx: dict) -> list[str]:
 		errors.append(f"Dòng {lid}: mã bước {line['step_id']} không tồn tại trong quy trình")  # DI-04
 
 	expected = RESOURCE_DOCTYPE_BY_COMPONENT.get(component)
-	if expected and line.get("resource_doctype") != expected:
+	if expected and not per_case and line.get("resource_doctype") != expected:
 		errors.append(f"Dòng {lid}: cấu phần {component} phải gắn {expected}")  # DI-05
 
 	if line.get("basis") and line["basis"] not in BASIS_VALUES:
@@ -143,6 +194,38 @@ def line_errors(line: dict, ctx: dict) -> list[str]:
 		errors.append(f"Dòng {lid}: chọn Lý do loại trừ thuộc danh sách")  # FR-NORM-013
 	errors += _cls_errors(line, ctx, lid, component)
 	return errors
+
+
+def _whole(v) -> bool:
+	return _num(v) == int(_num(v))
+
+
+def _per_case_errors(line: dict, lid: str) -> list[str]:
+	"""DI-19. Số người để trống được khi soạn; xác nhận mới chặn (confirm_blockers)."""
+	errors: list[str] = []
+	if line.get("component") != "LABOR":
+		errors.append(f"Dòng {lid}: Phụ cấp theo ca chỉ dùng cho cấu phần nhân lực")
+	if line.get("allowance_role") not in allowance.ROLES:
+		errors.append(f"Dòng {lid} thiếu: Vai trò hưởng phụ cấp")
+	if line.get("resource"):
+		errors.append(f"Dòng {lid}: dòng Phụ cấp theo ca không gắn chức danh")
+	qty = _num(line.get("hospital_qty"))
+	if qty < 0 or not _whole(qty) or not _whole(line.get("authority_qty")):
+		errors.append(f"Dòng {lid}: số người, số người tối đa phải là số nguyên từ 1")
+	return errors
+
+
+def role_errors(lines) -> list[str]:
+	"""DI-19: mỗi vai trò tối đa một dòng theo ca trong bộ định mức."""
+	seen: dict = {}
+	for ln in lines:
+		if is_per_case(ln):
+			seen.setdefault(ln.get("allowance_role"), []).append(ln.get("line_id") or "dòng mới")
+	return [
+		f"Vai trò {allowance.ROLE_LABEL[role]} đã có dòng Phụ cấp theo ca: {', '.join(ids)}"
+		for role, ids in seen.items()
+		if role in allowance.ROLE_LABEL and len(ids) > 1
+	]
 
 
 def _cls_errors(line: dict, ctx: dict, lid: str, component) -> list[str]:
@@ -265,7 +348,10 @@ def confirm_blockers(lines) -> list[dict]:
 		reasons = []
 		if not ln.get("confirmed_by"):
 			reasons.append("Chưa xác nhận")
-		if not ln.get("resource"):
+		if is_per_case(ln):
+			if _num(ln.get("hospital_qty")) < 1 and not ln.get("is_excluded"):
+				reasons.append("Chưa nhập số người")
+		elif not ln.get("resource"):
 			reasons.append("Chưa liên kết danh mục")
 		if ln.get("step_removed"):
 			reasons.append("Thuộc bước đã bỏ")  # FR-NORM-015, AMD-013-01
