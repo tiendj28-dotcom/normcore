@@ -55,7 +55,7 @@ class TestMapKhoaTuple(unittest.TestCase):
 class TestBuildPackUnpack(unittest.TestCase):
 	def test_build_co_allocation_va_meta(self):
 		snap = _snap()
-		self.assertEqual(snap["version"], 2)
+		self.assertEqual(snap["version"], 3)
 		self.assertIn("allocation", snap)
 		self.assertEqual(snapshot.from_plain(snap["meta"])["run"], "CR-1")
 		self.assertNotIn("allocation", snapshot.build([], tg._params()))
@@ -127,7 +127,7 @@ class TestRecompute(unittest.TestCase):
 
 	def test_phien_ban_la(self):
 		snap = _roundtrip(_snap())
-		snap["version"] = 3
+		snap["version"] = 4
 		for fn in (snapshot.recompute, snapshot.reproduce):
 			with self.assertRaisesRegex(ValueError, "Phiên bản ảnh chụp không được hỗ trợ"):
 				fn(snap)

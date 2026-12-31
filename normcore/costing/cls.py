@@ -644,7 +644,7 @@ def validate(c: ClsServiceInput, service="", department="") -> list:
 		if needs_days and _days(s) is None:
 			errors.append(f"Hệ thống {s.code} thiếu số ngày chạy máy")
 		missing = [
-			f"{x.norm.line_id} ({x.norm.resource})"
+			f"{x.norm.line_id} ({x.norm.resource or x.norm.resource_label})"
 			for x in s.lines
 			if not x.norm.excluded and x.norm.component != "EQUIPMENT" and s.rates.get(x.norm.line_id) is None
 		]
@@ -837,6 +837,21 @@ def _cost(inp, c: ClsServiceInput):
 		True,
 		eqa,
 		tuple(sys_costs),
+		# FEAT-040: phụ cấp theo ca không nhân k, bình quân theo tỷ trọng hệ thống như BR-CLS-013
+		surgery_state_funded=r2(
+			sum(
+				(
+					share[s.code] * (x.state_funded_amount or _ZERO)
+					for s in systems
+					for x in sys_lines[s.code]
+				),
+				_ZERO,
+			)
+		),
+		surgery_recon=sum(
+			(share[s.code] * engine.allowance_recon([x.norm for x in s.lines], s.rates) for s in systems),
+			_ZERO,
+		),
 	)
 
 
@@ -866,7 +881,7 @@ def driver_minutes(c: ClsServiceInput):
 	for s in systems:
 		for ln in s.lines:
 			n = ln.norm
-			if n.excluded:
+			if n.excluded or n.per_case:  # dòng Phụ cấp theo ca không có phút (BR-COST-009)
 				continue
 			q = engine.applied_qty(n.hospital_qty, n.authority_qty)
 			if n.component == "LABOR":

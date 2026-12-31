@@ -6,7 +6,7 @@ của docs/golden/golden_engine.py. Lượng áp dụng luôn qua engine.applied
 
 from decimal import ROUND_HALF_UP, Decimal
 
-from normcore.costing import engine
+from normcore.costing import allowance, engine
 
 _Q2 = Decimal("0.01")
 MATERIAL = ("DRUG", "SUPPLY")
@@ -23,12 +23,16 @@ def line_amount(
 	headcount: int = 1,
 	wastage_rate=0,
 	reuse_count: int = 1,
+	labor_basis: str = allowance.TIME,
 ) -> Decimal:
 	"""Thành tiền một dòng, 2 số lẻ HALF_UP. `wastage_rate` là phân số (Percent ÷ 100).
-	LABOR BR-COST-002; DRUG/SUPPLY BR-COST-003; EQUIPMENT BR-COST-004; INFRA BR-COST-005; UTILITY BR-COST-006."""
+	LABOR BR-COST-002; DRUG/SUPPLY BR-COST-003; EQUIPMENT BR-COST-004; INFRA BR-COST-005; UTILITY BR-COST-006.
+	LABOR theo ca (BR-COST-018): số người × mức áp dụng, chưa trừ phần ngân sách nhà nước."""
 	q, rate = Decimal(applied_qty), Decimal(rate)
 	if q < 0 or rate < 0:
 		raise ValueError("Lượng áp dụng và đơn giá không được âm")
+	if component == "LABOR" and labor_basis == allowance.PER_CASE:
+		return allowance.allowance_line(q, None, rate, 0)[1]
 	if component == "LABOR":
 		return engine.labor_line(q, None, headcount, rate).amount
 	if component in MATERIAL:
