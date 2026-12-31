@@ -181,7 +181,10 @@ def prepare_run(run, eligible) -> None:
 		f"{FACTOR}_suggested",
 		"surgery_split_confirmed",
 	}  # cột số không nhận NULL
-	run.db_set(
+	# không dùng `run.db_set`: hàm đó gọi `on_change`, ghi trùng sự kiện chuyển trạng thái (FR-AUD-001)
+	frappe.db.set_value(
+		run.doctype,
+		run.name,
 		{f: (run.get(f) or 0) if f in numeric else run.get(f) for f in (*DERIVED, *INPUTS)},
 		update_modified=False,
 	)

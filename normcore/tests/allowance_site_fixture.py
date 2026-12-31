@@ -136,6 +136,10 @@ def make_world(per_case=True):
 			}
 		).insert(ignore_permissions=True)
 	for level, driver, center in (("Cấp 1", "HEADCOUNT", fx.SUPPORT), ("Cấp 2", "LABOR_MIN", None)):
+		if frappe.db.exists(
+			"NC Allocation Rule", {"level": level, "cost_category": "LABOR", "driver": driver}
+		):
+			continue
 		frappe.get_doc(
 			{
 				"doctype": "NC Allocation Rule",

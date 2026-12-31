@@ -1,6 +1,6 @@
 <template>
 	<p v-if="note" class="note e" role="alert">{{ note }}</p>
-	<p v-if="own && st && st.note" class="note i">{{ st.note }}</p>
+	<p v-if="own && st && st.note" class="note i">{{ oncall ? oncallNote : st.note }}</p>
 	<p v-if="own && st && !st.group" class="note w">{{ __("Chưa khai nhóm tự chủ tài chính. Khai ở Tham số vận hành, mục Phân loại đơn vị, rồi mới lưu được mức của đơn vị.") }}</p>
 	<p v-if="own" class="mut">{{ st && st.rate_set ? __("Cột mức nhà nước lấy theo {0}. Để trống ô nào thì ô đó dùng mức nhà nước.", [st.rate_set]) : __("Nhập Hiệu lực từ để thấy mức nhà nước cùng thời điểm.") }}</p>
 	<div v-if="st" class="tw"><table class="t">
@@ -59,6 +59,7 @@ export default {
 		};
 		return {
 			st, note, own, dg, readNumber, __,
+			oncallNote: computed(() => (free.value ? __("Nhóm 1, 2: mức trực của đơn vị không thấp hơn mức nhà nước") : __("Nhóm 3, 4: mức trực đúng bằng mức nhà nước"))),
 			lines: computed(() =>
 				props.oncall
 					? FACILITY.map((f) => ({ label: f, cells: [cell(f, f, { facility_class: f })] }))

@@ -121,10 +121,11 @@ class TestExportApi(FrappeTestCase):
 		ws = wb["DV-TEST-A"]
 		self.assertEqual(ws.cell(7, 3).value, float(g.run()[0]["DV-TEST-A"]["direct"]))
 		ws3 = wb_of(self._export("annex_iii", run=self.run.name)[1]).worksheets[0]
-		self.assertEqual(ws3.cell(6, 11).value, 287745.46)
+		# FEAT-040: hai cột phụ cấp (7, 8) nằm sau Nhân công; số tiền giữ nguyên (ASM-040-01)
+		self.assertEqual(ws3.cell(6, 13).value, 287745.46)
 		self.assertEqual(
-			[round(ws3.cell(6, c).value, 2) for c in range(6, 11)],
-			[121152.60, 49550.0, 75000.0, 4900.0, 37142.86],
+			[round(ws3.cell(6, c).value, 2) for c in range(6, 13)],
+			[121152.60, 0, 0, 49550.0, 75000.0, 4900.0, 37142.86],
 		)
 		ws5 = wb_of(self._export("annex_v", run=self.run.name)[1]).worksheets[0]
 		self.assertEqual(
