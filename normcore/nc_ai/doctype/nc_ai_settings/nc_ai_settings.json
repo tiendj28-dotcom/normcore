@@ -72,7 +72,7 @@
    "label": "Hạn mức token tháng",
    "fieldtype": "Int",
    "default": "0",
-   "description": "0 = không giới hạn. Lũy kế tháng vượt hạn mức thì chặn các lần gọi AI mới và thông báo NC Admin."
+   "description": "0 = không giới hạn. Lũy kế tháng vượt hạn mức thì chặn các lần gọi AI mới và thông báo người quản trị."
   },
   {
    "fieldname": "usage_html",
@@ -83,7 +83,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-26 00:00:00.000000",
+ "modified": "2026-12-31 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC AI",
  "name": "NC AI Settings",

@@ -1,5 +1,7 @@
 """NORM-115 T62: phần quy trình, văn bản, nhật ký của /nc phải dùng được như bên Desk."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -23,6 +25,20 @@ class TestTimThemNguon(AIDraftBase):
 	def test_T62_tim_them_muc_bo_muc_da_anh_xa(self):
 		"""Mục 1, 2 đã là nguồn của dịch vụ nên không hiện lại ở phần chọn thêm."""
 		self.assertEqual(api.search_extra_sources(self.service, self.service), [])
+
+	def test_N13_chi_khop_noi_dung_thi_noi_ro(self):
+		"""Tên mục không chứa từ khóa: trả cờ và đoạn trích để màn hình nói rõ vì sao có kết quả."""
+		found = {
+			"mode": "text",
+			"rows": [
+				{"section": "S1", "heading": "Đo huyết áp", "snippet": "a"},
+				{"section": "S2", "heading": "Siêu âm", "snippet": "…đo huyết áp…"},
+			],
+		}
+		with patch("normcore.api.library.search_sections", return_value=found):
+			rows = api.search_extra_sources("huyết áp", self.service)
+		self.assertEqual([(r["name"], r["content_only"]) for r in rows], [("S1", 0), ("S2", 1)])
+		self.assertEqual(rows[1]["snippet"], "…đo huyết áp…")
 
 	def test_T62_tim_them_muc_can_quyen_tao(self):
 		for user in (self.auditor, self.finance):

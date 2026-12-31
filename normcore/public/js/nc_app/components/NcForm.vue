@@ -53,6 +53,7 @@ import NcField from "./NcField.vue";
 import NcActivity from "./NcActivity.vue";
 import { call, getList } from "../api.js";
 import { useLoad, toast, toastNext } from "../load.js";
+import { ruleLabel } from "../names.js";
 import { blankRow, check, payload, problems, required, toInput, visible } from "../fields.js";
 import { __ } from "../i18n.js";
 
@@ -174,7 +175,7 @@ export default {
 			lockedField: (f) => !canEdit.value || !f.editable || (!!data.value.name && !!f.set_only_once) || (!!f.lock_when && (!!data.value.name || f.lock_new) && check(f.lock_when, doc)),
 			copyHref: computed(() => props.back + (props.back.includes("/") ? "" : "/") + "+copy=" + encodeURIComponent(data.value ? data.value.name : "")),
 			titleOf: (f, row) => ((data.value.titles || {})[f.options] || {})[row[f.fieldname]] || "",
-			heading: computed(() => (!data.value ? (state.value === "loading" ? __("Đang tải…") : props.label) : data.value.name ? (data.value.name === props.doctype ? props.label : data.value.title || data.value.name) : __("Thêm {0}", [props.label]))),
+			heading: computed(() => (!data.value ? (state.value === "loading" ? __("Đang tải…") : props.label) : data.value.name ? (data.value.name === props.doctype ? props.label : ruleLabel(data.value.title) || data.value.name) : __("Thêm {0}", [props.label]))),
 			sub: computed(() => (data.value && data.value.name && data.value.name !== props.doctype ? [props.label, data.value.title === data.value.name || maNgauNhien(data.value.name) ? "" : data.value.name].filter(Boolean).join(" · ") : "")),
 		};
 	},

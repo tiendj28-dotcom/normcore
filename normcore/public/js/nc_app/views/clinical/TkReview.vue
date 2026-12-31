@@ -30,7 +30,7 @@
 			</div>
 			<NcPager :start="start" :total="total" :size="50" @go="start = $event" />
 		</section>
-		<p v-if="note && !dlg && !revising" class="note e" role="alert">{{ note }}</p>
+		<p v-if="note && !dlg && !revising" class="note e pre" role="alert">{{ note }}</p>
 		<NcConfirm v-if="revising" :title="__('Tạo phiên bản sửa đổi')" :ok-label="__('Tạo phiên bản sửa đổi')" :identity="{ name: revising.technical_service_label, code: revising.name, sub: 'v' + revising.version_no }" :consequence="__('Tạo bản nháp phiên bản kế tiếp để khoa sửa. Bản đang hiệu lực vẫn dùng cho tới khi bản mới được ban hành.')" :busy="busy" :error="note" @close="revising = null" @ok="revise" />
 		<NcConfirm v-if="dlg" :title="__('Kết luận không cần sửa')" :ok-label="__('Không cần sửa')" :identity="{ name: dlg.technical_service_label, code: dlg.name }" :consequence="__('Quy trình rời khỏi danh sách cần rà soát. Lý do được lưu trong nhật ký của quy trình.')" :valid="!!reason.trim()" :busy="busy" :error="note" @close="dlg = null" @ok="dismiss">
 			<label>{{ __("Lý do") }} *<textarea v-model="reason" rows="3"></textarea></label>

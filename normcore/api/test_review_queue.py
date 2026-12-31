@@ -75,6 +75,15 @@ class TestReviewQueue(FrappeTestCase):
 		self.assertEqual(cit["validity_status"], "Hết hiệu lực")
 		self.assertEqual([x["document"] for x in cit["replacements"]], [self.a.name])
 
+	def test_SCR_DSK_012_trich_dan_chi_ghi_muc_van_co_van_ban(self):
+		"""Trích dẫn chỉ ghi mục: trả văn bản của mục, liên kết "Văn bản" không dẫn tới trang trống."""
+		frappe.db.set_value("NC Procedure Citation", {"parent": self.p.name}, "legal_document", None)
+		self._expire()
+		frappe.set_user(self.head)
+		cit = review.get_review_queue()["rows"][0]["citations"][0]
+		self.assertEqual((cit["legal_document"], cit["doc_number"]), (self.b.name, "TT/QB"))
+		self.assertEqual(cit["legal_section"], self.secs["2"].name)
+
 	def test_FR_LIB_009_khong_can_sua_go_co(self):
 		self._expire()
 		frappe.set_user(self.head)

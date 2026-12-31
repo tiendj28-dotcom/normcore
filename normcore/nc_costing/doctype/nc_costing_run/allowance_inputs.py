@@ -78,11 +78,13 @@ def _same(field, a, b) -> bool:
 
 
 def _resolve(run, prev, field, suggested, label):
-	"""Ô để trống, hoặc đang theo số đề xuất cũ mà người dùng không sửa, thì theo số đề xuất mới; khác thì phải có lý do."""
+	"""Ô để trống, hoặc đang theo số đề xuất cũ mà người dùng không sửa, thì theo số đề xuất mới; khác thì phải có lý do.
+	Tỷ lệ 0% là số người dùng nhập, không phải ô trống; hệ số 0 thì không có nghĩa nên lúc tạo vẫn coi là trống."""
 	value, reason_field = run.get(field), f"{field}_reason"
 	untouched = prev is not None and _same(field, value, prev.get(field))
 	followed = prev is not None and _same(field, prev.get(field), prev.get(f"{field}_suggested"))
-	if value is None or (prev is None and not flt(value)) or (untouched and followed):
+	blank = value is None or (field == FACTOR and prev is None and not flt(value))
+	if blank or (untouched and followed):
 		run.set(field, suggested)
 		run.set(reason_field, None)
 	elif _same(field, value, suggested):

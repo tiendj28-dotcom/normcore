@@ -44,7 +44,7 @@
    "options": "\nLABOR_MIN\nMACHINE_MIN\nVOLUME\nDIRECT_COST\nREVENUE\nHEADCOUNT\nAREA",
    "reqd": 1,
    "in_list_view": 1,
-   "description": "HEADCOUNT, AREA, REVENUE chỉ dùng ở cấp 1 (BR-COST-009)."
+   "description": "Số nhân lực, Diện tích, Doanh thu chỉ dùng ở cấp 1 (BR-COST-009)."
   },
   {
    "fieldname": "cost_center",
@@ -57,7 +57,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Allocation Rule",

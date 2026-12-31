@@ -185,7 +185,21 @@ const run = {
 	text() {
 		const f = load("format.js");
 		const n = load("names.js", { "i18n.js": i18n, "api.js": {} });
-		return { missing: n.boTenKyThuat('"K9" không tồn tại trong NC Department'), rule: f.boMa("Quy tắc BR-ADJ-003: đổi mặt hàng"), parens: f.boMa("Loại chi phí tạm (TBD-14)"), keep: f.boMa("Ống (5 ml)"), hash: f.maNgauNhien("k3f9a0b1c2"), code: f.maNgauNhien("DV-0001"), option: n.optionLabel("ON_COST"), type: n.doctypeLabel("NC Technical Service") };
+		return { missing: n.boTenKyThuat('"K9" không tồn tại trong NC Department'), rule: f.boMa("Quy tắc BR-ADJ-003: đổi mặt hàng"), parens: f.boMa("Loại chi phí tạm (TBD-14)"), keep: f.boMa("Ống (5 ml)"), hash: f.maNgauNhien("k3f9a0b1c2"), code: f.maNgauNhien("DV-0001"), option: n.optionLabel("ON_COST"), type: n.doctypeLabel("NC Technical Service"), adj: n.ruleLabel("BR-ADJ-003"), other: n.ruleLabel("Khác") };
+	},
+	// N13: mọi kết quả chỉ khớp nội dung thì màn hình nói rõ, có một mục khớp tên thì không
+	async sources() {
+		let rows = [];
+		const call = async (m) => (m.endsWith("search_extra_sources") ? rows : m.endsWith("find_existing") ? {} : { sources: [], ai_enabled: 1 });
+		const o = load("views/clinical/BsNew.vue", { "i18n.js": i18n, "api.js": { call, getList: async () => [] }, "load.js": loadJs() }).default.setup({ arg: "", readOnly: false }, { emit() {} });
+		await wait();
+		const ask = async (r) => {
+			rows = r;
+			o.q.value = " huyết áp ";
+			await o.find();
+			return [o.contentOnly.value, o.asked.value];
+		};
+		return { none: await ask([]), content: await ask([{ name: "A", content_only: 1 }]), mixed: await ask([{ name: "A", content_only: 1 }, { name: "B", content_only: 0 }]) };
 	},
 };
 

@@ -64,6 +64,22 @@ def test_N13_khop_ten_muc_dung_truoc():
 	assert [r["section_no"] for r in rank_by_match(rows, "đo điện tim")] == ["3", "2", "1"]
 
 
+def test_N13_chi_khop_noi_dung_thi_muc_nhac_nhieu_dung_truoc():
+	row = lambda no, head, text: {  # noqa: E731
+		"doc_number": "A",
+		"section_no": no,
+		"heading": head,
+		"plain_text": text,
+		"validity_status": "Còn hiệu lực",
+	}
+	rows = [
+		row("1", "Trắc nghiệm", "đo huyết áp"),
+		row("2", "Theo dõi", "Huyết áp lúc đầu, huyết áp sau 15 phút, huyết áp lúc về"),
+		row("3", "Đo huyết áp", ""),
+	]
+	assert [r["section_no"] for r in rank_by_match(rows, "huyết áp")] == ["3", "2", "1"]
+
+
 def test_N9_bo_trong_hoac_lech_quy_trinh_chua_du_dieu_kien():
 	assert readiness_blockers([{"is_excluded": 0}], 0) == []
 	assert len(readiness_blockers([], 0)) == 1

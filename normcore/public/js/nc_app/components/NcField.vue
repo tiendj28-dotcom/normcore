@@ -26,7 +26,7 @@ import NcPicker from "./NcPicker.vue";
 import { call } from "../api.js";
 import { check, isNumber, linkFilters, readNumber } from "../fields.js";
 import { uploadPrivate } from "../upload.js";
-import { optionLabel } from "../names.js";
+import { optionLabel, ruleLabel } from "../names.js";
 import { boMa, dg, ngay, ngayGio, nq } from "../format.js";
 import { __ } from "../i18n.js";
 
@@ -70,11 +70,11 @@ export default {
 				const v = props.modelValue;
 				if (props.f.fieldtype === "Password") return props.f.has_value ? __("Đang có khóa") : __("Chưa có khóa");
 				if (v == null || v === "") return "—";
-				if (props.title && props.title !== v) return props.title + " · " + v;
+				if (props.title && props.title !== v) return ruleLabel(props.title) + " · " + v;
 				if (props.f.fieldtype === "Date") return ngay(v);
 				if (props.f.fieldtype === "Datetime") return ngayGio(v);
 				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : nq(readNumber(v));
-				return props.f.fieldtype === "Select" ? optionLabel(v, props.f.fieldname) : LONG.includes(props.f.fieldtype) ? boMa(v) : v;
+				return props.f.fieldtype === "Select" ? optionLabel(v, props.f.fieldname) : LONG.includes(props.f.fieldtype) ? boMa(v) : ruleLabel(v);
 			}),
 			upload: async (e) => {
 				const file = e.target.files[0];

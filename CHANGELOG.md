@@ -12,6 +12,7 @@
 
 ## [Chưa phát hành]
 
+- NORM-115: Sửa 7 lỗi thấy khi chạy trên site chính: tỷ lệ ngân sách 0% bị đổi thành số đề xuất khi tạo lần tính, thứ tự tìm mục hướng dẫn, liên kết văn bản ở màn Rà soát quy trình, mã kỹ thuật còn sót, thông báo chặn duyệt khó đọc.
 - FEAT-040: Phụ cấp phẫu thuật, thủ thuật và phụ cấp trực theo Nghị định 192/2026/NĐ-CP vào giá thành theo bốn nhóm tự chủ. Thêm bộ mức phụ cấp, dòng Phụ cấp theo ca trong định mức, hai cột ở tệp số kế toán, đối soát, hai dòng ở Phụ lục II và hai cột ở Phụ lục III.
 
 ## [0.1.0] - 2026-12-04
