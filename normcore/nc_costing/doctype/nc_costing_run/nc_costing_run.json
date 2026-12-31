@@ -21,6 +21,19 @@
   "progress",
   "run_warnings",
   "allocation_warnings",
+  "allowance_section",
+  "autonomy_group",
+  "facility_class",
+  "state_rate_set",
+  "hospital_rate_set",
+  "surgery_state_pct_suggested",
+  "surgery_state_pct",
+  "surgery_state_pct_reason",
+  "oncall_factor_suggested",
+  "oncall_factor",
+  "oncall_factor_reason",
+  "surgery_split_confirmed",
+  "surgery_split_reason",
   "snapshot_section",
   "snapshot_file",
   "snapshot_hash"
@@ -128,6 +141,93 @@
    "no_copy": 1
   },
   {
+   "fieldname": "allowance_section",
+   "label": "Phụ cấp",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "autonomy_group",
+   "label": "Nhóm tự chủ tài chính",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "facility_class",
+   "label": "Hạng cơ sở y tế",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "state_rate_set",
+   "label": "Bộ mức nhà nước",
+   "fieldtype": "Link",
+   "options": "NC Allowance Rate Set",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "hospital_rate_set",
+   "label": "Bộ mức của đơn vị",
+   "fieldtype": "Link",
+   "options": "NC Allowance Rate Set",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "surgery_state_pct_suggested",
+   "label": "Tỷ lệ đề xuất theo số kế toán (%)",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "surgery_state_pct",
+   "label": "Tỷ lệ phụ cấp phẫu thuật, thủ thuật do ngân sách nhà nước bảo đảm (%)",
+   "fieldtype": "Percent",
+   "description": "Nhóm 1, Nhóm 2 cố định 0%. Để trống thì dùng số đề xuất.",
+   "read_only_depends_on": "eval:['Nhóm 1','Nhóm 2'].includes(doc.autonomy_group)"
+  },
+  {
+   "fieldname": "surgery_state_pct_reason",
+   "label": "Lý do nhập khác tỷ lệ đề xuất",
+   "fieldtype": "Small Text",
+   "read_only_depends_on": "eval:['Nhóm 1','Nhóm 2'].includes(doc.autonomy_group)"
+  },
+  {
+   "fieldname": "oncall_factor_suggested",
+   "label": "Hệ số quy đổi quỹ trực đề xuất",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "no_copy": 1,
+   "precision": "6"
+  },
+  {
+   "fieldname": "oncall_factor",
+   "label": "Hệ số quy đổi quỹ trực",
+   "fieldtype": "Float",
+   "precision": "6",
+   "description": "Quy số kế toán phụ cấp trực của năm về mức tại ngày tính giá. Để trống thì dùng số đề xuất."
+  },
+  {
+   "fieldname": "oncall_factor_reason",
+   "label": "Lý do nhập khác hệ số đề xuất",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "surgery_split_confirmed",
+   "label": "Xác nhận chạy khi số kế toán chưa tách phụ cấp phẫu thuật, thủ thuật",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "surgery_split_reason",
+   "label": "Lý do chạy khi chưa tách",
+   "fieldtype": "Small Text",
+   "depends_on": "surgery_split_confirmed",
+   "mandatory_depends_on": "surgery_split_confirmed"
+  },
+  {
    "fieldname": "snapshot_section",
    "label": "Ảnh chụp đầu vào",
    "fieldtype": "Section Break",
@@ -177,7 +277,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-27 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Costing Run",

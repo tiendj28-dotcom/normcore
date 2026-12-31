@@ -1,8 +1,10 @@
 // SCR-DSK-020 (FEAT-016): form lần nhập số liệu kế toán (UC-011).
 const API = "normcore.api.accounting.";
-const CATEGORIES = ["LABOR", "DRUG_SUPPLY", "DEPRECIATION", "UTILITY", "MANAGEMENT"];
+const CATEGORIES = ["LABOR", "LABOR_SURGERY", "LABOR_ONCALL", "DRUG_SUPPLY", "DEPRECIATION", "UTILITY", "MANAGEMENT"];
 const CATEGORY_HELP = {
 	LABOR: "Labor",
+	LABOR_SURGERY: "Phụ cấp phẫu thuật, thủ thuật",
+	LABOR_ONCALL: "Phụ cấp trực",
 	DRUG_SUPPLY: "Drugs and supplies",
 	DEPRECIATION: "Depreciation",
 	UTILITY: "Utilities",

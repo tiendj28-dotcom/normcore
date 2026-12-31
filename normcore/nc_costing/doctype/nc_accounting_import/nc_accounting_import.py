@@ -14,6 +14,8 @@ LINE_FIELDS = (
 	"account_name",
 	"cost_center",
 	"amount",
+	"labor_item",
+	"funding_source",
 	"cost_category",
 	"is_excluded",
 	"change_reason",

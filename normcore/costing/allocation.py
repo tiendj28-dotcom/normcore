@@ -262,7 +262,7 @@ def level2(inp: AllocationInput, members: Mapping, received: Mapping):
 
 
 def _with_oncall_factor(inp: AllocationInput) -> AllocationInput:
-	"""BR-COST-020: quỹ trực của từng trung tâm = số kế toán × hệ số quy đổi, 2 số lẻ, trước khi phân bổ."""
+	"""BR-COST-020: quỹ trực của từng trung tâm = số kế toán nhân hệ số quy đổi, 2 số lẻ, trước khi phân bổ."""
 	if not any(cat == LABOR_ONCALL for _, cat in inp.accounting):
 		return inp
 	return replace(

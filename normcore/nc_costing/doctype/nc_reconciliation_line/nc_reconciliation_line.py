@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from normcore.costing.allowance import LABOR_SURGERY
+
 CALCULATED = "Đã tính"
 
 
@@ -16,7 +18,7 @@ class NCReconciliationLine(Document):
 		prev = None if self.is_new() else self.get_doc_before_save()
 		if prev is None:
 			if (self.recon_type or "Tài chính") == "Tài chính" and not (
-				self.cost_center and self.cost_category
+				(self.cost_center or self.cost_category == LABOR_SURGERY) and self.cost_category
 			):
 				frappe.throw(_("Dòng đối soát tài chính cần trung tâm chi phí và loại chi phí"))
 			return

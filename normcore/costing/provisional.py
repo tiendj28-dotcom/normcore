@@ -27,7 +27,7 @@ def line_amount(
 ) -> Decimal:
 	"""Thành tiền một dòng, 2 số lẻ HALF_UP. `wastage_rate` là phân số (Percent ÷ 100).
 	LABOR BR-COST-002; DRUG/SUPPLY BR-COST-003; EQUIPMENT BR-COST-004; INFRA BR-COST-005; UTILITY BR-COST-006.
-	LABOR theo ca (BR-COST-018): số người × mức áp dụng, chưa trừ phần ngân sách nhà nước."""
+	LABOR theo ca (BR-COST-018): số người nhân mức áp dụng, chưa trừ phần ngân sách nhà nước."""
 	q, rate = Decimal(applied_qty), Decimal(rate)
 	if q < 0 or rate < 0:
 		raise ValueError("Lượng áp dụng và đơn giá không được âm")

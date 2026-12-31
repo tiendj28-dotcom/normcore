@@ -124,7 +124,7 @@ def rule_002_time_study(facts):
 	out = []
 	for ln in facts.norm_lines:
 		med = facts.time_study.get((ln.step_id, ln.resource))
-		if ln.component != "LABOR" or ln.excluded or med is None:
+		if ln.component != "LABOR" or ln.per_case or ln.excluded or med is None:
 			continue
 		med = Decimal(str(med))
 		# số phút đang áp theo BR-COST-007 (min với định mức ban hành); trần định mức Bộ được giữ khi đề xuất

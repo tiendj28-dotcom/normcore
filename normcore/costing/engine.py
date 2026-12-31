@@ -396,7 +396,7 @@ def direct_line(line: NormLine, rate: LineRate) -> CostLine:
 
 
 def _allowance_cost_line(line: NormLine, rate: LineRate) -> CostLine:
-	"""BR-COST-018: số người áp dụng × mức áp dụng × (1 - tỷ lệ ngân sách nhà nước)."""
+	"""BR-COST-018: số người áp dụng nhân mức áp dụng nhân (1 - tỷ lệ ngân sách nhà nước)."""
 	q, gross, net, state = allowance.allowance_line(
 		line.hospital_qty, line.authority_qty, rate.rate, rate.state_pct
 	)

@@ -8,8 +8,10 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, nowdate
 
-from normcore.costing import compliance, engine, missing_data
+from normcore.core import settings
+from normcore.costing import allowance, compliance, engine, missing_data
 from normcore.nc_costing.doctype.nc_costing_run import loader
+from normcore.norm import validation
 
 ROLES = ("NC Finance", "NC Director", "NC Admin", "NC Auditor", "NC Department Head")
 FULL_SCOPE_ROLES = ("NC Finance", "NC Director", "NC Admin", "NC Auditor", "System Manager", "Administrator")
@@ -86,6 +88,8 @@ def _temp_run(filters, departments, services):
 	run.price_category = filters.get("price_category")
 	run.volume_scenario = filters.get("volume_scenario") or loader.VOLUME_SCENARIO
 	run.compliance_allocation_mode = filters.get("compliance_allocation_mode") or "Theo giá trị tài sản"
+	run.autonomy_group = settings.get("autonomy_group")
+	run.facility_class = settings.get("facility_class")
 	for d in departments:
 		run.append("scope_departments", {"department": d})
 	for s in services:
@@ -108,6 +112,23 @@ def _equipment_codes(ctx, e):
 		if ts and ts.main_equipment:
 			codes.add(ts.main_equipment)
 	return codes
+
+
+def _allowance_gaps(ctx, service, norm_sets) -> tuple:
+	"""AMD-ND192-01 mục 7: chưa khai nhóm tự chủ, hạng cơ sở; dịch vụ thiếu dòng Phụ cấp theo ca."""
+	cls = ctx.allowance.classes.get(service)
+	per_case = any(ln.labor_basis == allowance.PER_CASE for ns in norm_sets for ln in ns.lines)
+	if not allowance.has_class(cls) and not per_case:
+		return ()
+	out = []
+	if not ctx.allowance.group:
+		out.append("Chưa khai nhóm tự chủ tài chính ở Cài đặt Normcore")
+	if not ctx.allowance.facility:
+		out.append("Chưa khai hạng cơ sở y tế ở Cài đặt Normcore")
+	for ns in norm_sets:
+		rows = [ln.as_dict() for ln in ns.lines]
+		out += [f"{ns.name} · {x}" for x in validation.allowance_blockers(rows, cls)]
+	return tuple(out)
 
 
 def _compliance_data(all_codes):
@@ -183,7 +204,7 @@ def collect(filters, source=None):
 			ln.line_id: ln.basis
 			for n in sets
 			for ln in ctx.norm_sets[n].lines
-			if ln.component == "LABOR" and not ln.is_excluded
+			if ln.component == "LABOR" and ln.labor_basis != allowance.PER_CASE and not ln.is_excluded
 		}
 		no_plan, no_vol = [], []
 		for t in e.get("test_systems") or []:
@@ -207,7 +228,8 @@ def collect(filters, source=None):
 				tuple((x["name"], x.get("type") or "") for x in lacking),
 				ctx.svc_group.get(e["service"]) == IMAGING,
 				ctx.scenario,
-				error,
+				error=error,
+				allowance=_allowance_gaps(ctx, e["service"], [ctx.norm_sets[n] for n in sets]),
 			)
 		)
 	gaps = missing_data.collect(pairs)

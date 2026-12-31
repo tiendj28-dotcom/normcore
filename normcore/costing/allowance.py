@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import pairwise
 
 GROUPS = ("Nhóm 1", "Nhóm 2", "Nhóm 3", "Nhóm 4")
 SELF_DECIDE = GROUPS[:2]  # đơn vị tự quyết mức chi phẫu thuật, thủ thuật
@@ -181,7 +182,7 @@ def _periods(year: int, sets) -> list[tuple[date, int]]:
 			if d and first < d < after:
 				cuts.add(d)
 	marks = [*sorted(cuts), after]
-	return [(a, (b - a).days) for a, b in zip(marks, marks[1:], strict=False)]
+	return [(a, (b - a).days) for a, b in pairwise(marks)]
 
 
 def _year_average(year: int, sets, value) -> Decimal | None:
@@ -258,7 +259,7 @@ def missing_roles(lines: Iterable[Mapping]) -> list[str]:
 
 
 def scale_surgery(surgery: Mapping) -> dict:
-	"""Từ 4 dòng phẫu thuật {"D": (chính, phụ, giúp việc)...} sinh đủ 8 loại × 3 vai trò (khoản 2 Điều 4)."""
+	"""Từ 4 dòng phẫu thuật {"D": (chính, phụ, giúp việc)...} sinh đủ 8 loại nhân 3 vai trò (khoản 2 Điều 4)."""
 	out = {}
 	for level, amounts in surgery.items():
 		for role, a in zip(ROLES, amounts, strict=True):

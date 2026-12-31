@@ -2,7 +2,7 @@
 
 import frappe
 
-from normcore.costing import engine, reconcile
+from normcore.costing import allowance, engine, reconcile
 
 DIRECT_FIELD = {
 	"LABOR": "direct_labor",
@@ -14,6 +14,7 @@ DIRECT_FIELD = {
 }
 ALLOC_FIELD = {
 	"LABOR": "alloc_labor",
+	allowance.LABOR_ONCALL: "alloc_oncall",
 	"DRUG_SUPPLY": "alloc_drug_supply",
 	"DEPRECIATION": "alloc_depreciation",
 	"UTILITY": "alloc_utility",
@@ -32,6 +33,8 @@ HEADER_FIELDS = (
 	"is_paraclinical",
 	"eqa_cost",
 	*DIRECT_FIELD.values(),
+	"direct_surgery",
+	"surgery_state_funded",
 	*ALLOC_FIELD.values(),
 	"full_cost",
 	"accumulation",
@@ -48,6 +51,7 @@ RECON_FIELDS = (
 	"variance",
 	"variance_pct",
 	"over_tolerance",
+	"display_only",
 )
 LINE_DT, SYSTEM_DT, RECON_DT = "NC Service Cost Line", "NC Test System Cost", "NC Reconciliation Line"
 
@@ -79,6 +83,12 @@ def _line_values(ln: engine.CostLine) -> dict:
 		"divisor_label": ln.divisor_label or None,
 		"divisor_value": _f(ln.divisor_value),
 		"divisor_source": ln.divisor_source or None,
+		"allowance_class": ln.allowance_class or None,
+		"allowance_role": ln.allowance_role or None,
+		"state_rate": _f(ln.state_rate),
+		"rate_set": ln.rate_set or None,
+		"gross_amount": _f(ln.gross_amount),
+		"state_funded_amount": _f(ln.state_funded_amount),
 	}
 
 
@@ -122,6 +132,12 @@ LINE_FIELDS = (
 	"divisor_label",
 	"divisor_value",
 	"divisor_source",
+	"allowance_class",
+	"allowance_role",
+	"state_rate",
+	"rate_set",
+	"gross_amount",
+	"state_funded_amount",
 )
 SYSTEM_FIELDS = (
 	"test_system",
@@ -155,6 +171,11 @@ def service_cost_values(run_name, r) -> tuple[dict, list[dict], list[dict]]:
 	}
 	for comp, field in DIRECT_FIELD.items():
 		header[field] = float(r.direct_by_component.get(comp, 0))
+	# cấu phần nhân lực tách hai phần: theo thời gian và phụ cấp theo ca (FEAT-040)
+	surgery = r.direct_by_category.get(allowance.LABOR_SURGERY, 0)
+	header["direct_labor"] = float(r.direct_by_component.get("LABOR", 0) - surgery)
+	header["direct_surgery"] = float(surgery)
+	header["surgery_state_funded"] = float(r.surgery_state_funded)
 	for cat, field in ALLOC_FIELD.items():
 		header[field] = float(r.alloc_by_category.get(cat, 0))
 	if r.price is not None:
@@ -174,13 +195,14 @@ def service_cost_values(run_name, r) -> tuple[dict, list[dict], list[dict]]:
 def recon_values(run_name, row) -> dict:
 	return {
 		"costing_run": run_name,
-		"cost_center": row.cost_center,
+		"cost_center": row.cost_center or None,
 		"cost_category": row.cost_category,
 		"costed_amount": _f(row.costed),
 		"accounting_amount": _f(row.accounting),
 		"variance": _f(row.variance),
 		"variance_pct": _f(row.variance_pct),
 		"over_tolerance": 1 if row.over_tolerance else 0,
+		"display_only": 1 if row.display_only else 0,
 	}
 
 
