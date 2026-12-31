@@ -359,12 +359,14 @@ def process(
 	can_update: Callable | None = None,
 	filename=None,
 	prepare: Callable | None = None,
+	check: Callable | None = None,
 ) -> ImportResult:
 	"""Kiểm và (ở chế độ ghi) ghi từng dòng.
 
 	lookup(key) -> dict giá trị đang lưu (theo fieldname) hoặc None nếu chưa có.
 	write("tao"|"sua", key, values) -> ghi một dòng; ném lỗi nếu CSDL từ chối (thành lỗi của dòng).
 	link_exists(doctype, value) -> bool; can_update(key) -> bool (kiểm quyền sửa dòng cập nhật).
+	check(...) -> như write nhưng dùng ở chế độ thử: chạy kiểm tra của chính bản ghi, nơi gọi lo hoàn tác (NORM-116 YC-10).
 	prepare(values) -> dict bổ sung giá trị, hoặc ném RowValueError (lỗi dòng); chạy ở cả hai chế độ.
 	"""
 	result = ImportResult(mode=mode)
@@ -414,9 +416,10 @@ def process(
 				)
 				continue
 			action, values = "sua", changed
-		if mode == MODE_WRITE:
+		run = write if mode == MODE_WRITE else check
+		if run:
 			try:
-				write(action, key, values)
+				run(action, key, values)
 			except Exception as e:
 				result.errors.append(RowError(line, key_col.label, str(e)))
 				continue

@@ -42,7 +42,7 @@ export function placeOf(text, p) {
 	if (step) return "buoc-" + step.step_id;
 	const res = p.resources.find((r) => text.includes(r.resource_row_id));
 	if (res) return "buoc-" + res.step_id;
-	const sec = p.sections.find((s) => text.startsWith("Phần " + s.title + " còn trống") || text.includes("(" + s.label + ")"));
+	const sec = p.sections.find((s) => text.startsWith("Phần " + s.title + " còn ") || text.includes("(" + s.label + ")"));
 	return sec ? "phan-" + sec.key : /bước|giai đoạn/i.test(text) ? "phan-steps" : "";
 }
 export function goPlace(id) {
@@ -77,7 +77,7 @@ export function checkOf(chk, p, review) {
 	const passed = [
 		[!chk.warnings.empty_sections.length, __("Đủ 7 phần bắt buộc")],
 		[p.steps.some((s) => s.phase === "Thực hiện"), __("Có bước ở giai đoạn Thực hiện")],
-		[p.steps.length && p.steps.every((s) => has(s.description)), __("Mọi bước có mô tả")],
+		[p.steps.length && p.steps.every((s) => has(s.description) && !/\[\s*cần điền\s*\]/i.test(s.description)), __("Mọi bước có mô tả")],
 		[p.resources.length && p.resources.every((r) => r.quantity > 0 && has(r.uom)), __("Mọi nguồn lực có số lượng và đơn vị")],
 		[dev.length && dev.every((c) => has(c.deviation_reason)), __("Mọi chỗ khác biệt có lý do")],
 		[p.ai_log && ![...p.steps, ...p.resources].some((x) => x.ai_suggested), __("Đã xử lý hết đề xuất của AI")],

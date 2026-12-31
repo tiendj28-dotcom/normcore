@@ -61,15 +61,15 @@ def test_N2_moi_buoc_cua_khung_co_mo_ta():
 		assert all(s["description"].strip() for s in ai_draft.skeleton_rows(layout).steps)
 
 
-def test_N2_buoc_ai_thieu_mo_ta_lay_ten_buoc_va_canh_bao():
+def test_N2_buoc_ai_thieu_mo_ta_danh_dau_can_dien_va_canh_bao():
 	steps = [
 		{"phase": "Thực hiện", "step_title": "Nhuộm", "description": " "},
 		{"phase": "Kết thúc", "step_title": "Trả kết quả", "description": "Ghi sổ."},
 	]
 	draft = ai_draft.parse_draft({"sections": {}, "steps": steps})
-	assert [s["description"] for s in draft.steps] == ["Nhuộm", "Ghi sổ."]
+	assert [s["description"] for s in draft.steps] == [ai_draft.MISSING_DESCRIPTION, "Ghi sổ."]
 	assert [w for w in draft.warnings if "chưa ghi mô tả" in w] == [
-		"Bước 1: AI chưa ghi mô tả, tạm lấy tên bước; cần soạn thêm."
+		'Bước 1: AI chưa ghi mô tả, đã đánh dấu "[Cần điền]"; cần soạn thêm.'
 	]
 
 

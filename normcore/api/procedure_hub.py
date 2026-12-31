@@ -8,6 +8,7 @@ from frappe import _
 
 from normcore.api import home
 from normcore.api import procedure_workflow as workflow
+from normcore.core import permissions as scope
 from normcore.procedure import chain, listing
 
 DT = "NC Clinical Procedure"
@@ -103,9 +104,14 @@ def get_tasks():
 	)
 	review = []
 	if frappe.has_permission(DT, "write"):
+		# quy trình đã ban hành thì mọi khoa đọc được; việc rà soát chỉ là của khoa được gán (NORM-116 YC-04)
+		filters = {"workflow_state": listing.PUBLISHED, "needs_review": 1}
+		mine = scope.readable_departments(DT, user, "write")
+		if mine is not None:
+			filters["department"] = ["in", sorted(mine) or [""]]
 		review = frappe.get_list(
 			DT,
-			{"workflow_state": listing.PUBLISHED, "needs_review": 1},
+			filters,
 			fields,
 			order_by="modified desc",
 			limit_page_length=0,

@@ -116,9 +116,10 @@ def _available_actions(doc, user):
 # ---- thông báo -------------------------------------------------------------------------------------------
 
 
-def _notify(users, subject, doc):
-	"""Lớp mỏng gọi core.notify.notify (FR-NOTI-001); giữ người nhận, tiêu đề, chống trùng (ASM-007-01)."""
-	return notify.notify(users, subject, DT, doc.name)
+def _notify(users, subject, doc, repeat=True):
+	"""Lớp mỏng gọi core.notify.notify (FR-NOTI-001). Chuyển trạng thái luôn báo mới (NORM-116 YC-02); nhắc duyệt
+	hằng ngày truyền `repeat=False` để giữ chống trùng (ASM-007-01)."""
+	return notify.notify(users, subject, DT, doc.name, repeat=repeat)
 
 
 # ---- việc chờ (FR-NOTI-003) ------------------------------------------------------------------------------
@@ -641,7 +642,7 @@ def send_approval_reminders(today=None):
 	for p in approval.overdue(pending, today, int(days)):
 		doc = frappe.get_doc(DT, p["name"])
 		subject = f"Nhắc duyệt: {doc.name} chờ ở '{p['state']}' từ {p['entered_on'].strftime('%d/%m/%Y')}"
-		created += _notify(_recipients(p["state"], doc), subject, doc)
+		created += _notify(_recipients(p["state"], doc), subject, doc, repeat=False)
 	return created
 
 

@@ -88,6 +88,40 @@ const run = {
 		handlers.hashchange.forEach((f) => f());
 		return { open: b.open.value };
 	},
+	// NORM-116 YC-03: chuông mở màn theo trạng thái hiện tại của bản ghi
+	async bell_state() {
+		const P = "NC Clinical Procedure";
+		const box = {
+			unread: 2, pending: [],
+			assigned: [{ name: "T1", reference_type: P, reference_name: "QT-1", state: "Chờ trưởng khoa duyệt" }],
+			notifications: [{ name: "N1", document_type: P, document_name: "QT-1", state: "Chờ trưởng khoa duyệt" }, { name: "N2", document_type: P, document_name: "QT-2", state: "Nháp" }],
+		};
+		const b = load("components/NcBell.vue", { "i18n.js": i18n, "names.js": names, "api.js": { call: async () => box } }).default.setup();
+		mount();
+		await wait();
+		return { waiting: b.box.notifications[0].href, returned: b.box.notifications[1].href, assigned: b.box.assigned[0].href };
+	},
+	// NORM-116 YC-05: một khoa thì điền sẵn; máy chủ từ chối khoa thì không treo dòng "Đang lấy nguồn…"
+	async new_procedure() {
+		const call = async (m) => {
+			if (m.endsWith("get_departments")) return [{ name: "K1", department_name: "Khoa 1" }];
+			if (m.endsWith("find_existing")) return {};
+			throw new Error("Bạn không thuộc khoa này nên không tạo được quy trình cho khoa.");
+		};
+		const o = load("views/clinical/BsNew.vue", { "i18n.js": i18n, "api.js": { call, getList: async () => [] }, "load.js": loadJs() }).default.setup({ arg: "", readOnly: false }, { emit() {} });
+		await wait();
+		o.service.value = "DV1";
+		flush();
+		flush(); // khoa điền sẵn ở nhịp trước mới làm ô Khoa đổi
+		await wait();
+		return { department: o.department.value, err: o.err.value, aiMissing: o.aiMissing.value };
+	},
+	// NORM-116 YC-01: bấm vào dòng lỗi thì tới đúng phần, đúng bước
+	place() {
+		const { placeOf } = load("approval.js", { "i18n.js": i18n, "api.js": {}, "names.js": names, "load.js": loadJs() });
+		const p = { steps: [{ step_id: "S001" }], resources: [], sections: [{ key: "monitoring", title: "Theo dõi", label: "Theo dõi" }] };
+		return ["Phần Theo dõi còn trống, mới có tên các mục", 'Phần Theo dõi còn chỗ "[Cần điền]"', 'Bước S001 (A) còn chỗ "[Cần điền]"'].map((t) => placeOf(t, p));
+	},
 	// hàng chờ hội đồng: chỉ người có nút mới thấy "chờ bạn quyết định"
 	async council() {
 		let now = [];

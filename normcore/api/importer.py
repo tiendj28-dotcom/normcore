@@ -1,5 +1,7 @@
 """API nhập Excel (FEAT-004, ADR-012; CLAUDE.md mục 4): kiểm quyền tường minh trong từng hàm."""
 
+from contextlib import contextmanager, nullcontext
+
 import frappe
 from frappe import _
 
@@ -7,6 +9,8 @@ from normcore.core import import_sets  # đăng ký các bộ nhập
 from normcore.core import importer as core
 
 SAVEPOINT = "nc_import_row"
+SAVEPOINT_DRY = "nc_import_dry"
+DB_CALLBACKS = ("before_commit", "after_commit", "before_rollback", "after_rollback")
 
 
 def _get_set(key):
@@ -51,12 +55,41 @@ def download_template(import_set):
 	frappe.response["type"] = "binary"
 
 
+@contextmanager
+def _discard(touched):
+	"""Nhập thử (NORM-116 YC-10): lưu thật để chạy kiểm tra của bản ghi rồi hoàn tác hết. Việc hẹn sau khi lưu
+	(thông báo, tác vụ nền, tin thời gian thực) bị bỏ; email tắt; bộ nhớ đệm của bản ghi đã chạm được xóa."""
+	db, flags, local = frappe.db, frappe.flags, frappe.local
+	saved = {name: getattr(db, name) for name in DB_CALLBACKS}
+	muted, messages = flags.mute_emails, len(local.message_log)
+	realtime = list(local._realtime_log) if hasattr(local, "_realtime_log") else None
+	db.savepoint(SAVEPOINT_DRY)
+	for name, manager in saved.items():
+		setattr(db, name, type(manager)())
+	flags.mute_emails = True
+	try:
+		yield
+	finally:
+		for name, manager in saved.items():
+			setattr(db, name, manager)
+		flags.mute_emails = muted
+		del local.message_log[messages:]
+		if realtime is not None:
+			local._realtime_log = realtime
+		elif hasattr(local, "_realtime_log"):
+			del local._realtime_log
+		db.rollback(save_point=SAVEPOINT_DRY)
+		for doctype, name in touched:
+			frappe.clear_document_cache(doctype, name)
+
+
 def run_import(import_set_key, content, mode, filename=None):
 	s = _get_set(import_set_key)
 	if mode not in (core.MODE_DRY, core.MODE_WRITE):
 		frappe.throw(_("Chế độ không hợp lệ"))
 	_require(s.doctype, "create")
 	dt = s.doctype
+	touched = []
 
 	def filters(key):
 		return dict(zip(s.keys, key, strict=True)) if s.composite else {s.key_field: key}
@@ -81,22 +114,25 @@ def run_import(import_set_key, content, mode, filename=None):
 				doc = frappe.get_doc(dt, frappe.db.get_value(dt, filters(key), "name"))
 				doc.update(values)
 				doc.save()
+			touched.append((dt, doc.name))
 		except Exception as e:
 			frappe.db.rollback(save_point=SAVEPOINT)
 			del frappe.local.message_log[log_len:]  # lỗi dòng nằm trong bảng lỗi, không bật hộp thoại
 			raise ValueError(_clean(e)) from None
 
-	result = core.process(
-		s,
-		content,
-		mode,
-		lookup,
-		write,
-		link_exists=lambda link_dt, v: bool(frappe.db.exists(link_dt, v)),
-		can_update=can_update,
-		filename=filename,
-		prepare=frappe.get_attr(s.prepare) if s.prepare else None,
-	)
+	with _discard(touched) if mode == core.MODE_DRY else nullcontext():
+		result = core.process(
+			s,
+			content,
+			mode,
+			lookup,
+			write,
+			link_exists=lambda link_dt, v: bool(frappe.db.exists(link_dt, v)),
+			can_update=can_update,
+			filename=filename,
+			prepare=frappe.get_attr(s.prepare) if s.prepare else None,
+			check=write,
+		)
 	return result.as_dict()
 
 

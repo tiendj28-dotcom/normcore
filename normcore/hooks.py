@@ -267,9 +267,8 @@ scheduler_events = {
 # Overriding Methods
 # ------------------------------
 #
-# override_whitelisted_methods = {
-# 	"frappe.desk.doctype.event.event.get_events": "normcore.event.get_events"
-# }
+# NORM-116 YC-08: bản nháp số phiên bản thấp hơn không chặn tạo phiên bản mới của bộ định mức
+override_whitelisted_methods = {"normcore.api.norm.new_version": "normcore.api.norm_version.new_version"}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,

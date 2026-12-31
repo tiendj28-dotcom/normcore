@@ -166,6 +166,38 @@ def index_document(name, notify_user=None):
 		_fail(name, _("Lỗi hệ thống khi lập chỉ mục"), notify_user)
 
 
+def compare_split():
+	"""NORM-116 YC-09: tách thử lại mọi văn bản không phải hướng dẫn quy trình kỹ thuật, **không ghi gì**, trả
+	văn bản có danh sách mục khác với đang lưu. Chạy tay trước khi quyết định lập lại chỉ mục:
+	`bench --site <site> execute normcore.api.library.compare_split`."""
+	out = []
+	for d in frappe.get_all(
+		"NC Legal Document",
+		{"is_procedure_guideline": 0, "index_status": "Đã lập"},
+		["name", "doc_number", "file"],
+		order_by="name",
+	):
+		old = set(frappe.get_all("NC Legal Section", {"legal_document": d.name}, pluck="section_no"))
+		row = {"name": d.name, "doc_number": d.doc_number, "before": len(old)}
+		try:
+			file_doc = frappe.get_doc("File", {"file_url": d.file})
+			pages = extract_pages(file_doc.get_content(), file_doc.file_name or d.file, ocr=available_ocr())
+			new = {s.section_no for s in split_sections(pages, False)}
+		except Exception as e:
+			out.append({**row, "error": str(e)[:200]})
+			continue
+		if new != old:
+			out.append(
+				{
+					**row,
+					"after": len(new),
+					"dropped": sorted(old - new, key=natural_key),
+					"added": sorted(new - old, key=natural_key),
+				}
+			)
+	return out
+
+
 @frappe.whitelist()
 def reindex(legal_document):
 	"""Lập lại chỉ mục (thay tệp, chạy lại sau lỗi; UC-001 4b)."""
@@ -397,7 +429,7 @@ def _like(q):
 	return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
-def _filters(doc_type, validity_status):
+def _filters(doc_type, validity_status, guideline_only=0):
 	sql, args = "", []
 	if doc_type:
 		sql += " AND d.doc_type = %s"
@@ -405,6 +437,8 @@ def _filters(doc_type, validity_status):
 	if validity_status:
 		sql += " AND s.validity_status = %s"
 		args.append(validity_status)
+	if cint(guideline_only):
+		sql += " AND d.is_procedure_guideline = 1"
 	return sql, args
 
 
@@ -500,9 +534,17 @@ def _search_service(query, fsql, fargs):
 
 @frappe.whitelist()
 def search_sections(
-	query, mode="auto", doc_type=None, validity_status=None, start=0, page_length=20, by_match=0
+	query,
+	mode="auto",
+	doc_type=None,
+	validity_status=None,
+	start=0,
+	page_length=20,
+	by_match=0,
+	guideline_only=0,
 ):
-	"""Tìm mục theo từ khóa, số hiệu hoặc mã dịch vụ (FR-LIB-010). `by_match`: khớp ở tên mục đứng trước (N13)."""
+	"""Tìm mục theo từ khóa, số hiệu hoặc mã dịch vụ (FR-LIB-010). `by_match`: khớp ở tên mục đứng trước (N13).
+	`guideline_only`: chỉ văn bản hướng dẫn quy trình kỹ thuật (NORM-116 YC-06)."""
 	if not frappe.has_permission("NC Legal Section", "read"):
 		frappe.throw(_("Bạn không có quyền tìm trong thư viện văn bản"), frappe.PermissionError)
 	query = " ".join((query or "").split())
@@ -511,7 +553,7 @@ def search_sections(
 	if mode not in MODES:
 		frappe.throw(_("Chế độ tìm không hợp lệ"))
 	start, page_length = cint(start), min(max(cint(page_length) or 20, 1), 100)
-	fsql, fargs = _filters(doc_type, validity_status)
+	fsql, fargs = _filters(doc_type, validity_status, guideline_only)
 
 	if mode == "auto":
 		if _service_names(query):

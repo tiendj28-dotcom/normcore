@@ -60,7 +60,7 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcPicker from "../../components/NcPicker.vue";
-import { call, getList } from "../../api.js";
+import { call } from "../../api.js";
 import { useLoad, toastNext } from "../../load.js";
 import { n0, ngay } from "../../format.js";
 import { __ } from "../../i18n.js";
@@ -75,7 +75,7 @@ export default {
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload } = useLoad(async () => ({
-			departments: await getList("NC Department", null, ["name", "department_name"], { order_by: "department_name asc", limit_page_length: 0 }),
+			departments: await call("normcore.api.procedure.get_departments"), // chỉ khoa được gán (NORM-116 YC-05)
 		}));
 		const service = ref(props.arg || ""); // dịch vụ điền sẵn từ hash được tính là đã chọn (NORM-115 L7)
 		const department = ref("");
@@ -180,7 +180,7 @@ export default {
 			departments: computed(() => (data.value ? data.value.departments : [])),
 			matches: computed(() => (prep.value ? prep.value.moh_matches || [] : [])),
 			aiMissing: computed(() => {
-				if (!prep.value) return __("Đang lấy nguồn hướng dẫn…");
+				if (!prep.value) return err.value ? __("Chưa lấy được nguồn hướng dẫn nên chưa nhờ AI soạn được.") : __("Đang lấy nguồn hướng dẫn…");
 				if (!prep.value.ai_enabled) return __("AI đang tắt, chỉ tạo được bản nháp trống.");
 				if (!request.value.trim()) return __("Nhập yêu cầu để nhờ AI soạn, hoặc tạo bản nháp trống.");
 				return prep.value.no_sources && !extra.value.length && !noSource.value ? __("Chọn thêm nguồn hoặc đồng ý chỉ tạo khung.") : "";

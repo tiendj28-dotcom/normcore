@@ -287,7 +287,7 @@ def _users_with_role(role):
 
 
 def _notify(users, subject, doc):
-	return notify.notify(users, subject, DT, doc.name)
+	return notify.notify(users, subject, DT, doc.name, repeat=True)  # chuyển trạng thái (NORM-116 YC-02)
 
 
 # ---- lịch sử giá (FR-PRICE-006, 008, 010) ---------------------------------------------------------------
