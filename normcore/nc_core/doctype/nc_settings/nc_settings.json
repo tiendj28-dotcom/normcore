@@ -87,8 +87,8 @@
    "fieldname": "autonomy_change_reason",
    "label": "Lý do thay đổi",
    "fieldtype": "Small Text",
-   "depends_on": "eval:doc.autonomy_group",
-   "description": "Bắt buộc khi đổi nhóm tự chủ hoặc hạng cơ sở y tế đã khai."
+   "depends_on": "eval:doc.autonomy_group || doc.facility_class || doc.autonomy_doc_no",
+   "description": "Bắt buộc khi đổi hoặc bỏ trống nhóm tự chủ, đổi hạng cơ sở y tế đã khai."
   },
   {
    "fieldname": "operating_section",

@@ -222,7 +222,7 @@ def allowance_line(people, max_people, rate, state_pct) -> tuple[Decimal, Decima
 
 
 def oncall_unit(d: date, group, facility: str, sets) -> Decimal | None:
-	"""Giá trị một phiên trực 24/24 giờ ngày thường: mức trực + tiền ăn."""
+	"""Giá trị một phiên trực 24/24 giờ ngày thường: mức trực + tiền ăn. Tiền ăn luôn theo mức nhà nước (YC-12)."""
 	st = state_set(sets, d)
 	if st is None or facility not in st.oncall:
 		return None
@@ -232,8 +232,6 @@ def oncall_unit(d: date, group, facility: str, sets) -> Decimal | None:
 		own = hs.oncall.get(facility)
 		if own is not None and self_decide(group):
 			base = max(own, base) if st.cap else own
-		if hs.meal is not None:
-			meal = hs.meal
 	return base + meal
 
 

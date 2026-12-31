@@ -36,6 +36,7 @@ class Column:
 	fieldtype: str = "Data"  # Data, Int, Float, Select, Date, Check, Link
 	required: bool = False
 	options: tuple = ()
+	labels: dict | None = None  # Select lưu mã: {mã: tên tiếng Việt}; tệp nhận cả hai (YC-36)
 	link_doctype: str | None = None
 	example: object = None
 	virtual: bool = False  # đọc, kiểm Link, đưa vào `prepare` nhưng không so sánh, không ghi (ASM-035-01)
@@ -225,7 +226,12 @@ def normalize(col: Column, v):
 		for o in col.options:
 			if o.casefold() == s.casefold():
 				return o
-		raise ValueError(f'"{s}" không nằm trong danh sách ({", ".join(col.options)})')
+		labels = col.labels or {}
+		for o, name in labels.items():
+			if name.casefold() == s.casefold():
+				return o
+		names = ", ".join(labels.get(o, o) for o in col.options)
+		raise ValueError(f'"{s}" không nằm trong danh sách ({names})')
 	if t == "Check":
 		s = _fmt(v).strip().casefold()
 		if s in TRUE_VALUES:

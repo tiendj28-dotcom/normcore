@@ -23,3 +23,5 @@ normcore.patches.set_demo_council_secretary
 normcore.patches.add_state_allowance_rate_sets
 normcore.patches.set_default_allowance_class
 normcore.patches.set_norm_line_labor_basis
+normcore.patches.link_rate_set_legal_document
+normcore.patches.separate_record_counters

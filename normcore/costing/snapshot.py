@@ -203,8 +203,10 @@ _KIND_NAME = {
 }
 
 
-def diff_rows(expected, actual, places=6) -> list[str]:
-	"""So hai danh sách bản ghi phẳng {"key": (loại, ...), "values": {...}}; trả câu tiếng Việt cho mỗi khác biệt."""
+def diff_rows(expected, actual, places=6, label_of=None) -> list[str]:
+	"""So hai danh sách bản ghi phẳng {"key": (loại, ...), "values": {...}}; trả câu tiếng Việt cho mỗi khác biệt.
+
+	`label_of(loại, trường)` đổi tên trường thành nhãn (YC-34); bỏ trống thì giữ tên trường."""
 	exp = {tuple(r["key"]): r["values"] for r in expected}
 	act = {tuple(r["key"]): r["values"] for r in actual}
 	out = []
@@ -218,5 +220,6 @@ def diff_rows(expected, actual, places=6) -> list[str]:
 			a, b = exp[key], act[key]
 			for f in sorted(set(a) | set(b)):
 				if _norm(a.get(f), places) != _norm(b.get(f), places):
-					out.append(f"{_label(key)} · {f}: {a.get(f)} ≠ {b.get(f)}")
+					name = label_of(key[0], f) if label_of else f
+					out.append(f"{_label(key)} · {name}: {a.get(f)} ≠ {b.get(f)}")
 	return out

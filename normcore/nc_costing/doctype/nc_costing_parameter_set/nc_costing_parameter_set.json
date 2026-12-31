@@ -235,6 +235,7 @@
   },
   {
    "fieldname": "is_locked",
+   "depends_on": "eval:doc.is_locked",
    "label": "Đã được dùng trong lần tính giá khóa",
    "fieldtype": "Check",
    "read_only": 1,

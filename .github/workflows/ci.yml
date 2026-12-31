@@ -29,6 +29,7 @@ jobs:
           python3 docs/golden/golden_engine.py
           python3 docs/golden/golden_engine.py --no-depr
           python3 docs/golden/golden_cls.py
+          python3 docs/golden/golden_allowance.py --check
           python3 docs/tools/build_rtm.py docs
       - name: Tài liệu chỉ đọc không bị đổi trong PR
         if: github.event_name == 'pull_request'

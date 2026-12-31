@@ -128,7 +128,8 @@ export default {
 			shareTotal: computed(() => (data.value && data.value.structure ? Math.round(data.value.structure.reduce((a, x) => a + x.share_pct, 0) * 10) / 10 : 0)), // tỷ trọng hiển thị, không phải tiền
 			q, start, fRun, fStatus, recordOf, ngay, nq,
 			CHAIN: { procedure: __("Quy trình"), norm_set: __("Định mức"), cost: __("Giá thành"), price: __("Giá đã duyệt") },
-			own: (it) => (it.rows || []).filter((r) => r.department === data.value.header.department),
+			// Giá thành là chính kết quả đang xem, không phải của lần tính gần nhất (YC-33).
+			own: (it) => (it.key === "cost" ? [{ department: data.value.header.department, doctype: "NC Service Cost", name: props.arg, status: data.value.header.run_status, date: data.value.header.costing_date }] : (it.rows || []).filter((r) => r.department === data.value.header.department)),
 			runs: computed(() => (props.arg || !data.value ? [] : [...new Map(data.value.map((r) => [r.costing_run, r.costing_run_label ? r.costing_run_label + " · " + r.costing_run : r.costing_run]))])),
 			statuses: computed(() => (props.arg || !data.value ? [] : [...new Set(data.value.map((r) => r.calc_status).filter(Boolean))])),
 			list: computed(() => {

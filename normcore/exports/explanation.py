@@ -2,10 +2,8 @@
 
 from decimal import Decimal
 
-from normcore.costing.allowance import LABOR_ONCALL
+from normcore.costing.explanation import component_label
 from normcore.exports import meta as meta_mod
-
-ONCALL_LABEL = "Phụ cấp trực"
 
 MINUS = "−"  # noqa: RUF001 (dấu trừ U+2212, NFR-LOC-001)
 
@@ -96,8 +94,8 @@ def pdf_context(expl: dict, meta: dict) -> dict:
 	]
 	alloc = [
 		{
-			"component": ONCALL_LABEL if a.get("component") == LABOR_ONCALL else a.get("component") or "",
-			"rule": a.get("allocation_rule") or "",
+			"component": component_label(a.get("component") or ""),
+			"rule": a.get("rule_name") or a.get("allocation_rule") or "",
 			"driver": qty(a.get("driver_value")),
 			"driver_total": qty(a.get("driver_total")),
 			"pool": money(a.get("pool_amount")),

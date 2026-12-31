@@ -9,6 +9,7 @@
   "source",
   "doc_no",
   "doc_date",
+  "legal_document",
   "attachment",
   "col_right",
   "effective_from",
@@ -53,6 +54,13 @@
    "reqd": 1
   },
   {
+   "fieldname": "legal_document",
+   "label": "Văn bản trong thư viện",
+   "fieldtype": "Link",
+   "options": "NC Legal Document",
+   "description": "Bản toàn văn trong thư viện văn bản. Bộ mức nạp sẵn tự liên kết khi thư viện có văn bản cùng số."
+  },
+  {
    "fieldname": "attachment",
    "label": "Tệp văn bản",
    "fieldtype": "Attach",
@@ -94,7 +102,8 @@
    "fieldname": "meal_support",
    "label": "Tiền ăn một phiên trực",
    "fieldtype": "Currency",
-   "description": "Bộ mức của đơn vị để trống thì dùng mức nhà nước."
+   "depends_on": "eval:doc.source === 'Quy định nhà nước'",
+   "description": "Tiền ăn luôn theo mức nhà nước; bộ mức của đơn vị không khai."
   },
   {
    "fieldname": "surgery_section",
@@ -123,7 +132,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Allowance Rate Set",

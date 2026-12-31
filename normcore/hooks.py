@@ -1,4 +1,4 @@
-from normcore.core import scope_registry
+from normcore.core import numbering, scope_registry
 
 app_name = "normcore"
 app_title = "Normcore"
@@ -221,6 +221,9 @@ doc_events = {
 	dt: {"on_trash": "normcore.core.references.check_not_referenced"}
 	for dt in scope_registry.load_delete_guard()  # normcore/core/delete_guard/*.json (NORM-37)
 }
+# NORM-117 YC-30: mỗi loại bản ghi một bộ đếm mã
+for dt in numbering.DOCTYPES:
+	doc_events.setdefault(dt, {})["autoname"] = "normcore.core.numbering.set_name"
 # FR-AUD-001 (ADR-014): hook chung ghi sự kiện chuyển trạng thái, khóa, xóa; không sửa controller từng DocType
 doc_events["*"] = {
 	"validate": "normcore.core.audit.on_doc_validate",

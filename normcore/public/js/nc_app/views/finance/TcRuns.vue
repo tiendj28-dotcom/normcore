@@ -1,5 +1,5 @@
 <template>
-	<NcForm v-if="editing" :key="arg" doctype="NC Costing Run" :name="record" :label="__('lần tính giá')" :back="record ? link(record) : '#tc.tg.kq'" :open="link" :intro="__('Bỏ trống phạm vi khoa và dịch vụ thì tính mọi dịch vụ đủ điều kiện. Lưu xong bấm Chạy tính giá ở màn danh sách.')" :frozen-text="__('Lần tính đã chạy nên không sửa đầu vào được. Nhân bản để tính với đầu vào khác.')" :read-only="readOnly" />
+	<NcForm v-if="editing" :key="arg" doctype="NC Costing Run" :name="record" :label="__('lần tính giá')" :back="record ? link(record) : '#tc.tg.kq'" :open="link" :intro="__('Bỏ trống phạm vi khoa và dịch vụ thì tính mọi dịch vụ đủ điều kiện. Lưu xong bấm Chạy tính giá ở màn danh sách.')" :frozen-text="__('Lần tính đã chạy nên không sửa đầu vào được. Nhân bản để tính với đầu vào khác.')" :after="RunSuggest" :notes="RunSuggest.notes" :read-only="readOnly" />
 	<NcScreen v-else :title="__('Các lần tính giá')" :sub="__('Chạy, khóa và xem kết quả từng lần tính.')" :state="state" :error="error" :read-only="readOnly" @retry="reload">
 		<section class="card" style="flex:1 1 320px;max-width:420px">
 			<h2>{{ __("Lần tính") }}</h2>
@@ -37,7 +37,7 @@
 					<a v-if="cur.status === 'Đã khóa' && canOpen('tc.gia.xh')" class="b s" :href="'#tc.gia.xh/' + encodeURIComponent(cur.name)">{{ __("Xuất hồ sơ") }}</a>
 					<a v-if="cur.status === 'Đã khóa' && !readOnly" class="b s" :href="'#tc.gia.pa/+' + encodeURIComponent(cur.name)">{{ __("Lập phương án giá") }}</a>
 				</div>
-				<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
+				<div v-if="note" class="note e" role="alert"><span class="pre">{{ note }}</span> <a v-if="needsSettings(note)" class="b s" href="#qt.ts/sua">{{ __("Mở Tham số vận hành") }}</a></div>
 				<p v-if="msg" class="note" :class="{ w: diffs.length }" role="status">{{ msg }}</p>
 				<ul v-if="diffs.length" class="note w"><li v-for="(x, i) in diffs" :key="i">{{ x }}</li></ul>
 				<p v-if="cur.status === 'Tính lỗi'" class="note e">{{ __("Lần tính bị lỗi giữa chừng, chưa có kết quả dùng được. Xem Dữ liệu còn thiếu, sửa đầu vào rồi chạy lại; nếu vẫn lỗi, nhờ quản trị xem nhật ký lỗi.") }}</p>
@@ -77,6 +77,7 @@
 		</section>
 		<NcConfirm v-if="dlg" :title="dlg.title" :ok-label="dlg.ok" :identity="{ name: cur.title, code: cur.name, sub: String(cur.fiscal_year) }" :consequence="dlg.text" :warnings="dlg.warnings || []" :busy="busy" :valid="dlg.kind === 'start' ? dlg.count > 0 : dlg.kind === 'lock' || !!newTitle.trim()" :error="dlgError" @close="dlg = null" @ok="confirmed">
 			<div v-if="dlg.skip && dlg.skip.length" class="note w"><strong>{{ __("{0} dịch vụ chưa có bộ định mức đã khóa, sẽ không được tính:", [dlg.skip.length]) }}</strong><ul style="max-height:220px;overflow:auto"><li v-for="(x, i) in dlg.skip" :key="i">{{ x.service_name || x.service }} · {{ x.department_name || x.department || "—" }}</li></ul></div>
+			<p v-if="needsSettings(dlgError)"><a class="b s" href="#qt.ts/sua">{{ __("Mở Tham số vận hành") }}</a></p>
 			<label v-if="dlg.kind === 'dup' || dlg.kind === 'name'">{{ dlg.kind === "name" ? __("Tên lần tính") : __("Tên lần tính mới") }} *<input v-model="newTitle" type="text" /></label>
 		</NcConfirm>
 	</NcScreen>
@@ -91,6 +92,7 @@ import NcName from "../../components/NcName.vue";
 import NcActivity from "../../components/NcActivity.vue";
 import RunInfo from "./RunInfo.vue";
 import RunDiff from "./RunDiff.vue";
+import RunSuggest from "./RunSuggest.vue";
 import { call, getList, setValue } from "../../api.js";
 import { useCanCreate, useLoad, toast, toastNext } from "../../load.js";
 import { nameMap } from "../../names.js";
@@ -160,7 +162,10 @@ export default {
 		const editing = computed(() => props.arg === "+" || props.arg.startsWith("sua:"));
 		watch(editing, (v) => v || refresh());
 		const label = () => (cur.value.title || "") + " · " + cur.value.name;
+		// Lỗi thiếu cấu hình phụ cấp: có nút mở đúng chỗ khai (YC-15); người không mở được thì chỉ thấy câu báo.
+		const needsSettings = (text) => String(text || "").includes("Tham số vận hành") && canOpen("qt.ts");
 		return {
+			RunSuggest, needsSettings,
 			canOpen, canAdd: useCanCreate("NC Costing Run"),
 			editing, DONE: ["Đã tính", "Đã khóa"], RUNNABLE: ["Nháp", "Tính lỗi", "Đã tính"], sysOf, diffs, nk, pc,
 			canAct: computed(() => !props.readOnly && !!cur.value && !cur.value.based_on_run),
@@ -187,11 +192,12 @@ export default {
 				try {
 					const r = await call("normcore.api.costing.check_scope", { run: props.arg });
 					const n = r.eligible.length;
+					const services = new Set(r.eligible.map((x) => x.service)).size;
 					const again = cur.value.status === "Đã tính";
 					dlg.value = {
 						kind: "start", title: __("Chạy tính giá"), count: n, skip: r.ineligible,
 						ok: r.ineligible.length ? __("Chỉ tính dịch vụ đủ điều kiện") : __("Chạy tính giá"),
-						text: n ? __("Tính giá cho {0} dịch vụ đủ điều kiện trong phạm vi.", [n]) + (r.background ? " " + __("Nhiều dịch vụ nên máy chủ tính ngầm, tiến độ hiện ở danh sách.") : "") : __("Chưa có dịch vụ nào trong phạm vi có bộ định mức đã khóa, nên chưa tính được."),
+						text: n ? (n > services ? __("Tính giá cho {0} dịch vụ, {1} dòng tính theo khoa.", [services, n]) : __("Tính giá cho {0} dịch vụ đủ điều kiện trong phạm vi.", [n])) + (r.background ? " " + __("Nhiều dịch vụ nên máy chủ tính ngầm, tiến độ hiện ở danh sách.") : "") : __("Chưa có dịch vụ nào trong phạm vi có bộ định mức đã khóa, nên chưa tính được."),
 						warnings: again ? [__("Kết quả cũ, các dòng đối soát và giải trình đã ghi của lần này bị thay.")] : [],
 					};
 				} catch (e) {

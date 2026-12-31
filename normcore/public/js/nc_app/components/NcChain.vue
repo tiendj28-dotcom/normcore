@@ -17,7 +17,8 @@ export default {
 	setup(props) {
 		const st = (key) => (props.dots.find((d) => d.key === key) || {}).state || "empty";
 		const steps = computed(() => {
-			const price = st("price") === "ok" ? "ok" : st("cost") === "ok" ? "doing" : st("price");
+			// Không xem được giá thành thì không biết đã tính hay chưa: nói rõ là không có quyền (YC-41).
+			const price = st("price") === "ok" ? "ok" : { ok: "doing", no_permission: "no_permission" }[st("cost")] || st("price");
 			const proc = st("procedure") === "ok" ? "ok" : props.procedureState ? "doing" : st("procedure");
 			return [
 				[__("Quy trình"), proc],

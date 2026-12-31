@@ -147,10 +147,21 @@ def get_inbox():
 		t["state"] = states.get((t["reference_type"], t["reference_name"]))
 	for n in notifications:
 		n["state"] = states.get((n.document_type, n.document_name))
+	pending = notify.pending_for(user)
+	unread = frappe.get_all(
+		"Notification Log",
+		{**mine, "read": 0},
+		["name", "document_type", "document_name"],
+		limit_page_length=0,
+	)
+	# YC-40: một bản ghi vừa chờ xử lý vừa có thông báo chưa đọc chỉ đếm một lần
+	records = {(p["doctype"], p["name"]) for p in pending}
+	records |= {(n.document_type, n.document_name or n.name) for n in unread}
 	return {
 		"assigned": assigned,
-		"pending": notify.pending_for(user),
-		"unread": frappe.db.count("Notification Log", {**mine, "read": 0}),
+		"pending": pending,
+		"unread": len(unread),
+		"count": len(records),
 		"notifications": notifications,
 	}
 

@@ -11,6 +11,8 @@ from frappe.utils import cint, flt
 from normcore.api.allowance import is_system
 from normcore.core import permissions as scope
 from normcore.core.plain import strip_codes
+from normcore.costing import allowance
+from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set import can_edit_state
 from normcore.nc_costing.doctype.nc_costing_parameter_set.nc_costing_parameter_set import is_in_use
 from normcore.nc_costing.doctype.nc_costing_run.nc_costing_run import EDITABLE_INPUTS
 
@@ -19,6 +21,7 @@ from normcore.nc_costing.doctype.nc_costing_run.nc_costing_run import EDITABLE_I
 # T62, cùng cách ô nhập phản ứng trên Desk (bảng con ghi "bảng.trường"):
 #   link_by: {trường liên kết: {trường của DocType đích: trường trên form}} lọc ô chọn theo ô khác
 #   filters_when: {trường: [(điều kiện, bộ lọc)]}; hide_options: {trường: (điều kiện, giá trị bỏ khỏi ô chọn)}
+#   hide_unless: {trường: (hàm trả True khi người gọi được dùng, giá trị bỏ khỏi ô chọn khi không)}
 #   fetch: {trường liên kết: {trường trên form: (trường của DocType đích, ghi đè)}} tự điền sau khi chọn
 #   lock: {trường: điều kiện} khóa ô của bản ghi đã lưu (trường có trong lock_new: khóa cả lúc thêm mới); hints: {trường: câu chỉ dẫn dưới ô}
 FORMS = {
@@ -58,8 +61,12 @@ FORMS = {
 	"NC Job Title": {},
 	"NC Price Category": {},
 	"NC Cost Center": {},
-	"NC Costing Parameter Set": {"frozen": is_in_use},
-	"NC Allowance Rate Set": {"frozen": is_system},
+	# is_locked: ô cũ không ai bật; câu "đã dùng" của form lấy từ is_in_use (YC-24)
+	"NC Costing Parameter Set": {"frozen": is_in_use, "skip": ("is_locked",)},
+	"NC Allowance Rate Set": {
+		"frozen": is_system,
+		"hide_unless": {"source": (can_edit_state, [allowance.STATE])},
+	},
 	"NC Service Volume": {},
 	"NC Test System Volume": {
 		"hints": dict.fromkeys(
@@ -170,6 +177,9 @@ def _field(df, config, section_depends=None, table=None):
 			]
 	if config.get("hide_options", {}).get(key):
 		out["hide_options"] = config["hide_options"][key]
+	allowed, dropped = config.get("hide_unless", {}).get(key) or (None, None)
+	if allowed and not allowed():
+		out["hide_options"] = ("", dropped)
 	if config.get("lock", {}).get(key):
 		out["lock_when"] = config["lock"][key]
 		out["lock_new"] = key in config.get("lock_new", ())
@@ -361,7 +371,9 @@ def save_form(doctype, values, name=None, modified=None):
 			doc.set(f["fieldname"], _cast(f, values[f["fieldname"]]))
 	try:
 		doc.save() if name else doc.insert()
-	except frappe.PermissionError:
+	except frappe.PermissionError as e:
+		if getattr(e, "shows_message", False):
+			raise
 		frappe.clear_messages()
 		frappe.throw(
 			_("Bạn không có quyền ghi bản ghi này. Dữ liệu của khoa nào thì chỉ người của khoa đó sửa được."),

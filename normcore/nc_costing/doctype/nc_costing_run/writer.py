@@ -1,6 +1,8 @@
 """Lớp ghi CSDL của lần tính giá (AMD-015-02): ghi NC Service Cost và dòng giải trình từ kết quả thuần."""
 
 import frappe
+from frappe import _
+from frappe.model.document import bulk_insert
 
 from normcore.costing import allowance, engine, reconcile
 
@@ -225,6 +227,12 @@ def physical_values(run_name, row, dept_center) -> dict:
 	}
 
 
+def field_label(kind, fieldname) -> str:
+	"""Nhãn tiếng Việt của trường trong câu báo khác biệt (YC-34)."""
+	doctype = {"cost": "NC Service Cost", "line": LINE_DT, "system": SYSTEM_DT, "recon": RECON_DT}[kind]
+	return _(frappe.get_meta(doctype).get_label(fieldname) or fieldname)
+
+
 def canonical(doctype, values) -> dict:
 	"""Cùng một dạng cho giá trị sắp ghi và giá trị đọc lại: trường số rỗng = 0 (Frappe lưu None thành 0)."""
 	meta = frappe.get_meta(doctype)
@@ -262,17 +270,22 @@ def expected_rows(run_name, results, recon_rows) -> list[dict]:
 
 def write_results(run, results) -> list[str]:
 	"""Tạo NC Service Cost cho từng kết quả. Kết quả do máy chủ ghi, quyền đã kiểm ở `run_costing`."""
-	names = []
+	names, rows = [], []
 	for r in results:
 		header, lines, systems = service_cost_values(run.name, r)
 		sc = frappe.new_doc("NC Service Cost")
 		sc.update(header)
 		for v in systems:
 			sc.append("test_system_costs", v)
-		for v in lines:
-			sc.append("lines", v)
 		sc.insert(ignore_permissions=True)
 		names.append(sc.name)
+		# Dòng chi phí ghi gộp một lượt cuối vòng: 50.000 lệnh ghi lẻ chiếm gần hết thời gian (YC-22, NFR-PERF-002)
+		for v in lines:
+			row = sc.append("lines", v)
+			row.name = frappe.generate_hash(length=10)
+			rows.append(row)
+	if rows:
+		bulk_insert(LINE_DT, rows)
 	return names
 
 

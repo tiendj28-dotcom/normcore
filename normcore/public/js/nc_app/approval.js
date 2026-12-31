@@ -63,7 +63,8 @@ const warningLines = (w) => [
 export function checkOf(chk, p, review) {
 	const warnings = warningLines(chk.warnings);
 	const at = (c) => (c.target_step_id ? "buoc-" + c.target_step_id : "phan-" + ((p.sections.find((s) => s.label === c.target_section) || {}).key || ""));
-	const where = (c) => (c.target_step_id ? __("Bước {0}", [c.target_step_id]) : c.target_section || __("Chung"));
+	const titleOf = (label) => (p.sections.find((s) => s.label === label) || {}).title || label; // mẫu xét nghiệm có tên phần riêng (YC-29)
+	const where = (c) => (c.target_step_id ? __("Bước {0}", [c.target_step_id]) : titleOf(c.target_section) || __("Chung"));
 	const none = p.citations.filter((c) => c.relation === "Chưa có căn cứ");
 	if (none.length) warnings.push({ text: __("{0} chỗ ghi Chưa có căn cứ: {1}", [none.length, [...new Set(none.map(where))].join(", ")]), place: at(none[0]) });
 	const bare = [

@@ -1,6 +1,6 @@
 <template>
 	<div ref="root" class="bell" @keydown.esc="open = false">
-		<button type="button" :aria-expanded="open ? 'true' : 'false'" :aria-label="__('Thông báo: {0} chưa đọc, {1} việc cần làm', [box.unread, box.pending.length])" @click="toggle">{{ __("Thông báo") }}<span v-if="box.unread + box.pending.length" class="n">{{ box.unread + box.pending.length }}</span></button>
+		<button type="button" :aria-expanded="open ? 'true' : 'false'" :aria-label="__('Thông báo: {0} chưa đọc, {1} việc cần làm', [box.unread, box.pending.length])" @click="toggle">{{ __("Thông báo") }}<span v-if="box.count" class="n">{{ box.count }}</span></button>
 		<div v-if="open" class="card pop">
 			<h3>{{ __("Việc cần làm") }} ({{ box.pending.length }})</h3>
 			<component :is="p.href ? 'a' : 'p'" v-for="p in box.pending" :key="p.doctype + p.name" :href="p.href || null" @click="open = false">{{ p.task }}: {{ p.title || p.name }}<small class="mut"> · {{ ngay(p.since) }}{{ p.overdue ? " · " + __("Quá hạn") : "" }}</small></component>
@@ -29,7 +29,7 @@ import { __ } from "../i18n.js";
 export default {
 	name: "NcBell",
 	setup() {
-		const box = reactive({ unread: 0, assigned: [], pending: [], notifications: [] });
+		const box = reactive({ count: 0, unread: 0, assigned: [], pending: [], notifications: [] });
 		const open = ref(false);
 		const root = ref(null);
 		let last = 0;
@@ -39,6 +39,7 @@ export default {
 			try {
 				const r = await call("normcore.api.nc_portal.get_inbox");
 				box.unread = r.unread;
+				box.count = r.count;
 				box.assigned = (r.assigned || []).map((t) => ({ ...t, href: recordOf(t.reference_type, t.reference_name, t.state) }));
 				box.pending = (await withTaskNames(r.pending)).map((p) => ({ ...p, href: screenOf(p.doctype, p.name, p.state) }));
 				box.notifications = r.notifications.map((n) => ({ ...n, subject: String(n.subject || "").replace(/<[^>]+>/g, ""), href: n.document_type && n.document_name ? recordOf(n.document_type, n.document_name, n.state) : "" }));

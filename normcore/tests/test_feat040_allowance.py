@@ -12,9 +12,14 @@ from normcore.api import costing as costing_api
 from normcore.api import export as export_api
 from normcore.api import nc_form, norm, norm_allowance, norm_view
 from normcore.costing import allowance as al
-from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set import ensure_state_rate_sets
+from normcore.exports.explanation import money0
+from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set import (
+	ensure_state_rate_sets,
+	link_legal_documents,
+)
 from normcore.nc_costing.doctype.nc_costing_run import allowance_inputs
 from normcore.nc_costing.doctype.nc_norm_set.nc_norm_set import make_norm_set
+from normcore.nc_library.doctype.nc_legal_document.library_fixtures import make_legal_document
 from normcore.tests import accounting_fixtures as af
 from normcore.tests import allowance_site_fixture as sf
 from normcore.tests.golden import allowance_fixture as fx
@@ -81,6 +86,50 @@ class TestRateSets(Base):
 			order_by="creation desc",
 		)[0]
 		self.assertRegex(event, "Nhóm 3.* → .*Nhóm 1")
+
+	def test_YC16_bo_trong_nhom_tu_chu_phai_co_ly_do(self):
+		sf.set_group("Nhóm 3", "II", reason="Khai lần đầu")
+		doc = frappe.get_doc("NC Settings")
+		doc.autonomy_group = ""
+		self.refuse(doc.save, "lý do")
+		doc = frappe.get_doc("NC Settings")
+		doc.update({"autonomy_group": "", "autonomy_change_reason": "Khai nhầm"})
+		doc.save()
+		doc = frappe.get_doc("NC Settings")
+		self.assertFalse(
+			any(
+				doc.get(f)
+				for f in ("autonomy_group", "facility_class", "autonomy_doc_no", "autonomy_doc_date")
+			)
+		)
+
+	def test_YC14_bo_muc_lien_ket_van_ban_cung_so(self):
+		ensure_state_rate_sets()
+		name = self._state("73/2011").name
+		frappe.db.set_value(sf.RATE_SET, name, "legal_document", None)
+		doc = make_legal_document("73/2011/QĐ-TTg")
+		self.assertEqual(frappe.db.get_value(sf.RATE_SET, name, "legal_document"), doc.name)
+		other = make_legal_document("99/2011/QĐ-TTg")
+		link_legal_documents()
+		self.assertNotEqual(frappe.db.get_value(sf.RATE_SET, name, "legal_document"), other.name)
+
+	def test_YC39_tai_chinh_khong_luu_duoc_bo_muc_nha_nuoc(self):
+		user = make_user("alw.state@normcore.test", ["NC Finance"])
+		source = lambda: next(  # noqa: E731
+			f
+			for s in nc_form.get_form(sf.RATE_SET)["sections"]
+			for f in s["fields"]
+			if f["fieldname"] == "source"
+		)
+		self.assertNotIn("hide_options", source())
+		frappe.set_user(user)
+		self.assertIn(al.STATE, source()["hide_options"][1])
+		values = {"title": "Thử", "source": al.STATE, "doc_no": "1", "effective_from": "2026-08-01"}
+		self.refuse(
+			lambda: nc_form.save_form(sf.RATE_SET, values),
+			"Chỉ quản trị được tạo, sửa bộ mức nhà nước",
+			exc=frappe.PermissionError,
+		)
 
 	def test_TC_ALW_03_nhom_3_4_khong_vuot(self):
 		for group in ("Nhóm 3", "Nhóm 4"):
@@ -401,6 +450,41 @@ class TestCosting(Base):
 		run = sf.make_run(self.params, imp, oncall_factor=1.2, oncall_factor_reason="Số trực đã theo mức mới")
 		self.assertEqual(run.oncall_factor, 1.2)
 
+	def test_YC12_tien_an_cua_don_vi_khong_lam_doi_he_so_quy_truc(self):
+		sf.set_group("Nhóm 1")
+		imp = sf.make_accounting(1)
+		before = sf.make_run(self.params, imp).oncall_factor
+		own = sf.rate_set(meal_support=60000).insert()
+		self.assertEqual(own.meal_support, 0)
+		frappe.db.set_value(sf.RATE_SET, own.name, "meal_support", 60000)  # bộ mức đã lưu trước khi sửa
+		self.assertEqual((before, sf.make_run(self.params, imp).oncall_factor), (1.524314, 1.524314))
+
+	def test_YC18_so_de_xuat_truoc_khi_luu(self):
+		blank = allowance_api.suggest_run_inputs("2026-08-01", 2026)
+		self.assertEqual((blank["group"], blank["fixed_pct"]), ("", False))
+		sf.set_group("Nhóm 3")
+		imp = sf.make_accounting(3)
+		got = allowance_api.suggest_run_inputs(ga.COSTING_DATE.isoformat(), "2026", imp)
+		run = sf.make_run(self.params, imp)
+		self.assertEqual(
+			(got["surgery_state_pct"], got["oncall_factor"]), (run.surgery_state_pct, run.oncall_factor)
+		)
+		sf.set_group("Nhóm 1")
+		self.assertTrue(allowance_api.suggest_run_inputs("2026-08-01", 2026, imp)["fixed_pct"])
+		user = make_user("alw.suggest@normcore.test", ["NC Clinician"])
+		frappe.set_user(user)
+		self.refuse(lambda: allowance_api.suggest_run_inputs(), exc=frappe.PermissionError)
+
+	def test_YC38_he_so_0_bi_tu_choi(self):
+		sf.set_group("Nhóm 3")
+		imp = sf.make_accounting(3)
+		for value in (0, -1):
+			self.refuse(
+				lambda v=value: sf.make_run(self.params, imp, oncall_factor=v, oncall_factor_reason="x"),
+				"Hệ số quy đổi quỹ trực phải lớn hơn 0",
+			)
+		self.assertEqual(sf.make_run(self.params, imp, oncall_factor=None).oncall_factor, 1.524314)
+
 	def test_TC_ALW_09_doi_nhom_khi_co_muc_vuot(self):
 		sf.set_group("Nhóm 2")
 		sf.rate_set(ga.HOSPITAL_SET["surgery"]).insert()
@@ -450,6 +534,9 @@ class TestCosting(Base):
 		ws = load_workbook(io.BytesIO(export_api.annex.build_annex_ii(annex)))["DV-PT-1"]
 		rows = {r[1]: r[2] for r in ws.iter_rows(min_row=7, values_only=True) if r[1]}
 		self.assertEqual(rows["Phụ cấp phẫu thuật, thủ thuật"], 924000)
+		notes = {r[1]: r[4] for r in ws.iter_rows(min_row=7, values_only=True) if r[1]}
+		self.assertGreater(sc.surgery_state_funded, 0)
+		self.assertIn(money0(sc.surgery_state_funded), notes["Phụ cấp phẫu thuật, thủ thuật"])  # YC-13
 		self.assertEqual(round(rows["Phụ cấp trực"], 2), sc.alloc_oncall)
 		parts = [v for k, v in rows.items() if k.startswith("Chi phí ")]
 		self.assertAlmostEqual(sum(parts), sc.full_cost, 2)

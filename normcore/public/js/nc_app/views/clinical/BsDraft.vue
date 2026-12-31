@@ -128,7 +128,7 @@
 			<p>{{ p && p.can_edit ? __("Gửi trưởng khoa khi đã đủ 7 phần và các bước.") : canRecall ? __("Trưởng khoa chưa xử lý. Rút lại nếu cần sửa tiếp.") : __("Quy trình không còn sửa được.") }}</p>
 			<div class="bs"><button v-if="canRecall" type="button" class="b" :disabled="busy" @click="((recalling = true), (recallReason = confirmError = ''))">{{ __("Rút lại") }}</button>
 				<button v-else type="button" class="b p" :disabled="busy || !p || !p.can_edit || submitErrors.length > 0" @click="submit">{{ __("Gửi trưởng khoa") }}</button>
-				<button v-if="submitErrors.length" type="button" class="b" @click="submitErrors = []">{{ __("Kiểm tra lại") }}</button></div>
+				<button v-if="submitErrors.length" type="button" class="b" @click="run(recheck)">{{ __("Kiểm tra lại") }}</button></div>
 		</template>
 		<NcConfirm v-if="confirm" :title="__('Gửi trưởng khoa duyệt')" :ok-label="__('Gửi trưởng khoa')" :identity="confirm.identity" :consequence="__('Quy trình chuyển sang Chờ trưởng khoa duyệt. Bạn không sửa được cho tới khi được trả lại.')" :busy="busy" :error="confirmError" @close="confirm = null" @ok="doSubmit">
 			<div v-if="confirm.warnings.length" class="note w"><strong>{{ __("Cảnh báo ({0}), vẫn gửi được", [confirm.warnings.length]) }}</strong>
@@ -231,7 +231,14 @@ export default {
 		// Làm mới nhẹ: thay dữ liệu tại chỗ, không về trạng thái "đang tải", giữ vị trí cuộn (NORM-115 nguyên tắc 5).
 		const reload = hardReload;
 		async function refresh() {
-			if (props.arg) data.value = await call("normcore.api.procedure.get_procedure", { name: props.arg });
+			if (!props.arg) return;
+			data.value = await call("normcore.api.procedure.get_procedure", { name: props.arg });
+			if (submitErrors.value.length) await recheck();
+		}
+		// Đang hiện danh sách lỗi thì lưu xong là kiểm lại, không để lỗi cũ khóa nút Gửi (YC-26).
+		async function recheck() {
+			const chk = await call("normcore.api.procedure_workflow.get_submit_check", { procedure: props.arg });
+			submitErrors.value = checkOf(chk, p.value, review.value).errors;
 		}
 		const busy = ref(false);
 		const review = ref(null);
@@ -397,7 +404,7 @@ export default {
 		const proc = () => props.arg;
 		const roles = (window.nc_boot.boot || {}).roles || [];
 		return {
-			refresh, drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, missingNew, editing, edit, startEdit, move,
+			refresh, recheck, drafts, review, hasHtml, ngayGio, state, error, reload, p, draft, busy, note, nstep, PHASES, groups, missingNew, editing, edit, startEdit, move,
 			recalling, recallReason, recall, canRecall: computed(() => !props.readOnly && !!review.value && review.value.actions.includes("Rút lại")),
 			facts, norm, clash, revising, comparing, allComments, unsaved, dragging, hover, comments, openAt, goTo, drag, over, drop, dirty, RELATION_TONE, DROP,
 			mayReview: canReview(),

@@ -6,6 +6,7 @@ const KIND_COLOR = {
 	"Thiếu bấm giờ": "orange",
 	"Thiếu kế hoạch chất lượng": "orange",
 	"Thiếu hồ sơ tuân thủ": "orange",
+	"Thiếu dữ liệu phụ cấp": "red",
 };
 
 const RUN_INPUTS = ["fiscal_year", "volume_scenario", "costing_date", "parameter_set", "price_category"];
@@ -40,7 +41,7 @@ frappe.query_reports["NC Missing Data"] = {
 			fieldname: "kind",
 			label: __("Missing"),
 			fieldtype: "Select",
-			options: "\nThiếu đơn giá\nThiếu sản lượng\nThiếu bấm giờ\nThiếu kế hoạch chất lượng\nThiếu hồ sơ tuân thủ\nLỗi tính giá",
+			options: "\nThiếu đơn giá\nThiếu sản lượng\nThiếu bấm giờ\nThiếu kế hoạch chất lượng\nThiếu hồ sơ tuân thủ\nThiếu dữ liệu phụ cấp\nLỗi tính giá",
 		},
 	],
 	formatter(value, row, column, data, default_formatter) {

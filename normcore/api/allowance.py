@@ -12,6 +12,8 @@ from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set imp
 	lowered_rates,
 )
 
+RUN = "NC Costing Run"
+
 
 def is_system(name) -> bool:
 	return bool(cint(frappe.db.get_value(DT, name, "is_system")))
@@ -32,6 +34,31 @@ def get_state_rates(on=None):
 		"roles": [[r, _(allowance.ROLE_LABEL[r])] for r in allowance.ROLES],
 		"surgery": {f"{c}|{r}": float(v) for (c, r), v in state.surgery.items()} if state else {},
 		"oncall": {k: float(v) for k, v in state.oncall.items()} if state else {},
+	}
+
+
+@frappe.whitelist()
+def suggest_run_inputs(costing_date=None, fiscal_year=None, accounting_import=None):
+	"""YC-18: tỷ lệ ngân sách và hệ số quỹ trực đề xuất theo đầu vào đang chọn trên form, trước khi lưu lần tính."""
+	from normcore.nc_costing.doctype.nc_costing_run import allowance_inputs
+
+	if not (frappe.has_permission(RUN, "create") or frappe.has_permission(RUN, "write")):
+		frappe.throw(_("Bạn không có quyền lập lần tính giá"), frappe.PermissionError)
+	if accounting_import:
+		frappe.has_permission("NC Accounting Import", "read", doc=accounting_import, throw=True)
+	found = allowance_inputs.suggest(
+		frappe._dict(
+			costing_date=costing_date or None,
+			fiscal_year=cint(fiscal_year) or None,
+			accounting_import=accounting_import or None,
+		)
+	)
+	group = found["autonomy_group"]
+	return {
+		"group": group or "",
+		"fixed_pct": bool(group and allowance.self_decide(group)),
+		"surgery_state_pct": found["surgery_state_pct_suggested"],
+		"oncall_factor": found["oncall_factor_suggested"],
 	}
 
 

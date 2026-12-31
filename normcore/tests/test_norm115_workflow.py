@@ -98,6 +98,8 @@ class TestNorm115EmptySections(FrappeTestCase):
 
 	def test_mot_phan_trong_chan_ca_bon_hanh_dong_va_neu_ten_phan(self):
 		titles = dict(proc_api.SECTIONS)
+		service = frappe.db.get_value("NC Technical Service", self.proc.technical_service, "service_name")
+		who = f"{service} ({self.proc.name}):"  # NORM-117 YC-25: câu báo mở đầu bằng tên, mã quy trình
 		for state, action, extra, _next in self.STEPS:
 			for field in SECTION_FIELDS:
 				with self.subTest(action=action, field=field):
@@ -106,7 +108,8 @@ class TestNorm115EmptySections(FrappeTestCase):
 					with self.assertRaises(frappe.ValidationError) as cm:
 						wf.apply_action(self.proc.name, action, **extra)
 					self.assertEqual(
-						str(cm.exception), f'Phần {titles[field]} còn trống; không áp dụng thì ghi "Không có"'
+						str(cm.exception),
+						f'{who}<br>Phần {titles[field]} còn trống; không áp dụng thì ghi "Không có"',
 					)
 					self.assertEqual(self._state(), state)
 

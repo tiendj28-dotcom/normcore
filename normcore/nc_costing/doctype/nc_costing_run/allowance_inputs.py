@@ -79,14 +79,15 @@ def _same(field, a, b) -> bool:
 
 def _resolve(run, prev, field, suggested, label):
 	"""Ô để trống, hoặc đang theo số đề xuất cũ mà người dùng không sửa, thì theo số đề xuất mới; khác thì phải có lý do.
-	Tỷ lệ 0% là số người dùng nhập, không phải ô trống; hệ số 0 thì không có nghĩa nên lúc tạo vẫn coi là trống."""
+	Số 0 là số người dùng nhập, không phải ô trống: tỷ lệ 0% được nhận kèm lý do, hệ số 0 bị từ chối (YC-38)."""
 	value, reason_field = run.get(field), f"{field}_reason"
 	untouched = prev is not None and _same(field, value, prev.get(field))
 	followed = prev is not None and _same(field, prev.get(field), prev.get(f"{field}_suggested"))
-	blank = value is None or (field == FACTOR and prev is None and not flt(value))
-	if blank or (untouched and followed):
+	if value is None or (untouched and followed):
 		run.set(field, suggested)
 		run.set(reason_field, None)
+	elif field == FACTOR and flt(value) <= 0:
+		frappe.throw(_("{0} phải lớn hơn 0").format(label))
 	elif _same(field, value, suggested):
 		run.set(reason_field, None)
 	elif not (run.get(reason_field) or "").strip():
