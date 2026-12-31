@@ -162,3 +162,9 @@ def test_YC17_31_ten_dung_trong_man_deu_duoc_tra_ra():
 	} == {}
 	mau = '<template><p v-if="a">{{ b }}</p></template>\n<script>\nexport default {\n\tsetup() {\n\t\tconst a = computed(() => 1);\n\t\tconst b = ref(2);\n\t\treturn {\n\t\t\tb,\n\t\t};\n\t},\n};\n'
 	assert _chua_tra_ra(mau) == ["a"]
+
+
+def test_YC15_bao_thieu_cau_hinh_thi_co_nut_mo_tham_so():
+	r = scenario("run_settings")
+	assert r["admin"] == [True, False, False]
+	assert r["finance"] == [False, False, False]

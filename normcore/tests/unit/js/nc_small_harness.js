@@ -166,6 +166,16 @@ const run = {
 		await wait();
 		return { cost: o.own(other), norm: o.own(norm).map((r) => r.name) };
 	},
+	// NORM-117 YC-15: báo thiếu cấu hình thì có nút mở, chỉ với người vào được Tham số vận hành
+	run_settings() {
+		let allowed = true;
+		const o = load("views/finance/TcRuns.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "routes.js": { canOpen: (s) => allowed && s === "qt.ts" }, "api.js": { call: async () => ({}), getList: async () => [], setValue: async () => ({}) } }).default.setup({ arg: "", readOnly: false });
+		const ask = (may) => {
+			allowed = may;
+			return ["Chưa chạy được: khai Nhóm tự chủ tài chính ở Tham số vận hành, mục Phân loại đơn vị", "Lỗi khác", ""].map(o.needsSettings);
+		};
+		return { admin: ask(true), finance: ask(false) };
+	},
 	// hàng chờ hội đồng: chỉ người có nút mới thấy "chờ bạn quyết định"
 	async council() {
 		let now = [];

@@ -7,7 +7,7 @@ Công thức tính giá chỉ đổi ở YC-12. `docs/golden/` và quyền khôn
 | YC-12 | Hệ số quỹ trực luôn lấy tiền ăn ở mức nhà nước; ô tiền ăn không còn ở bộ mức của đơn vị | `costing/allowance.py`, `nc_allowance_rate_set.py` | `test_feat040_allowance.py` |
 | YC-13 | Phụ lục II ghi số tiền ngân sách nhà nước đã trừ ở dòng "Phụ cấp phẫu thuật, thủ thuật" | `exports/annex.py`, `api/export.py` | `test_norm117_logic.py`, `test_feat040_allowance.py` |
 | YC-14 | Bộ mức phụ cấp liên kết văn bản trong thư viện, bấm mở được | `nc_allowance_rate_set.py`, `NcField.vue` | `test_feat040_allowance.py` |
-| YC-15 | Thiếu nhóm tự chủ khi chạy tính giá thì có nút "Mở Tham số vận hành" với người mở được màn đó | `TcRuns.vue` | Chưa có test, chưa dựng được ca lỗi này trên máy thử |
+| YC-15 | Thiếu nhóm tự chủ khi chạy tính giá thì có nút "Mở Tham số vận hành" với người mở được màn đó | `TcRuns.vue` | `test_norm117_logic.py` |
 | YC-16 | Quản trị bỏ trống được nhóm tự chủ, bắt buộc nhập lý do mới | `nc_settings.py` | `test_feat040_allowance.py` |
 | YC-17, 31 | Bộ định mức nháp và đã khóa thiếu dòng phụ cấp có một thông báo, kèm nút thêm dòng hoặc tạo phiên bản mới | `NormSet.vue` | `test_norm117_logic.py`, xem trên trình duyệt |
 | YC-18 | Form lần tính hiện tỷ lệ ngân sách và hệ số quỹ trực đề xuất, đổi theo số kế toán, năm và ngày tính giá | `api/allowance.py`, `RunSuggest.vue` | `test_feat040_allowance.py` |
@@ -52,6 +52,16 @@ Trước đây mỗi dòng chi phí là một lệnh ghi, chiếm phần lớn t
 | `test_norm115_ai_split.py::test_N4_nhuom_gram_moi_thao_tac_mot_buoc` | YC-28: tách "Tiến hành kỹ thuật" thành bước riêng, tên "Tẩy màu…" không còn cụt ở "rửa n" |
 | `test_exports_golden.py::test_phu_luc_iv_phan_bo_khop_golden` | YC-20: cột Nội dung in tên thay mã. Số tiền so khớp giữ nguyên |
 | `test_norm115_workflow.py::test_mot_phan_trong_chan_ca_bon_hanh_dong_va_neu_ten_phan` | YC-25: câu báo có thêm dòng đầu là tên và mã quy trình; vẫn so khớp nguyên câu |
+
+## Công cụ dọn dữ liệu thử (mục 6 của phiếu)
+
+`core/cleanup_trial.py`, test ở `core/test_cleanup_trial.py`. Chỉ chạy tay trên máy chủ, **sau khi đợt 3 và 4 được nghiệm thu**:
+
+1. `bench --site <site> execute normcore.core.cleanup_trial.show` in danh sách sẽ xóa, danh sách giữ lại để hỏi và mã xác nhận. Không ghi gì.
+2. `bench --site <site> backup`
+3. `bench --site <site> execute normcore.core.cleanup_trial.run --kwargs "{'confirm': '<mã>'}"`
+
+Lệnh xóa từ chối khi danh sách đã khác lúc xem hoặc không có bản sao lưu trong 2 giờ. Dữ liệu GV, AB-, văn bản LD-00012, bộ mức nhà nước và tài khoản không bị xóa. Bản ghi thử còn được dữ liệu khác dùng thì giữ lại và nêu ra. Mã bắt đầu bằng "THU" mà liền chữ cái khác, như "THUOC-01", không bị coi là dữ liệu thử.
 
 ## Việc sau khi triển khai
 
