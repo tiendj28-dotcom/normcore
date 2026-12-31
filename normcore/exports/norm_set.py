@@ -5,6 +5,7 @@ import io
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
+from normcore.costing import allowance
 from normcore.exports import meta as meta_mod
 
 NO_RUN = "Chưa có lần tính giá"
@@ -78,7 +79,16 @@ def _table(ws, headers, rows):
 		ws.append(list(r))
 
 
+def named(line: dict) -> dict:
+	"""Dòng Phụ cấp theo ca không có nguồn lực: hiện vai trò; cột số lượng là số người (FEAT-040)."""
+	if line.get("labor_basis") != allowance.PER_CASE:
+		return line
+	role = allowance.ROLE_LABEL.get(line.get("allowance_role"), "")
+	return {**line, "resource_label": f"{allowance.LINE_LABEL} · {role}"}
+
+
 def build_workbook(data: dict, meta: dict | None = None) -> bytes:
+	data = {**data, "lines": [named(x) for x in data.get("lines") or ()]}
 	wb = Workbook()
 	ws = wb.active
 	ws.title = "Bộ định mức"

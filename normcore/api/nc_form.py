@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from normcore.api.allowance import is_system
 from normcore.core import permissions as scope
 from normcore.core.plain import strip_codes
 from normcore.nc_costing.doctype.nc_costing_parameter_set.nc_costing_parameter_set import is_in_use
@@ -58,6 +59,7 @@ FORMS = {
 	"NC Price Category": {},
 	"NC Cost Center": {},
 	"NC Costing Parameter Set": {"frozen": is_in_use},
+	"NC Allowance Rate Set": {"frozen": is_system},
 	"NC Service Volume": {},
 	"NC Test System Volume": {
 		"hints": dict.fromkeys(
@@ -81,6 +83,10 @@ FORMS = {
 	"NC Costing Run": {
 		"filters": {"accounting_import": {"status": "Đã chốt"}},
 		"skip": ("progress", "run_warnings", "allocation_warnings", "snapshot_file", "snapshot_hash"),
+		"lock": dict.fromkeys(
+			("surgery_state_pct", "surgery_state_pct_reason"),
+			"eval:['Nhóm 1', 'Nhóm 2'].includes(doc.autonomy_group)",  # FR-COST-034: cố định 0%
+		),
 		"frozen": lambda name: frappe.db.get_value("NC Costing Run", name, "status") not in EDITABLE_INPUTS,
 	},
 	"NC Benchmark Facility": {},

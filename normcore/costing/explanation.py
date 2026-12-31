@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from normcore.core.plain import strip_codes
 from normcore.costing.allocation import VOLUME_WARNING
+from normcore.costing.allowance import CLASS_LABEL, ROLE_LABEL
 from normcore.costing.engine import _STALE, _UNVERIFIED, COMPONENT_LABEL
 
 ALLOCATION_LABEL = "Chi phí phân bổ"
@@ -22,6 +23,8 @@ BASIS_LABEL = {
 
 # Dòng phân bổ mang mã loại chi phí, không phải mã cấu phần
 CATEGORY_LABEL = {
+	"LABOR_SURGERY": "Phụ cấp phẫu thuật, thủ thuật",
+	"LABOR_ONCALL": "Phụ cấp trực",
 	"DRUG_SUPPLY": "Thuốc, vật tư",
 	"DEPRECIATION": "Khấu hao",
 	"UTILITY": "Điện, nước",
@@ -83,6 +86,25 @@ def direct_by_step(lines):
 	]
 
 
+def allowance_detail(line) -> dict | None:
+	"""FR-COST-040: các số của một dòng Phụ cấp theo ca; dòng khác trả None. `line` là engine.CostLine."""
+	if not line.allowance_role:
+		return None
+	return {
+		"allowance_class": line.allowance_class,
+		"class_label": CLASS_LABEL.get(line.allowance_class, line.allowance_class),
+		"role_label": ROLE_LABEL.get(line.allowance_role, line.allowance_role),
+		"people": float(line.applied_qty or 0),
+		"rate": float(line.unit_rate or 0),
+		"state_rate": float(line.state_rate or 0),
+		"rate_set": line.rate_set,
+		"rate_set_label": line.rate_source,
+		"gross_amount": float(line.gross_amount or 0),
+		"state_funded_amount": float(line.state_funded_amount or 0),
+		"amount": float(line.amount or 0),
+	}
+
+
 def basis_label(rate_source):
 	""" "Cấp 2 · LABOR_MIN" → "Cấp 2 · Phút nhân công"; chuỗi lạ giữ nguyên."""
 	if not rate_source or "·" not in rate_source:
@@ -101,7 +123,7 @@ def structure_rows(direct_parts, alloc_total, full_cost):
 	`direct_parts`: [(mã thành phần, số tiền)]; thành phần bằng 0 bị bỏ. Tổng tỷ trọng đủ 100% khi các phần
 	cộng lại bằng giá thành.
 	"""
-	rows = [(name, COMPONENT_LABEL[name], Decimal(str(amount))) for name, amount in direct_parts if amount]
+	rows = [(name, component_label(name), Decimal(str(amount))) for name, amount in direct_parts if amount]
 	if alloc_total and Decimal(str(alloc_total)) > 0:
 		rows.append(("ALLOCATION", ALLOCATION_LABEL, Decimal(str(alloc_total))))
 	total = Decimal(str(full_cost or 0))

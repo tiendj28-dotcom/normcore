@@ -17,7 +17,7 @@ from normcore.api import scenario_norm as norm_api
 from normcore.benchmark import scenario as sc_logic
 from normcore.core import notify, permissions
 from normcore.costing import snapshot
-from normcore.nc_costing.doctype.nc_costing_run import writer
+from normcore.nc_costing.doctype.nc_costing_run import allowance_inputs, writer
 
 RUN, COST, ADJ, PCR, PROC = (
 	"NC Costing Run",
@@ -37,6 +37,8 @@ INPUT_COPY = (
 	"price_category",
 	"volume_scenario",
 	"compliance_allocation_mode",
+	*allowance_inputs.DERIVED,
+	*allowance_inputs.INPUTS,
 )
 CHANGE_COLS = (
 	"technical_service",

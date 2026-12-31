@@ -24,7 +24,7 @@ tr.full td{font-weight:bold}
 {% for s in g.steps %}
 <tr class="step"><td colspan="4">{{ s.label }}</td><td class="n">{{ s.total }}</td><td colspan="2"></td></tr>
 {% for l in s.lines %}
-<tr><td>{{ l.line }}</td><td>{{ l.resource }}</td><td class="n">{{ l.qty }}</td><td class="n">{{ l.rate }}</td><td class="n">{{ l.amount }}</td><td>{{ l.source }}</td><td>{{ l.warning }}</td></tr>
+<tr><td>{{ l.line }}</td><td>{{ l.resource }}{% if l.detail %}<br><small>{{ l.detail }}</small>{% endif %}</td><td class="n">{{ l.qty }}</td><td class="n">{{ l.rate }}</td><td class="n">{{ l.amount }}</td><td>{{ l.source }}</td><td>{{ l.warning }}</td></tr>
 {% endfor %}{% endfor %}{% endfor %}
 </table>
 <h2>Chi phí phân bổ</h2>
