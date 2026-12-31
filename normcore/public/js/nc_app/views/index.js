@@ -33,6 +33,8 @@ import PromptVersion from "./admin/PromptVersion.vue";
 import VbMappings from "./admin/VbMappings.vue";
 import KsAudit from "./audit/KsAudit.vue";
 import Recon from "./finance/Recon.vue";
+import SurgeryRates from "./finance/SurgeryRates.vue";
+import OncallRates from "./finance/OncallRates.vue";
 import ParamCopy from "./finance/ParamCopy.vue";
 import BenchPrice from "./finance/BenchPrice.vue";
 import BenchFacility from "./finance/BenchFacility.vue";
@@ -68,12 +70,13 @@ const DEPT = { doctype: "NC Department", titleField: "department_name" };
 const SERVICE = { doctype: "NC Technical Service", titleField: "service_name" };
 const ACTIVE = [["is_active", "Đang dùng", [[1, "Có"], [0, "Không"]]]];
 const STAGE = ["stage", "Tình trạng", [["no_procedure", "Chưa có quy trình"], ["procedure", "Có quy trình"], ["norm_locked", "Có định mức đã khóa"], ["costed", "Đã tính giá"], ["price_approved", "Đã duyệt giá"]], (stage, now) => call("normcore.api.home.services_in_stage", { stage, department: now["departments.department"] || null })];
-const LEVELS = { LABOR: "Nhân công", DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", UTILITY: "Điện, nước, tiện ích", MANAGEMENT: "Quản lý", EXCLUDED: "Loại trừ" };
+const LEVELS = { LABOR: "Nhân công", LABOR_SURGERY: "Phụ cấp phẫu thuật, thủ thuật", LABOR_ONCALL: "Phụ cấp trực", DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", UTILITY: "Điện, nước, tiện ích", MANAGEMENT: "Quản lý", EXCLUDED: "Loại trừ" };
 const rec = (screen, ...tabs) => ({ component: NcRecords, props: { screen, tabs } });
 
 // Các loại dữ liệu dùng lại ở nhiều màn (NORM-115 T61). `key` của tab đầu không nằm trong địa chỉ.
 const PARAMS = { key: "ts", tab: "Bộ tham số", doctype: "NC Costing Parameter Set", label: "bộ tham số", after: ParamCopy, frozenText: "Bộ tham số đã dùng trong lần tính giá đã khóa nên không sửa được. Nhân bản bộ này để sửa.", list: { title: "Bộ tham số", sub: "Bộ tham số tính giá; bộ đã dùng cho lần tính khóa không sửa được.", columns: [["title", "Tên bộ"], ["effective_from", "Hiệu lực từ", "date"]], extra: { label: "Sửa được", load: (names) => call("normcore.api.nc_form.get_frozen", { doctype: "NC Costing Parameter Set", names }), format: (v) => (v ? __("Không, đã dùng cho lần tính khóa") : __("Có")) } } };
 const PRICE_CATEGORY = { key: "loai", tab: "Loại giá", doctype: "NC Price Category", label: "loại giá", list: { title: "Loại giá", sub: "Loại giá và cấp phê duyệt.", columns: [["category_name", "Loại giá"], ["approval_authority", "Cấp phê duyệt"], ["include_depreciation", "Có khấu hao", "check"], ["include_accumulation", "Có tích lũy", "check"]] } };
+const ALLOWANCE = { key: "pc", tab: "Mức phụ cấp", doctype: "NC Allowance Rate Set", label: "bộ mức phụ cấp", tables: { surgery_rates: SurgeryRates, oncall_rates: OncallRates }, intro: "Mức phụ cấp phẫu thuật, thủ thuật và phụ cấp trực của đơn vị theo quy chế chi tiêu nội bộ. Hai bộ mức nhà nước đã có sẵn, chỉ để tra.", frozenText: "Bộ mức nhà nước nạp sẵn, chỉ đọc.", list: { title: "Mức phụ cấp", sub: "Mức phụ cấp phẫu thuật, thủ thuật và phụ cấp trực: của nhà nước và của đơn vị.", orderBy: "effective_from desc", columns: [["title", "Bộ mức"], ["source", "Nguồn"], ["doc_no", "Số văn bản"], ["effective_from", "Hiệu lực từ", "date"], ["effective_to", "Hiệu lực đến", "date"]] } };
 const TECH_SERVICE = { key: "dau", tab: "Dịch vụ kỹ thuật", doctype: "NC Technical Service", label: "dịch vụ kỹ thuật", after: ServiceExtra, intro: "Dịch vụ thuộc danh mục QĐ 2538: chọn chuyên khoa để lọc mã rồi chọn mã, hoặc tìm thẳng mã; chuyên khoa, tên, phân loại, STT chung và mã cũ tự lấy theo danh mục. Dịch vụ ngoài danh mục thì tích ô Ngoài danh mục rồi nhập tên.", list: { title: "Danh mục kỹ thuật", sub: "Dịch vụ kỹ thuật theo chuyên khoa.", columns: [["service_name", "Dịch vụ"], ["service_code", "Mã dịch vụ"], ["specialty", "Chuyên khoa"], ["is_active", "Đang dùng", "check"]], filters: [...ACTIVE, STAGE], extra: { label: "Tình trạng", load: (services) => call("normcore.api.home.get_service_stages", { services }), format: (v) => v.label } } };
 const JOB_TITLE = { key: "cd", tab: "Chức danh", doctype: "NC Job Title", label: "chức danh", list: { title: "Chức danh", sub: "Chức danh dùng cho chi phí nhân công.", columns: [["job_title_name", "Chức danh"], ["job_group", "Nhóm"]] } };
 const COST_CENTER = { key: "tt", tab: "Trung tâm chi phí", doctype: "NC Cost Center", label: "trung tâm chi phí", list: { title: "Trung tâm chi phí", sub: "Trung tâm chi phí theo sổ kế toán.", columns: [["cost_center_name", "Trung tâm chi phí"], ["center_type", "Loại"]] } };
@@ -121,7 +124,7 @@ export const VIEWS = {
 		{ key: "qd", tab: "Danh mục QĐ 2538", doctype: "NC Technique Catalog", label: "kỹ thuật trong danh mục", create: false, list: { title: "Danh mục QĐ 2538", sub: "Danh mục kỹ thuật của Bộ Y tế, chỉ để tra.", orderBy: "name asc", columns: [["technique_name", "Kỹ thuật"], ["chapter", "Chương"], ["moh_stt", "STT chung"], ["legacy_codes", "Mã TT 43/21"], ["pttt_class", "Phân loại PTTT"]] } },
 		SPECIALTY),
 	"qt.mau": { component: NcRecords, props: { screen: "qt.mau", tabs: [{ key: "dau", doctype: "NC Norm Template", label: "mẫu định mức", intro: "Mẫu có sẵn của Hóa sinh, Miễn dịch chưa bật dùng: rà các khoản mục rồi mới bật Đang dùng.", list: { title: "Mẫu định mức", sub: "Mẫu định mức cận lâm sàng.", columns: [["template_code", "Mã mẫu"], ["cls_group", "Nhóm"], ["is_active", "Đang dùng", "check"]], filters: [["is_active", "Đang dùng", [[1, "Có"], [0, "Không"]]]] } }] } },
-	"tc.dv.ts": rec("tc.dv.ts", PARAMS, PRICE_CATEGORY, JOB_TITLE),
+	"tc.dv.ts": rec("tc.dv.ts", PARAMS, ALLOWANCE, PRICE_CATEGORY, JOB_TITLE),
 	"tc.dv.sl": rec("tc.dv.sl",
 		{ key: "sl", tab: "Sản lượng", doctype: "NC Service Volume", label: "sản lượng", list: { title: "Sản lượng", sub: "Sản lượng theo dịch vụ, khoa, kịch bản.", columns: [["technical_service", "Dịch vụ"], ["fiscal_year", "Năm"], ["department", "Khoa"], ["scenario", "Kịch bản"], ["volume", "Sản lượng", "num"]], filters: [["scenario", "Kịch bản", SCENARIOS]] } },
 		{ key: "pb", tab: "Quy tắc phân bổ", doctype: "NC Allocation Rule", label: "quy tắc phân bổ", list: { title: "Quy tắc phân bổ", sub: "Loại chi phí nào chia theo tiêu chí nào.", columns: [["rule_name", "Quy tắc"], ["level", "Cấp phân bổ"], ["cost_category", "Loại chi phí", "map", LEVELS], ["driver", "Tiêu chí"], ["cost_center", "Trung tâm chi phí"]] } },
@@ -159,7 +162,7 @@ export const VIEWS = {
 	"tc.gia.tc": rec("tc.gia.tc", ...BENCH),
 	"tv.gtc": rec("tv.gtc", ...BENCH),
 	"qt.nd": { component: NcRecords, props: { screen: "qt.nd", tabs: [{ key: "dau", tab: "Khoa", doctype: "NC Department", label: "khoa", after: DeptUsers, list: { title: "Khoa và người dùng", sub: "Khoa, trưởng khoa; gán người dùng vào khoa.", columns: [["department_code", "Mã"], ["department_name", "Khoa"], ["department_type", "Loại"], ["head_user", "Trưởng khoa"], ["is_active", "Đang dùng", "check"]], filters: ACTIVE } }, { key: "tk", tab: "Người dùng", component: NcUsers, detail: NcUserForm, detailNew: true }] } },
-	"qt.dm": rec("qt.dm", COST_CENTER, { ...TECH_SERVICE, key: "dv" }, JOB_TITLE, PRICE_CATEGORY, PARAMS, EQUIPMENT_TYPE, SPECIALTY),
+	"qt.dm": rec("qt.dm", COST_CENTER, { ...TECH_SERVICE, key: "dv" }, JOB_TITLE, PRICE_CATEGORY, PARAMS, ALLOWANCE, EQUIPMENT_TYPE, SPECIALTY),
 	"tc.dv.kt": rec("tc.dv.kt",
 		{ key: "sl", tab: "Số liệu kế toán", component: TcAccounting, detail: TcAccounting },
 		{ key: "ax", tab: "Ánh xạ tài khoản", doctype: "NC Account Mapping", label: "ánh xạ tài khoản", list: { title: "Ánh xạ tài khoản", sub: "Tài khoản bắt đầu bằng tiền tố nào thì thuộc loại chi phí nào.", columns: [["account_prefix", "Tiền tố tài khoản"], ["accounting_regime", "Chế độ kế toán"], ["cost_category", "Loại chi phí", "map", LEVELS], ["note", "Ghi chú"]] } }),

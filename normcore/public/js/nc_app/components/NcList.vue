@@ -330,7 +330,7 @@ export default {
 			if (c[2] === "num") return nq(v);
 			if (c[2] === "date") return ngay(v);
 			if (c[2] === "check") return +v ? __("Có") : __("Không");
-			if (fieldOf(c[0]).fieldtype === "Select") return optionLabel(v);
+			if (fieldOf(c[0]).fieldtype === "Select") return optionLabel(v, c[0]);
 			return typeof v === "string" ? boMa(v) : v;
 		};
 		return {
@@ -341,7 +341,7 @@ export default {
 			ownFilters: computed(() => props.filters),
 			condFields: computed(() => (spec.value ? [...spec.value.fields, ...spec.value.child_fields] : [])),
 			choices: (f) => String(f.options || "").split("\n").map((x) => x.trim()).filter(Boolean),
-			show: (f, o) => ((m) => (m[o] ? __(m[o]) : optionLabel(o)))((props.columns.find((c) => c[0] === f.fieldname && c[2] === "map") || [])[3] || {}),
+			show: (f, o) => ((m) => (m[o] ? __(m[o]) : optionLabel(o, f.fieldname)))((props.columns.find((c) => c[0] === f.fieldname && c[2] === "map") || [])[3] || {}),
 			editOf: (name) => spec.value.editable.find((f) => f.fieldname === name),
 			canEditMany: computed(() => !props.readOnly && !!spec.value && spec.value.editable.length > 0),
 			canDeleteMany: computed(() => !props.readOnly && !!spec.value && spec.value.can_delete),

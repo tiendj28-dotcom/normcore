@@ -15,6 +15,7 @@
 			<small class="mut">{{ modelValue === false ? __("Khóa đang lưu sẽ bị xóa khi lưu.") : f.has_value ? __("Đang có khóa. Để trống thì giữ nguyên.") : __("Chưa có khóa.") }}</small>
 			<button v-if="f.has_value" type="button" class="b s" @click.prevent="$emit('update:modelValue', modelValue === false ? '' : false)">{{ modelValue === false ? __("Giữ khóa đang lưu") : __("Xóa khóa đang lưu") }}</button></template>
 		<input v-else type="text" :value="modelValue || ''" @input="$emit('update:modelValue', $event.target.value)" />
+		<small v-if="note" class="note i" role="status">{{ note }}</small>
 		<small v-if="hint" class="mut">{{ hint }}</small>
 	</label>
 </template>
@@ -41,6 +42,7 @@ export default {
 		required: Boolean,
 		title: { type: String, default: "" }, // tên của bản ghi liên kết đang chọn
 		row: { type: Object, default: () => ({}) }, // bản ghi (hoặc dòng) chứa ô này: lọc ô chọn theo ô khác
+		note: { type: String, default: "" }, // câu hiện theo giá trị đang chọn
 		linkDoctype: { type: String, default: "" }, // DocType của trường Dynamic Link
 	},
 	emits: ["update:modelValue"],
@@ -49,7 +51,7 @@ export default {
 		const fileError = ref("");
 		const linkTo = computed(() => (props.f.fieldtype === "Link" ? props.f.options : props.f.fieldtype === "Dynamic Link" ? props.linkDoctype : ""));
 		return {
-			uploading, fileError, linkTo, optionLabel, dg, read: readNumber, __,
+			uploading, fileError, linkTo, optionLabel: (v) => optionLabel(v, props.f.fieldname), dg, read: readNumber, __,
 			user: computed(() => linkTo.value === "User"),
 			findUser: async (txt) => (await call("normcore.api.nc_form.search_users", { txt })).map((u) => ({ name: u.name, title: u.full_name })),
 			// Mã yêu cầu trong mô tả trường dành cho người làm phần mềm, không hiện cho người dùng.
@@ -72,7 +74,7 @@ export default {
 				if (props.f.fieldtype === "Date") return ngay(v);
 				if (props.f.fieldtype === "Datetime") return ngayGio(v);
 				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : nq(readNumber(v));
-				return props.f.fieldtype === "Select" ? optionLabel(v) : LONG.includes(props.f.fieldtype) ? boMa(v) : v;
+				return props.f.fieldtype === "Select" ? optionLabel(v, props.f.fieldname) : LONG.includes(props.f.fieldtype) ? boMa(v) : v;
 			}),
 			upload: async (e) => {
 				const file = e.target.files[0];

@@ -32,7 +32,7 @@
 					<thead><tr><th class="num">{{ __("Dòng") }}</th><th>{{ __("Tài khoản") }}</th><th>{{ __("Trung tâm chi phí") }}</th><th class="num">{{ __("Số tiền") }}</th><th>{{ __("Loại chi phí") }}</th><th>{{ __("Lý do sửa") }}</th><th v-if="canEdit"></th></tr></thead>
 					<tbody>
 						<template v-for="l in lines.slice(start, start + 50)" :key="l.name">
-							<tr :class="{ wa: !l.cost_category && !l.is_excluded }"><td class="num">{{ l.idx }}</td><td><NcName :name="l.account_name" :code="l.account_code" /></td><td>{{ l.cost_center }}</td><td class="num">{{ dg(l.amount) }}</td><td><span v-if="l.is_excluded" class="tag">{{ CAT.EXCLUDED }}</span><span v-else-if="!l.cost_category" class="tag w">{{ __("Chưa gán") }}</span><template v-else>{{ CAT[l.cost_category] }}</template></td><td>{{ l.change_reason || "—" }}<small v-if="l.changed_by" class="mut"> · {{ data.who[l.changed_by] || l.changed_by }}</small></td>
+							<tr :class="{ wa: !l.cost_category && !l.is_excluded }"><td class="num">{{ l.idx }}</td><td><NcName :name="l.account_name" :code="l.account_code" /><small v-if="l.labor_item || l.funding_source" class="mut"><br />{{ [l.labor_item, l.funding_source].filter(Boolean).join(" · ") }}</small></td><td>{{ l.cost_center }}</td><td class="num">{{ dg(l.amount) }}</td><td><span v-if="l.is_excluded" class="tag">{{ CAT.EXCLUDED }}</span><span v-else-if="!l.cost_category" class="tag w">{{ __("Chưa gán") }}</span><template v-else>{{ CAT[l.cost_category] }}</template></td><td>{{ l.change_reason || "—" }}<small v-if="l.changed_by" class="mut"> · {{ data.who[l.changed_by] || l.changed_by }}</small></td>
 								<td v-if="canEdit"><button type="button" class="b s" @click="edit = { row: l.name, cat: l.is_excluded ? 'EXCLUDED' : l.cost_category || '', why: '' }">{{ __("Sửa") }}</button></td></tr>
 							<tr v-if="edit && edit.row === l.name"><td colspan="7"><form class="form-grid" @submit.prevent="saveLine">
 								<label>{{ __("Loại chi phí") }} *<select v-model="edit.cat"><option value="">—</option><option v-for="(v, k) in CAT" :key="k" :value="k">{{ v }}</option></select></label>
@@ -87,7 +87,7 @@ import { nameMap } from "../../names.js";
 import { dg, n0 } from "../../format.js";
 import { __ } from "../../i18n.js";
 
-const CAT = { LABOR: "Nhân công", DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", UTILITY: "Điện, nước, tiện ích", MANAGEMENT: "Quản lý", EXCLUDED: "Loại trừ" };
+const CAT = { LABOR: "Nhân công", LABOR_SURGERY: "Phụ cấp phẫu thuật, thủ thuật", LABOR_ONCALL: "Phụ cấp trực", DRUG_SUPPLY: "Thuốc, vật tư", DEPRECIATION: "Khấu hao", UTILITY: "Điện, nước, tiện ích", MANAGEMENT: "Quản lý", EXCLUDED: "Loại trừ" };
 const REGIMES = ["Hành chính sự nghiệp", "Doanh nghiệp"];
 // tc.dv.kt (SCR-DSK-020; NORM-115 T4): NC Accounting Import; tóm tắt, gán lại, đọc lại, chốt qua normcore.api.accounting.
 export default {

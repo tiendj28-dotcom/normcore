@@ -29,6 +29,7 @@ const BY_DOCTYPE = {
 	"NC Equipment": ["nl.tb"],
 	"NC Room": ["nl.tb/phong:"],
 	"NC Costing Parameter Set": ["tc.dv.ts"],
+	"NC Allowance Rate Set": ["tc.dv.ts/pc:", "qt.dm/pc:"],
 	"NC Accounting Import": ["tc.dv.kt"],
 	"NC Equipment Compliance": ["nl.hs"],
 	"NC Benchmark Price": ["tc.gia.tc", "tv.gtc"],

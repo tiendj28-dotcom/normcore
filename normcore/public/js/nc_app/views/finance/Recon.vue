@@ -39,7 +39,7 @@
 							<template v-for="l in g.rows" :key="l.name">
 								<tr :class="{ wa: l.needs_explanation }">
 									<td v-for="c in g.cols" :key="c[0]" :class="c[2] ? 'num' : ''"><NcName v-if="c[3]" :name="l[c[3]]" :code="l[c[0]] || '—'" /><template v-else>{{ c[2] ? c[2](l[c[0]]) : l[c[0]] || "—" }}</template></td>
-									<td><span v-if="l.needs_explanation" class="tag w">{{ __("Cần giải trình") }}</span><span v-else-if="l.over_tolerance" class="tag">{{ __("Vượt ngưỡng") }}</span><span v-else-if="l.below_books" class="tag t">{{ __("Thấp hơn sổ, đã phân bổ gián tiếp") }}</span> <span v-if="l.recon_status === OPEN" class="tag">{{ OPEN }}</span> <span class="pre">{{ l.explanation || "" }}</span></td>
+									<td><span v-if="l.needs_explanation" class="tag w">{{ __("Cần giải trình") }}</span><span v-else-if="l.over_tolerance && !l.display_only" class="tag">{{ __("Vượt ngưỡng") }}</span><span v-else-if="l.display_only" class="tag">{{ __("Chỉ để xem, không chặn khóa") }}</span><span v-else-if="l.below_books" class="tag t">{{ __("Thấp hơn sổ, đã phân bổ gián tiếp") }}</span> <span v-if="l.recon_status === OPEN" class="tag">{{ OPEN }}</span> <span class="pre">{{ l.explanation || "" }}</span></td>
 									<td v-if="d.can_explain && !readOnly"><button type="button" class="b s" @click="edit = edit && edit.name === l.name ? null : { name: l.name, text: l.explanation || '', must: must(l) }">{{ actOf(l) }}</button></td>
 								</tr>
 								<tr v-if="edit && edit.name === l.name"><td :colspan="g.cols.length + 2"><form class="form-grid" @submit.prevent="save">

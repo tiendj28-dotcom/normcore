@@ -27,6 +27,7 @@
 					<div><dt>{{ __("Tình trạng tính") }}</dt><dd>{{ d.header.calc_status }}</dd></div>
 					<div><dt>{{ __("Sản lượng") }}</dt><dd>{{ n0(d.header.volume) }}</dd></div>
 					<div><dt>{{ __("Chi phí trực tiếp") }}</dt><dd>{{ dg(d.header.direct_total) }}</dd></div>
+					<div v-if="d.header.surgery_state_funded"><dt>{{ __("Phụ cấp do ngân sách nhà nước bảo đảm, không tính vào giá") }}</dt><dd>{{ dg(d.header.surgery_state_funded) }}</dd></div>
 					<div><dt>{{ __("Chi phí phân bổ") }}</dt><dd>{{ dg(d.header.alloc_total) }}</dd></div>
 					<div><dt>{{ __("Giá thành đầy đủ") }}</dt><dd><b>{{ dg(d.header.full_cost) }}</b></dd></div>
 					<div><dt>{{ __("Tích lũy") }}</dt><dd>{{ dg(d.header.accumulation) }}</dd></div>
