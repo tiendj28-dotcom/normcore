@@ -2,7 +2,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from normcore.core import settings
+from normcore.core import audit, settings
+from normcore.costing import allowance
 
 POSITIVE = (
 	("min_time_study_cases", "Số ca bấm giờ tối thiểu"),
@@ -10,6 +11,7 @@ POSITIVE = (
 	("benchmark_window_months", "Cửa sổ giá tham chiếu (tháng)"),
 	("min_benchmark_facilities", "Số đơn vị tham chiếu tối thiểu"),
 )
+AUTONOMY_FIELDS = ("autonomy_group", "facility_class")
 
 
 class NCSettings(Document):
@@ -32,8 +34,36 @@ class NCSettings(Document):
 		# AMD-007-01: thư ký hội đồng phải có vai trò NC Council Member
 		if self.council_secretary and "NC Council Member" not in frappe.get_roles(self.council_secretary):
 			frappe.throw(_("Thư ký hội đồng phải là người dùng có vai trò NC Council Member"))
+		self.validate_autonomy()
+
+	def validate_autonomy(self):
+		"""FR-ADM-007, FR-ADM-008: nhóm tự chủ, văn bản phân loại, hạng cơ sở; đổi giá trị đã khai phải có lý do mới."""
+		before = self.get_doc_before_save()
+		old = {f: (before.get(f) or None) if before else None for f in AUTONOMY_FIELDS}
+		if not self.autonomy_group:
+			if old["autonomy_group"]:
+				frappe.throw(_("Chọn một trong bốn nhóm tự chủ tài chính"))
+			return
+		if self.autonomy_group not in allowance.GROUPS:
+			frappe.throw(_("Chọn một trong bốn nhóm tự chủ tài chính"))
+		missing = [
+			_(self.meta.get_label(f))
+			for f in ("autonomy_doc_no", "autonomy_doc_date", "facility_class")
+			if not str(self.get(f) or "").strip()
+		]
+		if missing:
+			frappe.throw(_("Phân loại đơn vị còn thiếu: {0}").format(", ".join(missing)))
+		changed = [f for f in AUTONOMY_FIELDS if old[f] and old[f] != self.get(f)]
+		reason = (self.autonomy_change_reason or "").strip()
+		if changed and (not reason or reason == (before.autonomy_change_reason or "").strip()):
+			frappe.throw(_("Nhập lý do thay đổi nhóm tự chủ hoặc hạng cơ sở y tế"))
+		if "autonomy_group" in changed:
+			self.flags.nc_group_changed = True
 
 	def on_update(self):
+		audit.log_config(self)
+		if self.flags.nc_group_changed:
+			self.warn_lowered_rates()
 		# TC-CLS-28: đổi số ngày nhắc thì trạng thái hồ sơ tính lại ngay (ASM-101)
 		before = self.get_doc_before_save()
 		if before is not None and before.compliance_reminder_days == self.compliance_reminder_days:
@@ -41,3 +71,17 @@ class NCSettings(Document):
 		from normcore.api.compliance import refresh_all_statuses
 
 		refresh_all_statuses()
+
+	def warn_lowered_rates(self):
+		"""FR-ADM-008, TC-ALW-09: chuyển sang Nhóm 3, 4 khi đang có mức vượt thì vẫn lưu và liệt kê mức sẽ bị hạ."""
+		from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set import lowered_rates
+
+		rows = lowered_rates(self.autonomy_group)
+		if rows:
+			frappe.msgprint(
+				_("Khi tính giá, các mức sau của đơn vị được hạ về mức nhà nước:")
+				+ "<br>"
+				+ "<br>".join(r["text"] for r in rows),
+				title=_("Mức phụ cấp vượt quy định"),
+				indicator="orange",
+			)

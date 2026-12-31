@@ -101,6 +101,7 @@ def ensure_norm_templates():
 
 def after_install():
 	from normcore.ai.prompts_install import ensure_default_templates
+	from normcore.nc_costing.doctype.nc_allowance_rate_set.nc_allowance_rate_set import ensure_state_rate_sets
 
 	ensure_roles()
 	ensure_workflow_states()
@@ -108,3 +109,4 @@ def after_install():
 	ensure_default_account_mapping()
 	ensure_default_templates()
 	ensure_norm_templates()
+	ensure_state_rate_sets()

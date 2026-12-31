@@ -31,12 +31,14 @@
    "fieldname": "allowance_coefficient",
    "label": "Hệ số phụ cấp được tính",
    "fieldtype": "Float",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "Không gồm phụ cấp trực, phẫu thuật, thủ thuật và chống dịch: các khoản này tính riêng."
   },
   {
    "fieldname": "other_annual_income",
    "label": "Thu nhập khác được tính (năm)",
-   "fieldtype": "Currency"
+   "fieldtype": "Currency",
+   "description": "Không gồm phụ cấp trực, phẫu thuật, thủ thuật và chống dịch: các khoản này tính riêng."
   },
   {
    "fieldname": "annual_cost_override",
@@ -60,7 +62,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-21 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Job Title Rate",

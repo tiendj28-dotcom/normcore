@@ -12,7 +12,8 @@
 				<div class="tw"><table class="t">
 					<thead><tr><th>{{ __("Khoa") }}</th><th class="num">{{ __("Tổng dịch vụ") }}</th><th v-for="s in stages" :key="s.stage" class="num">{{ s.label }}</th></tr></thead>
 					<tbody>
-						<tr v-for="r in funnel" :key="r.department"><td>{{ r.department_name }}</td><td class="num">{{ n0(r.total) }}</td><td v-for="s in r.stages" :key="s.stage" class="num" :class="{ mut: !s.count }">{{ s.no_permission ? "—" : n0(s.count) }}</td></tr>
+						<tr v-for="r in funnel" :key="r.department"><td>{{ r.department_name }}</td><td class="num">{{ n0(r.total) }}</td><td v-for="s in r.stages" :key="s.stage" class="num" :class="{ mut: !s.count }">{{ s.no_permission ? "—" : n0(s.count) }}<small v-if="s.stage === 'no_procedure' && r.not_effective" class="mut"> {{ __("({0} đã ban hành, chưa đến ngày hiệu lực)", [r.not_effective]) }}</small></td></tr>
+						<tr v-if="funnel.length > 1"><td><b>{{ __("Toàn viện, mỗi dịch vụ đếm một lần") }}</b></td><td class="num"><b>{{ n0(total) }}</b></td><td v-for="s in stages" :key="s.stage" class="num"><b>{{ s.no_permission ? "—" : n0(s.count) }}</b></td></tr>
 						<tr v-if="!funnel.length"><td :colspan="stages.length + 2" class="mut">{{ __("Chưa có dịch vụ nào gán khoa.") }}</td></tr>
 					</tbody>
 				</table></div>
@@ -68,6 +69,7 @@ export default {
 			department, state, error, reload, n0, ngay, __,
 			stages: computed(() => (data.value ? data.value.stages : [])),
 			funnel: computed(() => (data.value ? data.value.funnel.filter((r) => !department.value || r.department === department.value) : [])),
+			total: computed(() => (data.value ? data.value.stages.reduce((n, s) => n + (s.count || 0), 0) : 0)),
 			locks: computed(() => (data.value ? data.value.locks : 0)),
 			pending: computed(() => (data.value ? data.value.pending.filter((p) => personaOf(p.state) === mine).map((p) => ({ ...p, href: screenOf(p.doctype, p.name, p.state) })) : [])),
 			departments: computed(() => (data.value ? data.value.departments : [])),

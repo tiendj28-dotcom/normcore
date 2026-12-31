@@ -27,7 +27,7 @@
 			<button type="button" class="b p" :disabled="busy || !nw.run" @click="create">{{ __("Tạo phương án giá") }}</button>
 		</section>
 		<section v-else-if="d" class="card" style="flex:1 1 100%">
-			<p><span class="tag" :class="tone(d.doc.workflow_state)">{{ d.doc.workflow_state }}</span> · {{ __("Áp dụng từ") }} {{ ngay(d.doc.apply_from) }} · {{ __("{0} dịch vụ", [d.summary.count]) }}<span v-if="d.summary.adjusted"> · {{ __("{0} dòng đổi khác giá làm tròn", [d.summary.adjusted]) }}</span><span v-if="d.summary.below_cost"> · <b>{{ __("{0} dòng dưới giá thành", [d.summary.below_cost]) }}</b><template v-if="d.summary.unacked"> ({{ __("{0} dòng Giám đốc chưa xác nhận đã xem", [d.summary.unacked]) }})</template></span></p>
+			<p><span class="tag" :class="tone(d.doc.workflow_state)">{{ d.doc.workflow_state }}</span> · {{ __("Áp dụng từ") }} {{ ngay(d.doc.apply_from) }} · {{ __("{0} dịch vụ", [d.summary.count]) }}<span v-if="d.summary.adjusted"> · {{ __("{0} dòng đổi khác giá làm tròn", [d.summary.adjusted]) }}</span><span v-if="d.summary.below_cost"> · <b>{{ below }}</b><template v-if="d.summary.unacked"> ({{ __("{0} dòng Giám đốc chưa xác nhận đã xem", [d.summary.unacked]) }})</template></span></p>
 			<div v-if="rejected" class="note w"><strong>{{ __("Phương án bị trả lại") }}</strong><p class="pre">{{ rejected.text }}</p><p class="mut">{{ rejected.by }} · {{ ngayGio(rejected.on) }}</p></div>
 			<dl class="kv">
 				<div><dt>{{ __("Nguồn") }}</dt><dd><a :href="recordOf('NC Costing Run', d.source.run)">{{ d.source.run }}</a><template v-if="d.source.based_on_run"> · {{ __("Kịch bản của {0}", [d.source.based_on_run]) }}</template><template v-if="screen === 'tc.gia.pa'"> · <a :href="'#tc.gia.ss/' + encodeURIComponent(d.source.based_on_run || d.source.run)">{{ __("Bàn so sánh giá") }}</a></template></dd></div>
@@ -153,6 +153,12 @@ export default {
 		const nw = reactive({ run: isNew ? props.arg.slice(1) : "", runTitle: "", title: "", from: "" });
 		const rec = ref(null);
 		const d = computed(() => (props.arg && !isNew ? data.value : null));
+		// Tách dòng thấp hơn giá thành thật và dòng chỉ thấp do làm tròn (L4); cờ và việc Giám đốc xác nhận không đổi.
+		const below = computed(() => {
+			const low = d.value ? d.value.items.filter((i) => i.below_cost) : [];
+			const small = low.filter((i) => i.below_cost_reason === "rounding").length;
+			return [low.length > small && __("{0} dòng dưới giá thành", [low.length - small]), small && __("{0} dòng thấp hơn giá thành do làm tròn", [small])].filter(Boolean).join(", ");
+		});
 		watch(d, async (v) => v && (catName.value = (await nameMap("NC Price Category", "category_name", [v.doc.price_category]))[v.doc.price_category] || ""), { immediate: true });
 		if (nw.run) nameMap("NC Costing Run", "title", [nw.run]).then((m) => (nw.runTitle = m[nw.run] || ""));
 		// Nguồn hợp lệ (FR-PRICE-001): lần tính đã khóa, hoặc kịch bản đã tính của lần tính đã khóa. Máy chủ kiểm lại khi tạo.
@@ -208,6 +214,7 @@ export default {
 			}),
 			actions: computed(() => (d.value && !props.readOnly ? d.value.actions : [])),
 			canApprove: computed(() => !!d.value && !props.readOnly && d.value.actions.includes("Phê duyệt")),
+			below,
 			// Thanh dưới nói việc kế tiếp theo trạng thái thật (G44).
 			hint: computed(() => {
 				const st = d.value.doc.workflow_state;
@@ -218,7 +225,7 @@ export default {
 				if (st === "Đã duyệt nội bộ, chờ trình") return __("Chờ kết quả của cấp thẩm quyền: {0}.", [d.value.approval_authority || "—"]);
 				return __("Phương án đã xong.");
 			}),
-			dlgWarnings: computed(() => (d.value && ["Gửi duyệt", "Phê duyệt"].includes(dlg.value) && d.value.summary.below_cost ? [__("{0} dòng có giá đề xuất dưới giá thành", [d.value.summary.below_cost])] : [])),
+			dlgWarnings: computed(() => (d.value && ["Gửi duyệt", "Phê duyệt"].includes(dlg.value) && d.value.summary.below_cost ? [below.value] : [])),
 			ask: (a) => {
 				reason.value = dlgError.value = "";
 				picks.value = [...d.value.my_departments];

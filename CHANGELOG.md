@@ -10,6 +10,10 @@
 - PR cuối của đợt đổi `__version__` và thêm mục dưới đây trên develop; người merge gắn tag `v<phiên bản>` khi vào `main`.
 - Mục đầu tiên (mới nhất) phải trùng `__version__` (có test kiểm).
 
+## [Chưa phát hành]
+
+- FEAT-040: Phụ cấp phẫu thuật, thủ thuật và phụ cấp trực theo Nghị định 192/2026/NĐ-CP vào giá thành theo bốn nhóm tự chủ. Thêm bộ mức phụ cấp, dòng Phụ cấp theo ca trong định mức, hai cột ở tệp số kế toán, đối soát, hai dòng ở Phụ lục II và hai cột ở Phụ lục III.
+
 ## [0.1.0] - 2026-12-04
 
 Đợt sửa lỗi sau nghiệm thu 1–5.

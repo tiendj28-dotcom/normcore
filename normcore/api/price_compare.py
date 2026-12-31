@@ -13,6 +13,7 @@ from normcore.api import benchmark as benchmark_api
 from normcore.benchmark import reference as ref
 from normcore.benchmark import rules, stats
 from normcore.core import settings
+from normcore.costing import compare
 
 RUN, COST, ADJ = "NC Costing Run", "NC Service Cost", "NC Adjustment Suggestion"
 RUN_STATUSES = ("Đã tính", "Đã khóa")
@@ -459,14 +460,7 @@ def _facts(sc, run) -> rules.ServiceFacts:
 
 	inp = costing_api._input_of(costing_api._snapshot_for(run), sc.technical_service, sc.department)
 	pricing_params = loader.pricing_params(run)
-	alloc_fields = (
-		"alloc_labor",
-		"alloc_drug_supply",
-		"alloc_depreciation",
-		"alloc_utility",
-		"alloc_management",
-	)
-	alloc = {f: Decimal(str(sc.get(f) or 0)) for f in alloc_fields}
+	alloc = {f: Decimal(str(sc.get(f) or 0)) for f in compare.ALLOC_FIELDS}
 	direct_total = Decimal(str(sc.full_cost or 0)) - sum(alloc.values(), Decimal(0))
 	norm_lines = tuple(inp.lines)
 	rates_by_line = {k: v for k, v in inp.rates.items() if v is not None}

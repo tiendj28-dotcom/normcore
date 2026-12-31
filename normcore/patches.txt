@@ -20,3 +20,6 @@ normcore.patches.clear_replaced_needs_update
 normcore.patches.set_vn_locale
 normcore.patches.close_stale_notifications
 normcore.patches.set_demo_council_secretary
+normcore.patches.add_state_allowance_rate_sets
+normcore.patches.set_default_allowance_class
+normcore.patches.set_norm_line_labor_basis

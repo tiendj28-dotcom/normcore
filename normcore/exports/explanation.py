@@ -2,7 +2,10 @@
 
 from decimal import Decimal
 
+from normcore.costing.allowance import LABOR_ONCALL
 from normcore.exports import meta as meta_mod
+
+ONCALL_LABEL = "Phụ cấp trực"
 
 MINUS = "−"  # noqa: RUF001 (dấu trừ U+2212, NFR-LOC-001)
 
@@ -49,8 +52,20 @@ def qty(x) -> str:
 	return (MINUS if neg else "") + out
 
 
+def allowance_text(a) -> str:
+	"""FR-COST-040: câu giải trình của một dòng Phụ cấp theo ca."""
+	if not a:
+		return ""
+	return (
+		f"{a['class_label']}, vai trò {a['role_label']}: {qty(a['people'])} người, mức nhà nước "
+		f"{money0(a['state_rate'])}; trước khi trừ {money(a['gross_amount'])}, ngân sách nhà nước bảo đảm "
+		f"{money(a['state_funded_amount'])}"
+	)
+
+
 def _line(ln):
 	return {
+		"detail": allowance_text(ln.get("allowance")),
 		"line": ln.get("norm_line_id") or "",
 		"resource": ln.get("resource_label") or "",
 		"qty": qty(ln.get("applied_qty")),
@@ -81,7 +96,7 @@ def pdf_context(expl: dict, meta: dict) -> dict:
 	]
 	alloc = [
 		{
-			"component": a.get("component") or "",
+			"component": ONCALL_LABEL if a.get("component") == LABOR_ONCALL else a.get("component") or "",
 			"rule": a.get("allocation_rule") or "",
 			"driver": qty(a.get("driver_value")),
 			"driver_total": qty(a.get("driver_total")),

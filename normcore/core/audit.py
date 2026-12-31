@@ -114,6 +114,48 @@ def on_doc_change(doc, method=None):
 		_log_state(doc, before, current)
 
 
+def _shown(df, value):
+	if value in (None, ""):
+		return "—"
+	if df.fieldtype == "Check":
+		return "Có" if int(value) else "Không"
+	if df.fieldtype == "Link" and df.options == "User":
+		return f"{frappe.utils.get_fullname(value)} ({value})"
+	return str(value)
+
+
+def log_config(doc):
+	"""NORM-115 N17: đổi cấu hình (DocType đơn) để lại một sự kiện "Đổi cấu hình", nêu giá trị cũ và mới.
+
+	Trường khóa (Password) chỉ ghi là đã đổi, không ghi giá trị (NFR-SEC-004): `flags.changed_secrets` do
+	`validate` của DocType đặt trước khi Frappe che giá trị.
+	"""
+	prev = doc.get_doc_before_save()
+	if prev is None:
+		return
+	secrets = doc.flags.get("changed_secrets") or ()
+	lines, before = [], {}
+	for df in doc.meta.fields:
+		if df.fieldtype == "Password":
+			if df.fieldname in secrets:
+				lines.append(f"{df.label}: đã đổi")
+			continue
+		if df.fieldtype in frappe.model.no_value_fields:
+			continue
+		old, new = _shown(df, prev.get(df.fieldname)), _shown(df, doc.get(df.fieldname))
+		if old != new:
+			lines.append(f"{df.label}: {old} → {new}")
+			before[df.label] = old
+	if lines:
+		log_event(
+			"Đổi cấu hình",
+			doc.doctype,
+			doc.name,
+			detail="\n".join(lines),
+			before_value=json.dumps(before, ensure_ascii=False) if before else None,
+		)
+
+
 def snapshot(doc):
 	"""Giá trị bản ghi, bảng con, owner, creation và các Version để lưu khi xóa (AMD-006); bỏ trường Password."""
 

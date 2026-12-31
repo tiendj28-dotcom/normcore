@@ -6,6 +6,7 @@
 
 <script>
 import { computed } from "vue";
+import { ROLE, perCase } from "../../allowance.js";
 import { COMPONENT_LABEL } from "../../names.js";
 import { n2, ngayGio } from "../../format.js";
 import { q4 } from "./clinical.js";
@@ -21,6 +22,21 @@ export default {
 				const l = props.line;
 				const level = props.levels.find((x) => x.value === l.cost_level);
 				const attach = l.attach_equipment ? __("Thiết bị {0}", [l.attach_equipment]) : l.attach_to;
+				if (perCase(l))
+					return [
+						[__("Mã dòng"), l.line_id],
+						[__("Cách tính"), __("Phụ cấp phẫu thuật, thủ thuật theo ca")],
+						[__("Vai trò"), __(ROLE[l.allowance_role])],
+						[__("Số người mỗi ca"), q4(l.hospital_qty)],
+						[__("Số người tối đa"), l.authority_qty ? q4(l.authority_qty) : ""],
+						[__("Văn bản quy định số người"), l.authority_ref],
+						[__("Bộ mức đang áp dụng"), l.rate_set],
+						[__("Mức của đơn vị"), l.rate_capped ? __("Cao hơn mức nhà nước, đã dùng mức nhà nước") : ""],
+						[__("Căn cứ"), l.basis],
+						[__("Ghi rõ căn cứ"), l.basis_ref],
+						[__("Lý do loại trừ"), l.excluded ? l.exclude_reason : ""],
+						[__("Xác nhận"), l.confirmed_by ? (props.names[l.confirmed_by] || l.confirmed_by) + " · " + ngayGio(l.confirmed_on) : __("Chưa xác nhận")],
+					].filter((r) => r[1] != null && r[1] !== "");
 				return [
 					[__("Mã dòng"), l.line_id],
 					[__("Dòng nguồn lực của quy trình"), l.procedure_resource_row],

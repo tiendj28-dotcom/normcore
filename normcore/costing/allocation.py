@@ -12,8 +12,10 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from normcore.costing import engine
 from normcore.costing.allocation_rules import CLINICAL, LEVEL1, LEVEL2, SUPPORT, driver_shares
+from normcore.costing.allowance import LABOR_ONCALL, LABOR_SURGERY
 
-CATEGORIES = ("LABOR", "DRUG_SUPPLY", "DEPRECIATION", "UTILITY", "MANAGEMENT")  # = accounting.ALLOCATABLE
+# = accounting.ALLOCATABLE trừ LABOR_SURGERY: phụ cấp phẫu thuật, thủ thuật không phân bổ (BR-COST-011)
+CATEGORIES = ("LABOR", "DRUG_SUPPLY", "DEPRECIATION", "UTILITY", "MANAGEMENT", LABOR_ONCALL)
 VOLUME_WARNING = "Sản lượng bằng 0 hoặc chưa có: không phân bổ chi phí chung (FR-COST-014)"
 CENTER_DRIVERS = ("HEADCOUNT", "AREA", "REVENUE")
 _ZERO = Decimal(0)
@@ -49,6 +51,10 @@ class AllocationInput:
 	center_drivers: Mapping  # trung tâm -> {"HEADCOUNT", "AREA", "REVENUE"}
 	rules: tuple
 	include_depreciation: bool
+	# FEAT-040 (BR-COST-019 đến 021)
+	oncall_factor: Decimal = Decimal(1)
+	oncall_receivers: tuple = ()  # các cặp (dịch vụ, khoa) được đánh dấu "Nhận chi phí trực"
+	whole_hospital: bool = True  # phạm vi toàn viện: dòng đối soát phụ cấp vượt ngưỡng chặn khóa
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,7 @@ class AllocationOutcome:
 	received: dict = field(default_factory=dict)  # (trung tâm lâm sàng, loại) -> Decimal
 	pools: list = field(default_factory=list)
 	warnings: list = field(default_factory=list)
+	centers: tuple = ()  # trung tâm của các dịch vụ trong phạm vi (FEAT-040)
 
 
 def _cat_index(c: str) -> int:
@@ -87,7 +94,7 @@ def service_drivers(inp: engine.ServiceInput, cost_center: str | None) -> Servic
 		labor, machine = cls.driver_minutes(inp.paraclinical)
 		return ServiceDrivers(inp.service, inp.department, cost_center, labor, machine)
 	for ln in inp.lines:
-		if ln.excluded:
+		if ln.excluded or ln.per_case:  # dòng Phụ cấp theo ca không có phút (BR-COST-009)
 			continue
 		q = engine.applied_qty(ln.hospital_qty, ln.authority_qty)
 		if ln.component == "LABOR":
@@ -137,6 +144,23 @@ def find_rule(rules: Sequence[Rule], level: str, category: str, center: str | No
 	return None
 
 
+def category_rule(rules, level: str, category: str, center: str | None, warnings=None):
+	"""BR-COST-020: quỹ trực chưa có quy tắc riêng thì dùng quy tắc của LABOR."""
+	rule = find_rule(rules, level, category, center, warnings)
+	if rule is None and category == LABOR_ONCALL:
+		rule = find_rule(rules, level, "LABOR", center, warnings)
+	return rule
+
+
+def oncall_flags(rows, receivers) -> list[bool]:
+	"""BR-COST-020: dịch vụ nào của trung tâm nhận quỹ trực. Khoa không đánh dấu dịch vụ nào thì cả khoa nhận."""
+	marked = set(receivers)
+	departments = {d for _, d in marked}
+	return [
+		(r.service, r.department) in marked if r.department in departments else True for _drivers, r in rows
+	]
+
+
 def _center_driver_total(inp, members, center, driver) -> Decimal:
 	if driver in CENTER_DRIVERS:
 		return Decimal(str((inp.center_drivers.get(center) or {}).get(driver) or 0))
@@ -153,7 +177,7 @@ def level1(inp: AllocationInput, members: Mapping):
 			amount = Decimal(inp.accounting.get((support, cat)) or 0)
 			if amount == 0:
 				continue
-			rule = find_rule(inp.rules, LEVEL1, cat, support, warnings)
+			rule = category_rule(inp.rules, LEVEL1, cat, support, warnings)
 			if rule is None:
 				warnings.append(f"Thiếu quy tắc phân bổ cấp 1 cho {support} · {cat}: không chia")
 				continue
@@ -183,26 +207,30 @@ def level2(inp: AllocationInput, members: Mapping, received: Mapping):
 			cats |= {c for c, v in r.direct_by_category.items() if v}
 		if not inp.include_depreciation:
 			cats.discard("DEPRECIATION")  # BR-COST-016
+		cats.discard(LABOR_SURGERY)  # BR-COST-011: chỉ đối soát (BR-COST-021)
 		for cat in sorted(cats, key=_cat_index):
 			own = Decimal(inp.accounting.get((center, cat)) or 0)
 			recv = Decimal(received.get((center, cat)) or 0)
 			pool_in = own + recv
 			costed = sum((r.direct_by_category.get(cat, _ZERO) * _volume(r) for _, r in rows), _ZERO)
 			remainder = max(pool_in - costed, _ZERO)
-			rule = find_rule(inp.rules, LEVEL2, cat, center, warnings)
+			rule = category_rule(inp.rules, LEVEL2, cat, center, warnings)
 			total = None
 			if rule is None:
 				if remainder > 0:
 					warnings.append(f"Thiếu quy tắc phân bổ cấp 2 cho {center} · {cat}: không chia")
 			else:
 				values = [service_driver_value(d, r, rule.driver) for d, r in rows]
+				if cat == LABOR_ONCALL:
+					flags = oncall_flags(rows, inp.oncall_receivers)
+					values = [v if ok else _ZERO for v, ok in zip(values, flags, strict=True)]
 				total = sum(values, _ZERO)
 				if total == 0 and remainder > 0:
 					warnings.append(f"Tổng tiêu chí {rule.driver} của {center} · {cat} bằng 0: không chia")
 				elif total != 0:
 					for (_d, r), dv in zip(rows, values, strict=True):
 						v = _volume(r)
-						if v <= 0:
+						if v <= 0 or (cat == LABOR_ONCALL and dv == 0):
 							continue
 						lines.setdefault((r.service, r.department), []).append(
 							engine.CostLine(
@@ -233,6 +261,19 @@ def level2(inp: AllocationInput, members: Mapping, received: Mapping):
 	return lines, pools, warnings
 
 
+def _with_oncall_factor(inp: AllocationInput) -> AllocationInput:
+	"""BR-COST-020: quỹ trực của từng trung tâm = số kế toán nhân hệ số quy đổi, 2 số lẻ, trước khi phân bổ."""
+	if not any(cat == LABOR_ONCALL for _, cat in inp.accounting):
+		return inp
+	return replace(
+		inp,
+		accounting={
+			k: _r2(Decimal(v or 0) * inp.oncall_factor) if k[1] == LABOR_ONCALL else v
+			for k, v in inp.accounting.items()
+		},
+	)
+
+
 def allocate(results: Sequence[engine.ServiceResult], drivers: Mapping, inp: AllocationInput):
 	"""Cấp 1 rồi cấp 2. Bỏ dịch vụ "Lỗi" (ASM-017-04). Thứ tự tất định (NFR-REL-002)."""
 	members: dict = {}
@@ -245,13 +286,14 @@ def allocate(results: Sequence[engine.ServiceResult], drivers: Mapping, inp: All
 			warnings.append(f"Dịch vụ {r.service} · {r.department} chưa có trung tâm chi phí: không phân bổ")
 			continue
 		members.setdefault(d.cost_center, []).append((d, r))
+	inp = _with_oncall_factor(inp)
 	received, w1 = level1(inp, members)
 	lines, pools, w2 = level2(inp, members, received)
 	out_w = []
 	for w in [*warnings, *w1, *w2]:
 		if w not in out_w:
 			out_w.append(w)
-	return AllocationOutcome(lines, received, pools, out_w)
+	return AllocationOutcome(lines, received, pools, out_w, tuple(sorted(members)))
 
 
 def mark_volume(result: engine.ServiceResult) -> engine.ServiceResult:

@@ -21,7 +21,7 @@
    "fieldname": "cost_category",
    "label": "Loại chi phí",
    "fieldtype": "Select",
-   "options": "LABOR\nDRUG_SUPPLY\nDEPRECIATION\nUTILITY\nMANAGEMENT",
+   "options": "LABOR\nLABOR_SURGERY\nLABOR_ONCALL\nDRUG_SUPPLY\nDEPRECIATION\nUTILITY\nMANAGEMENT",
    "reqd": 1,
    "in_list_view": 1
   },
@@ -35,7 +35,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Accounting Import Total",

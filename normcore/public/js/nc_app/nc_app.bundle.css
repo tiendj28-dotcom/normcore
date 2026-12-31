@@ -146,6 +146,8 @@ body.nc{margin:0;background:#F3F7FA}
 #nc-app .i:disabled{background:var(--bg);color:var(--mut);border-color:var(--line)}
 #nc-app .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 16px}
 #nc-app .tag{display:inline-block;padding:3px 9px;border-radius:4px;background:var(--off);color:var(--ink);font-size:13px;font-weight:600;line-height:1.35}
+#nc-app .tag+.tag,#nc-app b+.tag{margin-left:6px}
+#nc-app .acts .tag+.tag{margin-left:0}
 #nc-app .tag.w{background:var(--warn-bg2);color:var(--warn)}
 #nc-app .tag.e{background:var(--err-bg);color:var(--err)}
 #nc-app .tag.t{background:var(--tint);color:#00463E}

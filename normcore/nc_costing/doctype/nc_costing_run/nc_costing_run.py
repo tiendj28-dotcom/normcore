@@ -2,8 +2,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from normcore.costing import allocation, reconcile, runner, snapshot, test_systems
-from normcore.nc_costing.doctype.nc_costing_run import loader, writer
+from normcore.core import settings
+from normcore.costing import allocation, allowance, reconcile, runner, snapshot, test_systems
+from normcore.nc_costing.doctype.nc_costing_run import allowance_inputs, loader, writer
 
 DRAFT, CALCULATING, CALCULATED, FAILED, LOCKED = "Nháp", "Đang tính", "Đã tính", "Tính lỗi", "Đã khóa"
 IMPORT_FINAL = "Đã chốt"
@@ -17,6 +18,7 @@ INPUT_FIELDS = (
 	"price_category",
 	"volume_scenario",
 	"compliance_allocation_mode",
+	*allowance_inputs.INPUTS,
 )
 EXECUTE = "normcore.nc_costing.doctype.nc_costing_run.nc_costing_run.execute_costing"
 PROGRESS_EVENT = "normcore_costing_progress"
@@ -95,6 +97,8 @@ class NCCostingRun(Document):
 			)
 		elif (self.snapshot_file, self.snapshot_hash) != (prev.snapshot_file, prev.snapshot_hash):
 			frappe.throw(_("Ảnh chụp chỉ do thao tác Khóa ghi"))
+		if not self.is_scenario and (prev is None or prev.status in EDITABLE_INPUTS):
+			allowance_inputs.apply(self, prev)
 		if prev is not None and prev.status not in EDITABLE_INPUTS and self._inputs_changed(prev):
 			frappe.throw(_("Lần tính giá ở trạng thái {0}, không sửa được đầu vào").format(prev.status))
 
@@ -155,6 +159,7 @@ class NCCostingRun(Document):
 					"Có {0} dịch vụ chưa có bộ định mức Đã khóa: {1}. Xác nhận để chỉ tính các dịch vụ còn lại."
 				).format(len(ineligible), listed)
 			)
+		allowance_inputs.prepare_run(self, eligible)
 		if ineligible:
 			self.add_comment(
 				"Comment",
@@ -222,6 +227,7 @@ class NCCostingRun(Document):
 				"recon_status",
 				"department",
 				"item",
+				"display_only",
 			],
 		)
 		blockers = reconcile.lock_blockers(lines)
@@ -315,6 +321,11 @@ class NCCostingRun(Document):
 		for f in ("snapshot_file", "snapshot_hash", "allocation_warnings", "run_warnings", "based_on_run"):
 			if new.meta.has_field(f):
 				new.set(f, None)
+		group = settings.get("autonomy_group")
+		if not new.surgery_state_pct_reason or not group or allowance.self_decide(group):
+			new.surgery_state_pct = None  # lấy lại số đề xuất theo cấu hình hiện tại
+		if not new.oncall_factor_reason:
+			new.oncall_factor = None
 		new.insert()
 		new.add_comment("Comment", _("Nhân bản từ {0}").format(self.name))
 		return new.name
@@ -368,9 +379,8 @@ def execute_costing(run, eligible, background=True):
 		warnings = []
 		actx = getattr(doc, "_allocation", None)
 		if actx is not None and actx.outcome is not None:
-			depr = reconcile.depreciation_centers(actx.accounting, actx.outcome.pools)
 			writer.write_reconciliation(
-				doc, reconcile.reconcile(actx.outcome.pools, actx.tolerance, actx.include_depreciation, depr)
+				doc, reconcile.financial_rows(actx.outcome, actx.input, results, actx.tolerance)
 			)
 			warnings = actx.outcome.warnings
 		pctx = loader.physical_context(doc, results, getattr(doc, "_inputs", {}))

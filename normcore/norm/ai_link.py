@@ -6,6 +6,7 @@ Module thuần, không phụ thuộc framework. Máy chủ lọc ứng viên b�
 import unicodedata
 
 from normcore.ai import citation
+from normcore.costing.allowance import PER_CASE
 from normcore.norm.init_from_procedure import COMPONENT_BY_RESOURCE_TYPE
 
 COMPONENTS_BY_DOCTYPE = {"NC Item": ("DRUG", "SUPPLY", "UTILITY"), "NC Equipment": ("EQUIPMENT",)}
@@ -47,6 +48,7 @@ def pending_lines(lines):
 		ln
 		for ln in lines
 		if ln.get("procedure_resource_row")
+		and ln.get("labor_basis") != PER_CASE
 		and not ln.get("resource")
 		and not ln.get("ai_suggested")
 		and not ln.get("is_excluded")

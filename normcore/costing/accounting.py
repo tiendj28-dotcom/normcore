@@ -9,15 +9,36 @@ from __future__ import annotations
 from decimal import Decimal
 
 from normcore.core.importer import Column, ImportFileError, ImportSet, RowError, parse
+from normcore.costing.allowance import LABOR_ONCALL, LABOR_SURGERY
 
-COST_CATEGORIES = ("LABOR", "DRUG_SUPPLY", "DEPRECIATION", "UTILITY", "MANAGEMENT", "EXCLUDED")
-ALLOCATABLE = COST_CATEGORIES[:-1]
+COST_CATEGORIES = (
+	"LABOR",
+	LABOR_SURGERY,
+	LABOR_ONCALL,
+	"DRUG_SUPPLY",
+	"DEPRECIATION",
+	"UTILITY",
+	"MANAGEMENT",
+	"EXCLUDED",
+)
+ALLOCATABLE = COST_CATEGORIES[:-1]  # có số kế toán vào giá hoặc đối soát; LABOR_SURGERY chỉ để đối soát
 EXCLUDED = "EXCLUDED"
+# FR-ACCT-016: khoản nhân công, nguồn kinh phí. Để trống = giá trị đầu.
+LABOR_ITEMS = (
+	"Lương và khoản khác",
+	"Phụ cấp phẫu thuật thủ thuật",
+	"Phụ cấp trực",
+	"Phụ cấp chống dịch",
+)
+SALARY, ITEM_SURGERY, ITEM_ONCALL, ITEM_EPIDEMIC = LABOR_ITEMS
+FUNDING_SOURCES = ("Nguồn thu", "Ngân sách nhà nước")
+OWN_FUND, STATE_FUND = FUNDING_SOURCES
+STATE_FUND_REASON = "Ngân sách nhà nước bảo đảm"
 REGIMES = ("Hành chính sự nghiệp", "Doanh nghiệp")
 DEFAULT_REGIME = REGIMES[0]
 STATUS_DRAFT = "Nháp"
 STATUS_FINAL = "Đã chốt"
-SOURCE_FIELDS = ("account_code", "account_name", "cost_center", "amount")
+SOURCE_FIELDS = ("account_code", "account_name", "cost_center", "amount", "labor_item", "funding_source")
 ASSUMPTION_NOTE = "Giả định — chờ xác nhận (TBD-03)"
 
 
@@ -57,6 +78,8 @@ ACCOUNTING_LINES = ImportSet(
 			example="K01",
 		),
 		Column("amount", "Số tiền", "Float", required=True, example=700000000),
+		Column("labor_item", "Khoản nhân công", "Select", options=LABOR_ITEMS, example=SALARY),
+		Column("funding_source", "Nguồn kinh phí", "Select", options=FUNDING_SOURCES, example=OWN_FUND),
 	),
 )
 
@@ -104,6 +127,26 @@ def match_category(account_code, mappings) -> str | None:
 	return mappings[best] if best is not None else None
 
 
+def labor_category(category, labor_item, funding_source) -> tuple[str | None, bool]:
+	"""FR-ACCT-017: (loại chi phí, loại trừ vì ngân sách nhà nước bảo đảm) của dòng có tài khoản loại LABOR.
+
+	Phụ cấp phẫu thuật, thủ thuật nguồn ngân sách giữ `LABOR_SURGERY` để đối soát và đề xuất tỷ lệ."""
+	if category != "LABOR":
+		return category, False
+	if labor_item == ITEM_SURGERY:
+		return LABOR_SURGERY, False
+	if labor_item == ITEM_ONCALL:
+		return LABOR_ONCALL, funding_source == STATE_FUND
+	return category, labor_item == ITEM_EPIDEMIC
+
+
+def surgery_amounts(lines) -> tuple[Decimal, Decimal]:
+	"""FR-COST-034: (phần nguồn ngân sách nhà nước, tổng) của các dòng `LABOR_SURGERY` không loại trừ."""
+	rows = [x for x in lines if x.get("cost_category") == LABOR_SURGERY and not _excluded(x)]
+	state = sum((_dec(x.get("amount")) for x in rows if x.get("funding_source") == STATE_FUND), Decimal(0))
+	return state, sum((_dec(x.get("amount")) for x in rows), Decimal(0))
+
+
 def assign_categories(lines, mappings, keep_manual=False) -> int:
 	"""Gán `cost_category`, `is_excluded` theo ánh xạ. Trả số dòng đổi."""
 	norm = {normalize_account(k): v for k, v in mappings.items()}
@@ -111,12 +154,18 @@ def assign_categories(lines, mappings, keep_manual=False) -> int:
 	for ln in lines:
 		if keep_manual and ln.get("changed_by"):
 			continue
-		cat = match_category(ln.get("account_code"), norm)
-		excluded = 1 if cat == EXCLUDED else 0
+		cat, state_funded = labor_category(
+			match_category(ln.get("account_code"), norm), ln.get("labor_item"), ln.get("funding_source")
+		)
+		excluded = 1 if cat == EXCLUDED or state_funded else 0
 		if (ln.get("cost_category") or None) != cat or int(ln.get("is_excluded") or 0) != excluded:
 			changed += 1
 		ln["cost_category"] = cat
 		ln["is_excluded"] = excluded
+		if state_funded:
+			ln["change_reason"] = STATE_FUND_REASON
+		elif ln.get("change_reason") == STATE_FUND_REASON:
+			ln["change_reason"] = None
 	return changed
 
 

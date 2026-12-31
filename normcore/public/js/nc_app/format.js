@@ -24,4 +24,8 @@ export const num = (v) => {
 	const t = String(v).trim();
 	return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
 };
+// Mã yêu cầu, giả định trong câu do máy chủ lưu là của người làm phần mềm: bỏ khi hiện (C12).
+export const boMa = (s) => String(s == null ? "" : s).replace(/\s*\([^()]*\b(FR|NFR|ASM|AMD|BR|DI|NORM|FEAT|TBD|REF|ADR|TC|UC)-[^()]*\)/g, "").replace(/(Quy tắc) BR-[\w-]+/g, "$1");
+// Mã ngẫu nhiên của Frappe (10 chữ thường và số) không có nghĩa với người dùng.
+export const maNgauNhien = (s) => /^(?=.*\d)(?=.*[a-z])[a-z0-9]{10}$/.test(s || "");
 export const nk = (n) => (n == null || n === "" || isNaN(n) ? "—" : vi(n, 6)); // hệ số k: 6 chữ số

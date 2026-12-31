@@ -40,8 +40,8 @@ ANNEX_BUILDERS = {
 }
 ANNEX_CODE = {"annex_ii": "II", "annex_iii": "III", "annex_iv": "IV", "annex_v": "V"}
 MONEY_FIELDS = (
-	"direct_labor direct_drug direct_supply direct_equipment direct_infra direct_utility alloc_labor "
-	"alloc_drug_supply alloc_depreciation alloc_utility alloc_management full_cost accumulation obligation "
+	"direct_labor direct_surgery direct_drug direct_supply direct_equipment direct_infra direct_utility alloc_labor "
+	"alloc_drug_supply alloc_depreciation alloc_utility alloc_management alloc_oncall full_cost accumulation obligation "
 	"calculated_price rounded_price eqa_cost"
 ).split()
 
@@ -235,6 +235,7 @@ def _norm_set_for(name, run=None):
 def _norm_set_file(file_type, ns, run=None, user=None):
 	m = _meta(file_type, f"{NS} {ns.name}", run, user)
 	data = norm._export_data(ns)
+	data["lines"] = [norm_set_export.named(x) for x in data["lines"]]
 	if file_type == "norm_set_xlsx":
 		return norm_set_export.build_workbook(data, m)
 	return _pdf(norm_set_html(data, m))

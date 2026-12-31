@@ -63,6 +63,31 @@ def natural_key(section_no):
 	return [(0, t, "") if isinstance(t, int) else (1, 0, t) for t in _natural_key(section_no)]
 
 
+def relevance(heading, query):
+	"""Độ khớp của tên mục với từ khóa, nhỏ là khớp hơn (NORM-115 N13): trùng tên, bắt đầu bằng, có cả cụm,
+	có đủ từ, chỉ khớp ở nội dung."""
+	head, needle = normalize_text(heading), normalize_text(query)
+	bare = re.sub(r"^[\divxlc]+[.)]\s*|^[\d.]+\s+", "", head)  # bỏ số thứ tự đầu tên mục
+	if not needle:
+		return 4
+	if needle in (head, bare):
+		return 0
+	if bare.startswith(needle):
+		return 1
+	if needle in head:
+		return 2
+	words = set(tokenize(head))
+	return 3 if set(tokenize(needle)) <= words else 4
+
+
+def rank_by_match(results, query):
+	"""Như `rank`, nhưng trong cùng nhóm hiệu lực thì mục khớp ở tên đứng trước (N13)."""
+	return sorted(
+		rank(results),
+		key=lambda r: (_VALIDITY_ORDER.get(r.get("validity_status"), 9), relevance(r.get("heading"), query)),
+	)
+
+
 def rank(results):
 	return sorted(
 		results,

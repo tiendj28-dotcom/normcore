@@ -29,7 +29,7 @@
 			</div>
 			<div v-if="result && result.errors.length" class="tw"><table class="t">
 				<thead><tr><th class="num">{{ __("Dòng") }}</th><th>{{ __("Cột") }}</th><th>{{ __("Lỗi") }}</th></tr></thead>
-				<tbody><tr v-for="(e, i) in result.errors.slice(0, 200)" :key="i"><td class="num">{{ e.row }}</td><td>{{ e.column || "—" }}</td><td>{{ e.message }}</td></tr></tbody>
+				<tbody><tr v-for="(e, i) in result.errors.slice(0, 200)" :key="i"><td class="num">{{ e.row }}</td><td>{{ e.column || "—" }}</td><td>{{ boTenKyThuat(e.message) }}</td></tr></tbody>
 			</table></div>
 			<p v-if="result && result.errors.length > 200" class="mut">{{ __("Hiện 200 lỗi đầu trên {0}.", [result.errors.length]) }}</p>
 			<div class="bs">
@@ -47,6 +47,7 @@ import NcScreen from "../../components/NcScreen.vue";
 import { call } from "../../api.js";
 import { uploadPrivate } from "../../upload.js";
 import { useLoad, toast } from "../../load.js";
+import { boTenKyThuat } from "../../names.js";
 import { __ } from "../../i18n.js";
 
 // qt.xl, nl.xl, vb.xl: importer.list_import_sets, download_template, import_file (nạp thử rồi ghi). Lỗi hiện thành bảng (NORM-115 G46).
@@ -85,7 +86,7 @@ export default {
 				busy.value = false;
 			}
 		}
-		return { state, error, reload, sets, sel, file, busy, note, result, tried, run, selLabel, __ };
+		return { state, error, reload, sets, sel, file, busy, note, result, tried, run, selLabel, boTenKyThuat, __ };
 	},
 };
 </script>

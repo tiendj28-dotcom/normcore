@@ -58,7 +58,7 @@ PERSONAS = [
 		"gd",
 		"Giám đốc",
 		["NC Director"],
-		[["gd.qd", "Cần quyết định"], ["gd.tq", "Toàn viện"], ["gd.ds", "Quy trình đã ban hành"]],
+		[["gd.qd", "Cần quyết định"], ["gd.tq", "Toàn viện"], ["gd.ds", "Quy trình"]],
 	),
 	_p(
 		"tc",

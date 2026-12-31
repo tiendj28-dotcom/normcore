@@ -46,7 +46,10 @@ export default {
 				/* chuông không chặn màn hình đang mở */
 			}
 		}
-		const onHash = () => load(false);
+		const onHash = () => {
+			open.value = false;
+			load(false);
+		};
 		const outside = (e) => open.value && root.value && !root.value.contains(e.target) && (open.value = false);
 		let timer = 0;
 		onMounted(() => {

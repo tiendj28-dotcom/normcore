@@ -14,8 +14,9 @@ from typing import NamedTuple
 
 from normcore.costing import allocation, cls, engine, reconcile, runner
 
-VERSION = 2  # 2 = 1 + mục `allocation` và `meta` (FEAT-018); đọc được cả 1 (ADR-004 [1.1])
-SUPPORTED = (1, 2)
+# 2 = 1 + mục `allocation` và `meta` (FEAT-018); 3 = 2 + phụ cấp Nghị định 192 (FEAT-040); đọc được cả 1, 2
+VERSION = 3
+SUPPORTED = (1, 2, 3)
 _CLASSES = {
 	c.__name__: c
 	for c in (
@@ -168,12 +169,7 @@ def recompute(snap: dict) -> Recomputed:
 
 	results = [allocation.mark_volume(r) for r in runner.run(eligible, load, params, allocate=allocate)]
 	out = outcome["o"]
-	rows = reconcile.reconcile(
-		out.pools,
-		float(alloc["tolerance"]),
-		ainput.include_depreciation,
-		reconcile.depreciation_centers(ainput.accounting, out.pools),
-	)
+	rows = reconcile.financial_rows(out, ainput, results, float(alloc["tolerance"]))
 	return Recomputed(results, rows, list(out.warnings))
 
 

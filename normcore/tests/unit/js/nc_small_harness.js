@@ -1,0 +1,199 @@
+// Hành vi của các màn /nc sửa ở NORM-115 T71: chạy mã thật trong Node, in một dòng JSON.
+const { load, vue, flush, mount } = require("./nc_app_loader.js");
+
+const scenario = process.argv[2];
+const handlers = {};
+global.window = {
+	addEventListener: (n, f) => (handlers[n] ||= []).push(f),
+	removeEventListener() {},
+	nc_boot: { boot: { is_admin: false, personas: ["bs", "dd", "tk", "hd", "gd", "tc", "ks", "qt"].map((key) => ({ key, screens: [] })), roles: [], departments: [] } },
+};
+global.document = { addEventListener() {}, removeEventListener() {}, hidden: false, querySelector: () => null, getElementById: () => null };
+global.location = { hash: "" };
+global.history = { replaceState() {} };
+global.setInterval = () => 1;
+global.clearInterval = () => {};
+const wait = (ms = 20) => new Promise((ok) => setTimeout(ok, ms));
+const i18n = { __: (s, a) => String(s).replace(/\{(\d+)\}/g, (_, i) => (a ? a[i] : "")) };
+const names = { nameMap: async () => ({}), withNames: async (r) => r, withTaskNames: async (r) => r || [] };
+const loadJs = (over = {}) => {
+	const useLoad = (fn) => {
+		const data = vue.ref(null);
+		const go = async () => (data.value = await fn());
+		go();
+		return { state: vue.ref("ok"), data, error: vue.ref(""), reload: go, refresh: go };
+	};
+	return { useLoad, toast() {}, toastNext() {}, useCanCreate: () => vue.ref(false), useWork: () => ({ busy: vue.ref(false), note: vue.ref(""), work: (f) => f() }), guardLeave() {}, ...over };
+};
+
+const run = {
+	// N6: mỗi loại bản ghi mở đúng màn của nó
+	search() {
+		window.nc_boot.boot.personas = [
+			{ key: "bs", screens: [["bs.soan", ""], ["bs.dm", ""]] },
+			{ key: "tc", screens: [["tc.tg.kq", ""], ["tc.gia.pa", ""]] },
+		];
+		const r = load("routes.js", { "i18n.js": i18n });
+		return { norm: r.screenOf("NC Norm Set", "DM-1", "Nháp"), run: r.screenOf("NC Costing Run", "LT-1", "Nháp"), procedure: r.screenOf("NC Clinical Procedure", "QT-1", "Nháp"), price: r.screenOf("NC Price Proposal", "PA-1", "Nháp"), persona: r.personaOf("Chờ ban hành") };
+	},
+	// N12: dòng nhân công có sẵn "phút"; thiếu gì nêu hết một lần
+	async norm_line() {
+		const v = load("components/NormLineForm.vue", { "i18n.js": i18n, "api.js": { call: async () => ({}), getList: async () => [] }, "names.js": load("names.js", { "i18n.js": i18n, "api.js": {} }), "load.js": loadJs() }).default;
+		const f = v.setup({ cap: 10, steps: [], line: null, group: { step_id: "S1" }, options: { basis: ["Ước tính"] }, paraclinical: false, hasSystem: false, templateItems: [] }, { emit() {} });
+		const uom = f.f.uom;
+		f.f.component = "SUPPLY";
+		f.onComponent();
+		f.f.basis = "";
+		const cleared = f.f.uom;
+		const missing = f.missing.value;
+		f.f.component = "LABOR";
+		f.onComponent();
+		return { uom, cleared, missing, again: f.f.uom };
+	},
+	// N8: đồng hồ đang chạy thì hỏi trước khi sang bước khác
+	async clock() {
+		const saved = [];
+		const steps = [{ step_id: "S1", step_title: "Một", job_titles: [], job_title_options: [], lines: [] }, { step_id: "S2", step_title: "Hai", job_titles: [], job_title_options: [], lines: [] }];
+		const api = { call: async () => ({ steps, doc: { name: "P1" }, can_write: true, all_job_titles: [], lines: [] }), getList: async () => [], getDoc: async () => ({ lines: [] }), save: async (d) => (saved.push(JSON.parse(JSON.stringify(d.lines))), d) };
+		const sheet = load("views/clinical/DdSheet.vue", { "i18n.js": i18n, "api.js": api, "names.js": names, "load.js": loadJs() }).default.setup({ arg: "P1", readOnly: false }, { emit() {} });
+		mount();
+		await wait();
+		flush();
+		const out = {};
+		sheet.leaveTo(1);
+		out.free = [sheet.at.value, !!sheet.going.value];
+		sheet.leaveTo(0);
+		const s = steps[0];
+		sheet.toggle(s);
+		sheet.leaveTo(1);
+		out.held = [sheet.at.value, !!sheet.going.value];
+		out.lack = sheet.lackOf(s);
+		sheet.going.value = null; // "Ở lại": đồng hồ vẫn chạy
+		out.running = !!sheet.row(s).run;
+		sheet.row(s).job = "DD";
+		sheet.row(s).sec = 90;
+		sheet.leaveTo(1);
+		await sheet.stopAndGo();
+		out.after = [sheet.at.value, !!sheet.going.value, !!sheet.row(s).run];
+		out.saved = saved;
+		out.note = sheet.note.value;
+		return out;
+	},
+	// bấm sang màn khác thì khung Thông báo đóng
+	async bell() {
+		const b = load("components/NcBell.vue", { "i18n.js": i18n, "names.js": names, "api.js": { call: async () => ({ unread: 0, assigned: [], pending: [], notifications: [] }) } }).default.setup();
+		mount();
+		await wait();
+		b.open.value = true;
+		handlers.hashchange.forEach((f) => f());
+		return { open: b.open.value };
+	},
+	// hàng chờ hội đồng: chỉ người có nút mới thấy "chờ bạn quyết định"
+	async council() {
+		let now = [];
+		const call = async () => ({ items: [{ name: "QT-1", service_name: "A", actions: now }], secretary: null });
+		const title = async (actions) => {
+			now = actions;
+			const v = load("views/clinical/TkApprove.vue", { "i18n.js": i18n, "api.js": { call }, "load.js": loadJs(), "approval.js": { identityOf: (c) => c, useApproval: () => ({}) } }).default;
+			const o = v.setup({ council: true, readOnly: false, approveAction: "Thông qua", titleText: "Hội đồng" });
+			await wait();
+			return o.title.value;
+		};
+		return { member: await title([]), secretary: await title(["Thông qua", "Từ chối"]) };
+	},
+	// N18: hộp Ban hành mang theo kết luận của hội đồng
+	async publish() {
+		const rv = { deviations: [], open_comments: 0, decision_no: "", effective_date: "", council_conclusion: { by: "a", at: "2026-12-01 08:00:00", text: "Đạt" } };
+		const call = async (m) => (m.endsWith("get_review") ? rv : { errors: [], warnings: { steps_without_resources: [] } });
+		const a = load("approval.js", { "i18n.js": i18n, "api.js": { call, getList: async () => [] }, "names.js": names, "load.js": loadJs() }).useApproval();
+		await a.open({ name: "QT-1" }, "Ban hành");
+		return { conclusion: a.confirm.value.conclusion };
+	},
+	// N15: số đếm và nhãn từng dòng cùng một nguồn
+	async runs() {
+		const results = [{ name: "a", calc_status: "Thành công", warnings: ["x"] }, { name: "b", calc_status: "Lỗi", warnings: ["y"] }, { name: "c", calc_status: "Thành công", warnings: [] }, { name: "d", calc_status: "Cảnh báo", warnings: ["z"] }];
+		const row = { name: "LT-1", status: "Đã tính", creation: "" };
+		const o = load("views/finance/TcRuns.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { getList: async () => [row], call: async () => ({ results, counts: {}, run: { run_warnings: [] } }) } }).default.setup({ arg: "LT-1", readOnly: true });
+		await wait();
+		return { groups: o.groups.value.map((g) => [g.key, g.count]), kinds: results.map(o.kindOf) };
+	},
+	// Trưởng khoa xác nhận nhiều dòng: mỗi lần gọi mang đúng mã bộ định mức và mã dòng
+	async confirm_lines() {
+		const sent = [];
+		const view = { doc: { name: "DM-1", status: "Nháp", technical_service_name: "A" }, lines: [], steps: [], confirmable: ["L001", "L002"], blockers: [], set_blockers: [], actions: ["confirm_line"], options: {} };
+		const call = async (m, args) => {
+			if (m.endsWith(".confirm_line")) sent.push(args);
+			return m.endsWith("get_norm_view") ? view : {};
+		};
+		const v = load("views/clinical/NormSet.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default;
+		const o = v.setup({ arg: "DM-1", screen: "tk.dm", readOnly: false, confirmMode: true }, { emit() {} });
+		await wait();
+		await o.confirmLines(["L001", "L002"]);
+		return { sent, note: o.note.value };
+	},
+	// FEAT-040: dòng Phụ cấp theo ca xác nhận bằng hàm riêng (không ghi số phút, chức danh)
+	async confirm_per_case() {
+		const sent = [];
+		const groups = [{ key: "LABOR", lines: [{ line_id: "L001", labor_basis: "TIME" }, { line_id: "L002", labor_basis: "PER_CASE", allowance_role: "PHU" }] }];
+		const view = { doc: { name: "DM-1", status: "Nháp", technical_service_name: "A" }, meta: {}, groups, lines: [], steps: [], confirmable: ["L001", "L002"], blockers: [], set_blockers: [], actions: ["confirm_line"], options: {} };
+		const call = async (m, args) => {
+			if (args && args.line_id) sent.push([m.split(".").pop(), args.line_id]);
+			return m.endsWith("get_norm_view") ? view : {};
+		};
+		const v = load("views/clinical/NormSet.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default;
+		const o = v.setup({ arg: "DM-1", screen: "tk.dm", readOnly: false, confirmMode: true }, { emit() {} });
+		await wait();
+		await o.confirmLines(["L001", "L002"]);
+		return { sent, note: o.note.value };
+	},
+	// N1: thêm bước khi còn chữ chưa lưu ở phần khác thì chữ ở lại
+	async add_step() {
+		const section = { key: "indications", label: "Chỉ định", title: "Chỉ định", value: "cũ" };
+		const doc = { name: "QT-1", can_edit: true, workflow_state: "Nháp", sections: [section], steps: [], citations: [], relations: {}, resources: [] };
+		const sent = [];
+		const call = async (m) => {
+			if (m.endsWith(".add_step")) sent.push(m), doc.steps.push({ step_id: "S001", step_title: "Rửa tay", phase: "Thực hiện", description: "x" });
+			if (m.endsWith("get_review")) return { comments_by_step: {}, comments_by_section: {}, comments_general: [], open_comments: 0, actions: [], returns: [] };
+			return JSON.parse(JSON.stringify(doc));
+		};
+		const e = load("views/clinical/BsDraft.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default.setup({ arg: "QT-1", readOnly: false }, { emit() {} });
+		mount();
+		await wait();
+		flush();
+		e.draft.indications = "chữ gõ dở";
+		Object.assign(e.nstep, { title: "Rửa tay", desc: "x" });
+		await e.addStep();
+		await wait();
+		flush();
+		return { sent: sent.length, steps: e.p.value.steps.length, kept: e.draft.indications };
+	},
+	// L4: đếm riêng dòng thấp thật và dòng thấp do làm tròn
+	async below() {
+		let got = null;
+		const call = async () => got;
+		const of = async (...reasons) => {
+			const items = reasons.map((why, i) => ({ name: "I" + i, below_cost: why ? 1 : 0, below_cost_reason: why }));
+			got = { doc: { name: "PA-1", workflow_state: "Nháp", price_category: "" }, items, actions: [], summary: { count: items.length, below_cost: items.filter((i) => i.below_cost).length } };
+			const v = load("views/finance/PriceProposal.vue", { "i18n.js": i18n, "names.js": names, "load.js": loadJs(), "api.js": { call, getList: async () => [] } }).default;
+			const o = v.setup({ arg: "PA-1", readOnly: true, screen: "tc.gia.pa" }, { emit() {} });
+			await wait();
+			return o.below.value;
+		};
+		return { both: await of("rounding", "real", "rounding", ""), rounding: await of("rounding"), none: await of("") };
+	},
+	// L4: câu tóm tắt tách dòng thấp thật và dòng thấp do làm tròn; C12: bỏ mã, mã ngẫu nhiên
+	text() {
+		const f = load("format.js");
+		const n = load("names.js", { "i18n.js": i18n, "api.js": {} });
+		return { missing: n.boTenKyThuat('"K9" không tồn tại trong NC Department'), rule: f.boMa("Quy tắc BR-ADJ-003: đổi mặt hàng"), parens: f.boMa("Loại chi phí tạm (TBD-14)"), keep: f.boMa("Ống (5 ml)"), hash: f.maNgauNhien("k3f9a0b1c2"), code: f.maNgauNhien("DV-0001"), option: n.optionLabel("ON_COST"), type: n.doctypeLabel("NC Technical Service") };
+	},
+};
+
+(async () => {
+	if (!run[scenario]) throw new Error("Không có kịch bản " + scenario);
+	console.log(JSON.stringify(await run[scenario]()));
+	process.exit(0);
+})().catch((e) => {
+	console.log(JSON.stringify({ crash: String(e && e.stack) }));
+	process.exit(0);
+});

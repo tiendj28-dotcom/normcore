@@ -4,7 +4,7 @@
 	<div v-else-if="locked" class="fro" :class="{ full: isLong }"><b>{{ f.label }}</b>
 		<a v-if="isFile && modelValue" :href="modelValue" target="_blank" rel="noopener">{{ __("Mở tệp") }}</a><span v-else class="pre">{{ shown }}</span></div>
 	<label v-else :class="{ full: isLong }">{{ label }}
-		<select v-if="f.fieldtype === 'Select'" :value="modelValue || ''" @change="$emit('update:modelValue', $event.target.value)"><option v-for="o in choices" :key="o" :value="o">{{ o ? __(CHOICE[o] || o) : "—" }}</option></select>
+		<select v-if="f.fieldtype === 'Select'" :value="modelValue || ''" @change="$emit('update:modelValue', $event.target.value)"><option v-for="o in choices" :key="o" :value="o">{{ o ? optionLabel(o) : "—" }}</option></select>
 		<textarea v-else-if="isLong" :value="modelValue || ''" :rows="f.fieldtype === 'Small Text' ? 2 : 6" @input="$emit('update:modelValue', $event.target.value)"></textarea>
 		<input v-else-if="f.fieldtype === 'Date'" type="date" :value="modelValue || ''" @change="$emit('update:modelValue', $event.target.value)" />
 		<template v-else-if="isFile"><input type="file" :disabled="uploading" @change="upload" />
@@ -15,6 +15,7 @@
 			<small class="mut">{{ modelValue === false ? __("Khóa đang lưu sẽ bị xóa khi lưu.") : f.has_value ? __("Đang có khóa. Để trống thì giữ nguyên.") : __("Chưa có khóa.") }}</small>
 			<button v-if="f.has_value" type="button" class="b s" @click.prevent="$emit('update:modelValue', modelValue === false ? '' : false)">{{ modelValue === false ? __("Giữ khóa đang lưu") : __("Xóa khóa đang lưu") }}</button></template>
 		<input v-else type="text" :value="modelValue || ''" @input="$emit('update:modelValue', $event.target.value)" />
+		<small v-if="note" class="note i" role="status">{{ note }}</small>
 		<small v-if="hint" class="mut">{{ hint }}</small>
 	</label>
 </template>
@@ -25,12 +26,11 @@ import NcPicker from "./NcPicker.vue";
 import { call } from "../api.js";
 import { check, isNumber, linkFilters, readNumber } from "../fields.js";
 import { uploadPrivate } from "../upload.js";
-import { COMPONENT_LABEL } from "../names.js";
-import { dg, ngay, ngayGio, nq } from "../format.js";
+import { optionLabel } from "../names.js";
+import { boMa, dg, ngay, ngayGio, nq } from "../format.js";
 import { __ } from "../i18n.js";
 
 const LONG = ["Small Text", "Long Text", "Text", "Code"];
-const CHOICE = { ...COMPONENT_LABEL, RESULT: "Kết quả", TUBE: "Ống", BATCH: "Mẻ", DAY: "Ngày", PERIOD: "Kỳ", "NC Item": "Mặt hàng", "NC Equipment": "Thiết bị" };
 // Một ô của NcForm, dựng theo kiểu trường của DocType (NORM-115 T14).
 export default {
 	name: "NcField",
@@ -42,6 +42,7 @@ export default {
 		required: Boolean,
 		title: { type: String, default: "" }, // tên của bản ghi liên kết đang chọn
 		row: { type: Object, default: () => ({}) }, // bản ghi (hoặc dòng) chứa ô này: lọc ô chọn theo ô khác
+		note: { type: String, default: "" }, // câu hiện theo giá trị đang chọn
 		linkDoctype: { type: String, default: "" }, // DocType của trường Dynamic Link
 	},
 	emits: ["update:modelValue"],
@@ -50,11 +51,11 @@ export default {
 		const fileError = ref("");
 		const linkTo = computed(() => (props.f.fieldtype === "Link" ? props.f.options : props.f.fieldtype === "Dynamic Link" ? props.linkDoctype : ""));
 		return {
-			uploading, fileError, linkTo, CHOICE, dg, read: readNumber, __,
+			uploading, fileError, linkTo, optionLabel: (v) => optionLabel(v, props.f.fieldname), dg, read: readNumber, __,
 			user: computed(() => linkTo.value === "User"),
 			findUser: async (txt) => (await call("normcore.api.nc_form.search_users", { txt })).map((u) => ({ name: u.name, title: u.full_name })),
 			// Mã yêu cầu trong mô tả trường dành cho người làm phần mềm, không hiện cho người dùng.
-			hint: computed(() => String(props.f.description || "").replace(/\s*\([^()]*\b(FR|NFR|ASM|AMD|BR|DI|NORM|FEAT|TBD|TC|UC)-[^()]*\)/g, "")),
+			hint: computed(() => boMa(props.f.description)),
 			label: computed(() => props.f.label + (props.required ? " *" : "")),
 			choices: computed(() => {
 				const [when, drop] = props.f.hide_options || [];
@@ -73,7 +74,7 @@ export default {
 				if (props.f.fieldtype === "Date") return ngay(v);
 				if (props.f.fieldtype === "Datetime") return ngayGio(v);
 				if (isNumber(props.f)) return props.f.money ? dg(readNumber(v)) : nq(readNumber(v));
-				return CHOICE[v] ? __(CHOICE[v]) : v;
+				return props.f.fieldtype === "Select" ? optionLabel(v, props.f.fieldname) : LONG.includes(props.f.fieldtype) ? boMa(v) : v;
 			}),
 			upload: async (e) => {
 				const file = e.target.files[0];

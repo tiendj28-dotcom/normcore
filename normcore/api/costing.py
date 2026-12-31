@@ -22,6 +22,8 @@ RUN, COST, RECON = "NC Costing Run", "NC Service Cost", "NC Reconciliation Line"
 CALCULATED, LOCKED = "Đã tính", "Đã khóa"
 CATEGORY_LABEL = {
 	"LABOR": "Nhân công",
+	"LABOR_SURGERY": "Phụ cấp phẫu thuật, thủ thuật",
+	"LABOR_ONCALL": "Phụ cấp trực",
 	"DRUG_SUPPLY": "Thuốc, vật tư",
 	"DEPRECIATION": "Khấu hao",
 	"UTILITY": "Điện, nước",
@@ -121,11 +123,7 @@ def get_run_results(run):
 			"full_cost",
 			"calculated_price",
 			"rounded_price",
-			"alloc_labor",
-			"alloc_drug_supply",
-			"alloc_depreciation",
-			"alloc_utility",
-			"alloc_management",
+			*compare.ALLOC_FIELDS,
 		],
 		order_by="technical_service asc, department asc",
 		limit_page_length=0,
@@ -154,24 +152,26 @@ def get_run_results(run):
 			order_by="idx asc",
 		):
 			systems.setdefault(t.pop("parent"), []).append(t)
+	priced: dict = {}
+	warned = [r["name"] for r in rows if r["calc_status"] == engine.STATUS_WARN]
+	if warned:
+		for t in frappe.get_all(
+			"NC Service Cost Line",
+			{"parent": ["in", warned], "parenttype": COST, "warning": ["is", "set"]},
+			["parent", "resource_label", "warning"],
+			order_by="idx asc",
+		):
+			priced.setdefault(t.parent, []).append((t.resource_label, t.warning))
 	for r in rows:
 		r["test_systems"] = systems.get(r["name"], [])
 		r["service_name"] = services.get(r["service"])
 		r["department_name"] = depts.get(r["department"])
-		r["has_allocation"] = bool(
-			sum(
-				r.pop(k) or 0
-				for k in (
-					"alloc_labor",
-					"alloc_drug_supply",
-					"alloc_depreciation",
-					"alloc_utility",
-					"alloc_management",
-				)
-			)
-		)
+		r["has_allocation"] = bool(sum(r.pop(k) or 0 for k in compare.ALLOC_FIELDS))
 		r["has_volume_warning"] = allocation.VOLUME_WARNING in (r.get("calc_message") or "")
-		r["warnings"] = [x for x in (r.get("calc_message") or "").split("\n") if x.strip()]  # NORM-115 T11
+		r["warnings"] = [  # NORM-115 T11, N15
+			*explanation.split_messages(r.get("calc_message")),
+			*explanation.line_warnings(priced.get(r["name"], [])),
+		]
 		counts[r["calc_status"]] = counts.get(r["calc_status"], 0) + 1
 	return {
 		"results": rows,
@@ -232,6 +232,12 @@ def _cost_line(ln) -> engine.CostLine:
 		ln.divisor_label or "",
 		d(ln.divisor_value),
 		ln.divisor_source or "",
+		allowance_class=ln.get("allowance_class") or "",
+		allowance_role=ln.get("allowance_role") or "",
+		state_rate=d(ln.get("state_rate")),
+		rate_set=ln.get("rate_set") or "",
+		gross_amount=d(ln.get("gross_amount")),
+		state_funded_amount=d(ln.get("state_funded_amount")),
 	)
 
 
@@ -256,6 +262,7 @@ def _line_dict(c: engine.CostLine, step_label=None) -> dict:
 		"divisor_label": c.divisor_label,
 		"divisor_value": None if c.divisor_value is None else float(c.divisor_value),
 		"divisor_source": c.divisor_source,
+		"allowance": explanation.allowance_detail(c),
 	}
 	if c.line_type == engine.LINE_ALLOC:
 		out.update(
@@ -359,6 +366,7 @@ def get_explanation(service_cost):
 			(name, sc.get(field) or 0)
 			for field, name in (
 				("direct_labor", "LABOR"),
+				("direct_surgery", "LABOR_SURGERY"),
 				("direct_drug", "DRUG"),
 				("direct_supply", "SUPPLY"),
 				("direct_equipment", "EQUIPMENT"),
@@ -391,6 +399,7 @@ def get_explanation(service_cost):
 			"service": sc.technical_service,
 			"service_name": frappe.db.get_value("NC Technical Service", sc.technical_service, "service_name"),
 			"department": sc.department,
+			"department_name": frappe.db.get_value("NC Department", sc.department, "department_name"),
 			"costing_run": sc.costing_run,
 			"run_status": run.status,
 			"calc_status": sc.calc_status,
@@ -405,11 +414,36 @@ def get_explanation(service_cost):
 			"obligation": sc.obligation,
 			"calculated_price": sc.calculated_price,
 			"rounded_price": sc.rounded_price,
+			"surgery_state_funded": sc.get("surgery_state_funded") or 0,
 			"has_allocation": bool(allocation_lines),
 			"is_paraclinical": bool(sc.is_paraclinical),
 		},
 		"structure": structure,
 		"direct_groups": groups,
+		"direct_steps": [
+			{
+				"step_id": step,
+				"step_label": label(step) if step else _("Chung"),
+				"total": float(total),
+				"lines": [
+					{
+						**_line_dict(x, label(x.step_id)),
+						"component_label": explanation.component_label(x.component),
+					}
+					for x in rows
+				],
+			}
+			for step, total, rows in explanation.direct_by_step(
+				[x for x in lines if x.line_type == engine.LINE_DIRECT]
+			)
+		],
+		# câu hiện cho người dùng: đã tách, bỏ mã nội bộ, bỏ trùng (N15); `calc_message`, `notes` giữ nguyên
+		"messages": explanation.split_messages(sc.calc_message),
+		"plain_notes": [
+			x
+			for x in explanation.split_messages(*notes)
+			if x not in explanation.split_messages(sc.calc_message)
+		],
 		"allocation_lines": allocation_lines,
 		"notes": notes,
 		"paraclinical": paraclinical,
@@ -432,6 +466,7 @@ def _recon_view(row, tolerance) -> dict:
 		"explanation": row.explanation,
 		"needs_explanation": reconcile.needs_explanation(row),
 		"below_books": reconcile.below_books(row, tolerance),
+		"display_only": bool(row.get("display_only")),
 	}
 
 
@@ -444,6 +479,7 @@ RECON_FIELDS = [
 	"variance",
 	"variance_pct",
 	"over_tolerance",
+	"display_only",
 	"explanation",
 	"recon_type",
 	"recon_status",
@@ -471,13 +507,13 @@ def get_reconciliation(run):
 	all_rows = _recon_lines(run)
 	rows = [r for r in all_rows if _kind(r) == reconcile.FINANCIAL]
 	order = {c: i for i, c in enumerate(allocation.CATEGORIES)}
-	rows.sort(key=lambda r: (r.cost_center, order.get(r.cost_category, len(order))))
-	centers = _names("NC Cost Center", "cost_center_name", {r.cost_center for r in rows})
+	rows.sort(key=lambda r: (not r.cost_center, r.cost_center or "", order.get(r.cost_category, len(order))))
+	centers = _names("NC Cost Center", "cost_center_name", {r.cost_center for r in rows if r.cost_center})
 	tolerance = frappe.db.get_value("NC Costing Parameter Set", doc.parameter_set, "reconciliation_tolerance")
 	lines = []
 	for r in rows:
 		v = _recon_view(r, tolerance)
-		v["cost_center_name"] = centers.get(r.cost_center)
+		v["cost_center_name"] = centers.get(r.cost_center) if r.cost_center else _("Toàn phạm vi tính giá")
 		lines.append(v)
 	blocked = sum(1 for r in all_rows if reconcile.needs_explanation(r))
 	material = [r for r in all_rows if _kind(r) == reconcile.MATERIAL]
@@ -632,6 +668,7 @@ def run_meta(doc) -> dict:
 		"price_category": doc.price_category,
 		"volume_scenario": doc.get("volume_scenario"),
 		"compliance_allocation_mode": doc.get("compliance_allocation_mode"),
+		**{f: doc.get(f) or None for f in compare.ALLOWANCE_META},
 		"scope_departments": sorted(r.department for r in doc.scope_departments),
 		"scope_services": sorted(r.technical_service for r in doc.scope_services),
 	}
@@ -731,16 +768,8 @@ def _stored_view(sc) -> dict:
 			("UTILITY", "direct_utility"),
 		)
 	}
-	alloc = sum(
-		sc.get(f) or 0
-		for f in (
-			"alloc_labor",
-			"alloc_drug_supply",
-			"alloc_depreciation",
-			"alloc_utility",
-			"alloc_management",
-		)
-	)
+	alloc = sum(sc.get(f) or 0 for f in compare.ALLOC_FIELDS)
+	comp["LABOR"] += sc.get("direct_surgery") or 0  # cấu phần nhân lực gồm cả phụ cấp theo ca
 	return {
 		"status": sc.calc_status,
 		"message": sc.calc_message,

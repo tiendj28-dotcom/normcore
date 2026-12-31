@@ -1,12 +1,12 @@
 <template>
-	<NcScreen :title="__('Thử giả định')" :sub="d ? [d.service_name, d.department, d.run].join(' · ') : __('Tính thử giá thành với giả định khác, không lưu gì.')" :state="state" :error="error" @retry="reload">
+	<NcScreen :title="__('Phân tích độ nhạy')" :sub="d ? [d.service_name, d.department, d.run].join(' · ') : __('Tính thử giá thành với giả định khác, không lưu gì.')" :state="state" :error="error" @retry="reload">
 		<section v-if="!arg" class="card" style="flex:1 1 560px">
 			<h2>{{ __("Chọn dịch vụ trong một lần tính") }}</h2>
 			<div class="tbar"><label>{{ __("Tìm") }}<input v-model="q" type="search" :placeholder="__('Dịch vụ, khoa hoặc lần tính')" /></label></div>
 			<div class="tw"><table class="t">
 				<thead><tr><th>{{ __("Dịch vụ") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Lần tính") }}</th><th></th></tr></thead>
 				<tbody>
-					<tr v-for="r in list.slice(start, start + 50)" :key="r.name"><td><NcName :name="r.technical_service_label" :code="r.technical_service" /></td><td>{{ r.department_label || r.department }}</td><td><NcName :name="r.costing_run_label" :code="r.costing_run" /></td><td><a class="b s" :href="'#tc.tg.dn/' + encodeURIComponent(r.name)">{{ __("Thử giả định") }}</a></td></tr>
+					<tr v-for="r in list.slice(start, start + 50)" :key="r.name"><td><NcName :name="r.technical_service_label" :code="r.technical_service" /></td><td>{{ r.department_label || r.department }}</td><td><NcName :name="r.costing_run_label" :code="r.costing_run" /></td><td><a class="b s" :href="'#tc.tg.dn/' + encodeURIComponent(r.name)">{{ __("Phân tích độ nhạy") }}</a></td></tr>
 					<tr v-if="!list.length"><td colspan="4" class="mut">{{ __("Chưa có kết quả tính giá nào.") }}</td></tr>
 				</tbody>
 			</table></div>

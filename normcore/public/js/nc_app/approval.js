@@ -159,6 +159,7 @@ export function useApproval(onDone) {
 		reason.value = decision.value = effective.value = "";
 		const [t, consequence, field] = TEXT[action];
 		const warnings = [];
+		let conclusion = null;
 		if (CHECKED.includes(action)) {
 			try {
 				const [chk, rv] = await Promise.all(["get_submit_check", "get_review"].map((m) => call("normcore.api.procedure_workflow." + m, { procedure: card.name })));
@@ -172,6 +173,7 @@ export function useApproval(onDone) {
 				if (count("Chưa có căn cứ")) warnings.push(__("{0} chỗ chưa có căn cứ", [count("Chưa có căn cứ")]));
 				if (rv.open_comments) warnings.push(__("{0} ý kiến thẩm định chưa xử lý", [rv.open_comments]));
 				if (action === "Ban hành") {
+					conclusion = rv.council_conclusion || null;
 					decision.value = rv.decision_no || "";
 					effective.value = rv.effective_date || homNay();
 				}
@@ -180,7 +182,7 @@ export function useApproval(onDone) {
 				return;
 			}
 		}
-		confirm.value = { card, action, title: __(t), ok: __(action), consequence: __(consequence), field: field && { ...field, label: __(field.label) }, warnings };
+		confirm.value = { card, action, title: __(t), ok: __(action), consequence: __(consequence), field: field && { ...field, label: __(field.label) }, warnings, conclusion };
 	}
 	async function submit() {
 		const { card, action } = confirm.value;

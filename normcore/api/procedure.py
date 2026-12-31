@@ -952,7 +952,7 @@ def search_extra_sources(query, technical_service, start=0, page_length=20):
 	from normcore.api.library import get_draft_sources, search_sections
 
 	have = {s["name"] for s in get_draft_sources(technical_service, valid_only=True)}
-	rows = search_sections(query, validity_status=VALID, start=start, page_length=page_length)
+	rows = search_sections(query, validity_status=VALID, start=start, page_length=page_length, by_match=1)
 	rows = rows.get("rows", rows) if isinstance(rows, dict) else rows
 	out = []
 	for r in rows:

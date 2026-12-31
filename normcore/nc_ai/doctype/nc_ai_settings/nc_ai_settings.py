@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from normcore.ai import gateway
+from normcore.core import audit
 
 
 def _int(value, default):
@@ -10,7 +11,13 @@ def _int(value, default):
 
 
 class NCAISettings(Document):
+	def on_update(self):
+		audit.log_config(self)
+
 	def validate(self):
+		prev = self.get_doc_before_save()
+		if prev and (prev.api_key or "") != (self.api_key or ""):  # khóa cũ đọc ra dạng che
+			self.flags.changed_secrets = ("api_key",)
 		self.timeout_seconds = _int(self.timeout_seconds, 180)
 		if not 1 <= self.timeout_seconds <= 600:
 			frappe.throw(_("Thời hạn phải từ 1 đến 600 giây"))

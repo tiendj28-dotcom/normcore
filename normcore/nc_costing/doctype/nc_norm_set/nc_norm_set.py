@@ -25,6 +25,8 @@ LINE_INPUTS = (
 	"service_level",
 	"procedure_resource_row",
 	"component",
+	"labor_basis",  # FEAT-040
+	"allowance_role",
 	"resource_doctype",
 	"resource",
 	"headcount",
@@ -136,9 +138,13 @@ def template_items_of(template) -> list[dict]:
 def cls_ctx(ns) -> dict:
 	"""Ngữ cảnh cận lâm sàng cho norm.validation (dùng chung controller và API)."""
 	svc = frappe.db.get_value(
-		"NC Technical Service", ns.technical_service, ["is_paraclinical", "cls_group"], as_dict=True
+		"NC Technical Service",
+		ns.technical_service,
+		["is_paraclinical", "cls_group", "allowance_class"],
+		as_dict=True,
 	)
 	return {
+		"allowance_class": svc.allowance_class if svc else None,
 		"paraclinical": bool(svc and svc.is_paraclinical),
 		"cls_group": svc.cls_group if svc else None,
 		"has_test_system": bool(ns.test_system),
@@ -165,9 +171,17 @@ class NCNormSet(Document):
 		):
 			# FR-NORM-002, TC-NORM-02: kiểm ở mọi đường tạo, không chỉ make_norm_set
 			frappe.throw(_("Quy trình chưa ban hành, không khởi tạo được bộ định mức"))
+		if self.is_new() and self.flags.from_procedure:
+			self.add_allowance_lines()
 		self.assign_line_ids()
 		if not prev or prev.status == DRAFT:
 			self.validate_lines(prev)
+
+	def add_allowance_lines(self):
+		"""FR-NORM-027: bộ khởi tạo từ quy trình, phiên bản mới hoặc bản sao đều có đủ dòng theo ca (ASM-040-06)."""
+		cls = frappe.db.get_value("NC Technical Service", self.technical_service, "allowance_class")
+		for ln in validation.allowance_lines([r.as_dict() for r in self.lines], cls):
+			self.append("lines", ln)
 
 	def validate_test_system(self, prev):
 		"""DI-15 (ASM-034-01): hệ thống phải cùng dịch vụ, cùng khoa; khi tạo mới phải "Đang dùng"."""
@@ -218,6 +232,12 @@ class NCNormSet(Document):
 		)
 		if not ok:
 			frappe.throw(_("Chỉ đổi trạng thái bằng nút trên lưới định mức"))
+		if action == "confirm_set":  # NORM-115 N9
+			rows = [r.as_dict() for r in self.lines]
+			why = validation.readiness_blockers(rows, cint(self.needs_update))
+			why += validation.allowance_blockers(rows, cls_ctx(self)["allowance_class"])
+			if why:
+				frappe.throw("<br>".join(_(x) for x in why), title=_("Chưa xác nhận chuyên môn được"))
 
 	def on_trash(self):
 		if self.status in (LOCKED, REPLACED):
@@ -246,7 +266,7 @@ class NCNormSet(Document):
 		base = cls_ctx(self)
 		for r in self.lines:  # ASM-034-07, 08, 09: đặt lại trường phụ thuộc trước khi so dòng cũ
 			r.update(validation.normalize_line(r.as_dict(), base))
-		errors = []
+		errors = validation.role_errors([r.as_dict() for r in self.lines])
 		creating_version = self.is_new() and self.flags.norm_action == "new_version"
 		for r in self.lines:
 			before = old.get(r.name)
@@ -259,7 +279,8 @@ class NCNormSet(Document):
 				skip = AI_LINK_FIELDS if self.flags.norm_action == "ai_link" else ()
 				changed = before is None or _inputs(before, skip) != _inputs(r, skip)
 			else:  # khởi tạo từ quy trình: dòng chưa liên kết được lưu (AMD-012-01); dòng thêm tay phải đủ
-				changed = not r.procedure_resource_row and not (self.flags.from_procedure and r.template_item)
+				initial = r.template_item or validation.is_per_case(r.as_dict())
+				changed = not r.procedure_resource_row and not (self.flags.from_procedure and initial)
 			ctx = {"step_ids": step_ids, "wastage_cap": cap, "changed": changed, **base}
 			errors += validation.line_errors(r.as_dict(), ctx)
 			confirming = self.flags.norm_action == "confirm_line"

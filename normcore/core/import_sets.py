@@ -65,7 +65,7 @@ NC_EQUIPMENT = ImportSet(
 			"Tiêu chí chia chi phí",
 			"Select",
 			options=ALLOCATION_BASES,
-			example="Giờ kế hoạch",
+			example="Phút chiếm máy",
 		),
 		Column("in_service_date", "Ngày đưa vào sử dụng", "Date", required=True, example="2022-01-01"),
 		Column(

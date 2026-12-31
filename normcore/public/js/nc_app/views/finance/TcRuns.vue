@@ -48,19 +48,19 @@
 				<p v-if="results.length && !results.some((r) => r.has_allocation)" class="note w">{{ __("Kết quả chưa gồm chi phí phân bổ chung. Kiểm tra số liệu kế toán và quy tắc phân bổ của lần tính.") }}</p>
 				<RunInfo :key="cur.name" :name="cur.name" :stamp="cur.modified" :open="!DONE.includes(cur.status)" />
 				<div v-if="scenarios.length" class="note"><strong>{{ __("Kịch bản ({0})", [scenarios.length]) }}</strong><ul><li v-for="x in scenarios" :key="x.name"><a :href="link(x.name)">{{ x.title || x.name }}</a> · {{ x.status }}</li></ul></div>
-				<p v-if="results.length"><span v-for="(n, k) in detail.counts" :key="k" class="tag" :class="k === 'Lỗi' ? 'e' : ''">{{ k }}: {{ n }}</span></p>
+				<p v-if="results.length" class="acts"><button v-for="g in groups" :key="g.key" type="button" class="tag" :class="g.tone" :aria-pressed="only === g.key ? 'true' : 'false'" @click="only = only === g.key ? '' : g.key">{{ g.label }}: {{ g.count }}</button><button v-if="only" type="button" class="b s" @click="only = ''">{{ __("Hiện tất cả") }}</button></p>
 				<div class="tw">
 					<table class="t">
 						<thead><tr><th>{{ __("Dịch vụ") }}</th><th>{{ __("Khoa") }}</th><th>{{ __("Tình trạng") }}</th><th class="num">{{ __("Giá thành đầy đủ") }}</th><th class="num">{{ __("Giá tính") }}</th><th class="num">{{ __("Giá làm tròn") }}</th><th></th></tr></thead>
 						<tbody>
-							<template v-for="r in results" :key="r.name">
+							<template v-for="r in results.filter((x) => !only || kindOf(x) === only)" :key="r.name">
 								<tr>
-									<td><NcName :name="r.service_name" :code="r.service" /><span v-if="r.is_paraclinical" class="tag">{{ __("Cận lâm sàng") }}</span><span v-if="r.has_volume_warning" class="tag w">{{ __("Sản lượng 0") }}</span></td><td>{{ r.department_name || r.department }}</td>
-									<td><button v-if="warnOf(r).length" type="button" class="tag" :class="r.calc_status === 'Lỗi' ? 'e' : 'w'" :aria-expanded="opened === r.name ? 'true' : 'false'" @click="opened = opened === r.name ? '' : r.name">{{ r.calc_status === "Lỗi" ? __("Lỗi") : __("Cảnh báo ({0})", [warnOf(r).length]) }}</button><span v-else class="tag">{{ r.calc_status }}</span></td>
+									<td><NcName :name="r.service_name" :code="r.service" /><span v-if="r.is_paraclinical" class="tag">{{ __("Cận lâm sàng") }}</span><button v-if="r.has_volume_warning" type="button" class="tag w" @click="toggle(r)">{{ __("Sản lượng 0") }}</button></td><td>{{ r.department_name || r.department }}</td>
+									<td><button type="button" class="tag" :class="TONE[kindOf(r)]" :aria-expanded="opened === r.name ? 'true' : 'false'" @click="toggle(r)">{{ kindOf(r) === "warn" ? __("Cảnh báo ({0})", [r.warnings.length]) : __(KIND[kindOf(r)]) }}</button></td>
 									<td class="num">{{ dg(r.full_cost) }}</td><td class="num">{{ dg(r.calculated_price) }}</td><td class="num">{{ dg(r.rounded_price) }}</td>
 									<td><div class="acts"><a class="b s" :href="'#tc.tg.gt/' + encodeURIComponent(r.name)">{{ __("Giải trình") }}</a><button v-if="r.test_systems.length" type="button" class="b s" :aria-expanded="sysOf === r.name ? 'true' : 'false'" @click="sysOf = sysOf === r.name ? '' : r.name">{{ __("Hệ thống ({0})", [r.test_systems.length]) }}</button></div></td>
 								</tr>
-								<tr v-if="opened === r.name"><td colspan="7"><ul class="note w"><li v-for="(w, i) in warnOf(r)" :key="i">{{ w }}</li></ul></td></tr>
+								<tr v-if="opened === r.name"><td colspan="7"><ul v-if="r.warnings.length" class="note" :class="TONE[kindOf(r)]"><li v-for="(w, i) in r.warnings" :key="i">{{ w }}</li></ul><p v-else class="note">{{ __("Dịch vụ này tính xong, không có cảnh báo.") }}</p></td></tr>
 								<tr v-if="sysOf === r.name"><td colspan="7"><table class="t">
 									<thead><tr><th>{{ __("Hệ thống xét nghiệm") }}</th><th>{{ __("Bộ định mức") }}</th><th class="num">{{ __("Kết quả người bệnh") }}</th><th class="num">{{ __("Tỷ lệ") }}</th><th class="num">{{ __("Hệ số k") }}</th><th class="num">{{ __("Chi phí trực tiếp") }}</th></tr></thead>
 									<tbody><tr v-for="x in r.test_systems" :key="x.test_system"><td>{{ x.test_system }} <span v-if="x.low_volume_warning" class="tag w">{{ __("Sản lượng thấp") }}</span></td><td><a v-if="x.norm_set" :href="'#du-lieu/' + encodeURIComponent('NC Norm Set') + '/' + encodeURIComponent(x.norm_set)">{{ x.norm_set }}</a></td><td class="num">{{ n0(x.patient_results) }}</td><td class="num">{{ pc(x.share_pct) }}</td><td class="num">{{ nk(x.k_factor) }} <span v-if="x.k_estimated" class="tag">{{ __("ước tính") }}</span></td><td class="num">{{ dg(x.direct_cost) }}</td></tr></tbody>
@@ -98,6 +98,9 @@ import { dg, n0, ngay, nk, pc } from "../../format.js";
 import { canOpen } from "../../routes.js";
 import { __ } from "../../i18n.js";
 
+const KIND = { error: "Lỗi", warn: "Có cảnh báo", ok: "Thành công" };
+const TONE = { error: "e", warn: "w", ok: "" };
+const kindOf = (r) => (r.calc_status === "Lỗi" ? "error" : r.warnings.length || r.calc_status === "Cảnh báo" ? "warn" : "ok");
 // tc.tg.kq/<mã> (SCR-DSK-022; NORM-115 UI 3.8): lần tính đang chọn nằm trong địa chỉ. Màn hình không dựng lại khi đổi lần tính
 // (views/index.js `keep`), nên danh sách giữ vị trí cuộn. Ghi qua start_costing, lock_run, verify_snapshot, duplicate_run.
 export default {
@@ -120,6 +123,8 @@ export default {
 		const newTitle = ref("");
 		const opened = ref("");
 		const sysOf = ref("");
+		const only = ref(""); // lọc theo nhãn tình trạng
+		const results = computed(() => (detail.value ? detail.value.results : []));
 		const diffs = ref([]);
 		const runs = computed(() => data.value || []);
 		const cur = computed(() => runs.value.find((r) => r.name === props.arg) || null);
@@ -137,7 +142,7 @@ export default {
 		}
 		watch(() => props.arg, () => {
 			detail.value = null;
-			note.value = msg.value = opened.value = sysOf.value = "";
+			note.value = msg.value = opened.value = sysOf.value = only.value = "";
 			diffs.value = [];
 			loadResults();
 		}, { immediate: true });
@@ -170,9 +175,12 @@ export default {
 				return runs.value.filter((r) => !t || [r.name, r.title, r.status, r.owner_label].join(" ").toLowerCase().includes(t));
 			}),
 			tone: (st) => (st === "Đã khóa" ? "p" : st === "Tính lỗi" ? "e" : "t"),
-			results: computed(() => (detail.value ? detail.value.results : [])),
+			results,
 			info: computed(() => (detail.value && detail.value.run) || null),
-			warnOf: (r) => (r.warnings && r.warnings.length ? r.warnings : r.calc_message ? String(r.calc_message).split("\n").filter(Boolean) : []),
+			only, kindOf, KIND, TONE,
+			toggle: (r) => (opened.value = opened.value === r.name ? "" : r.name),
+			// Số đếm lấy cùng nguồn với nhãn từng dòng nên luôn khớp (N15).
+			groups: computed(() => Object.keys(KIND).map((key) => ({ key, label: __(KIND[key]), tone: TONE[key], count: results.value.filter((r) => kindOf(r) === key).length })).filter((g) => g.count)),
 			askStart: async () => {
 				busy.value = true;
 				note.value = dlgError.value = "";

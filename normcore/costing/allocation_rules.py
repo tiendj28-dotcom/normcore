@@ -8,6 +8,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from normcore.costing.accounting import ALLOCATABLE
+from normcore.costing.allowance import LABOR_SURGERY
 
 DRIVERS = ("LABOR_MIN", "MACHINE_MIN", "VOLUME", "DIRECT_COST", "REVENUE", "HEADCOUNT", "AREA")
 LEVEL1_ONLY = ("REVENUE", "HEADCOUNT", "AREA")
@@ -24,6 +25,8 @@ def rule_errors(level, cost_category, driver, center_type=None) -> list[str]:
 	errors = []
 	if cost_category not in ALLOCATABLE:
 		errors.append(f"Loại chi phí {cost_category} không dùng để phân bổ")
+	elif cost_category == LABOR_SURGERY:  # BR-COST-011, BR-COST-021
+		errors.append("Phụ cấp phẫu thuật, thủ thuật tính theo ca trong định mức, không phân bổ")
 	if level == LEVEL2 and driver in LEVEL1_ONLY:
 		errors.append(f"Tiêu chí {driver} chỉ dùng ở cấp 1 (BR-COST-009)")
 	if center_type:

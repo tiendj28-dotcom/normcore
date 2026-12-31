@@ -8,6 +8,8 @@
   "account_name",
   "cost_center",
   "amount",
+  "labor_item",
+  "funding_source",
   "cost_category",
   "is_excluded",
   "change_reason",
@@ -47,10 +49,22 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "labor_item",
+   "label": "Khoản nhân công",
+   "fieldtype": "Select",
+   "options": "\nLương và khoản khác\nPhụ cấp phẫu thuật thủ thuật\nPhụ cấp trực\nPhụ cấp chống dịch"
+  },
+  {
+   "fieldname": "funding_source",
+   "label": "Nguồn kinh phí",
+   "fieldtype": "Select",
+   "options": "\nNguồn thu\nNgân sách nhà nước"
+  },
+  {
    "fieldname": "cost_category",
    "label": "Loại chi phí",
    "fieldtype": "Select",
-   "options": "\nLABOR\nDRUG_SUPPLY\nDEPRECIATION\nUTILITY\nMANAGEMENT\nEXCLUDED",
+   "options": "\nLABOR\nLABOR_SURGERY\nLABOR_ONCALL\nDRUG_SUPPLY\nDEPRECIATION\nUTILITY\nMANAGEMENT\nEXCLUDED",
    "in_list_view": 1
   },
   {
@@ -74,7 +88,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "NC Costing",
  "name": "NC Accounting Import Line",

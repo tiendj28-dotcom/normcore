@@ -129,15 +129,17 @@ def get_tasks():
 
 
 @frappe.whitelist()
-def get_services(search=None, group="all", start=0):
+def get_services(search=None, group="all", start=0, department=None):
 	"""Dịch vụ trong phạm vi khoa, kèm quy trình đại diện và tình trạng chuỗi."""
 	frappe.has_permission(DT, "read", throw=True)
-	flags = home._flags_by_service()
+	department = department or None
+	flags = home._flags_by_service(department)  # kiểm luôn khoa có trong phạm vi
 	readable = home.readable_stages()
 	names = _names(SERVICE, "service_name")
 	procedures = {}
 	for row in frappe.get_list(
 		DT,
+		filters={"department": department} if department else {},
 		fields=["name", "technical_service", "version_no", "workflow_state", "needs_review"],
 		limit_page_length=0,
 	):
@@ -156,4 +158,12 @@ def get_services(search=None, group="all", start=0):
 	for row in out["rows"]:
 		row["label"] = chain.STAGE_LABELS[chain.stage_of(*flags[row["service"]])]
 		row["dots"] = home._dots(flags[row["service"]], readable)
+	allowed = home._scope_departments()
+	out["departments"] = frappe.get_list(
+		"NC Department",
+		{"name": ["in", list(allowed)]} if allowed is not None else {},
+		["name", "department_name"],
+		order_by="department_name asc",
+		limit_page_length=0,
+	)
 	return out

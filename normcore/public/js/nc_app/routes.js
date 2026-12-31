@@ -7,14 +7,10 @@ const extras = () => new Set((boot().screens || []).map((s) => s.id));
 // Người đang dùng mở được màn này không: ẩn liên kết dẫn vào chỗ họ không có quyền.
 export const canOpen = (id) => !!boot().read_only || keys().has(id.split(".")[0]) || extras().has(id);
 
+// Màn theo trạng thái chỉ áp cho đúng loại bản ghi: "Nháp" có ở cả bộ định mức và lần tính giá (N6).
 const BY_STATE = {
-	"Nháp": ["bs.soan", "tk.xem"],
-	"Chờ trưởng khoa duyệt": ["tk.xem"],
-	"Chờ hội đồng thẩm định": ["hd.xem"],
-	"Chờ ban hành": ["gd.xem"],
-	"Chờ khoa xác nhận": ["tk.pa"],
-	"Chờ phê duyệt": ["gd.pa"],
-	"Đã duyệt nội bộ, chờ trình": ["tc.gia.pa"],
+	"NC Clinical Procedure": { "Nháp": ["bs.soan", "tk.xem"], "Chờ trưởng khoa duyệt": ["tk.xem"], "Chờ hội đồng thẩm định": ["hd.xem"], "Chờ ban hành": ["gd.xem"] },
+	"NC Price Proposal": { "Chờ khoa xác nhận": ["tk.pa"], "Chờ phê duyệt": ["gd.pa"], "Đã duyệt nội bộ, chờ trình": ["tc.gia.pa"] },
 };
 const BY_DOCTYPE = {
 	"NC Clinical Procedure": ["bs.soan", "tk.xem", "gd.xem", "hd.xem", "bs.xem"],
@@ -33,6 +29,7 @@ const BY_DOCTYPE = {
 	"NC Equipment": ["nl.tb"],
 	"NC Room": ["nl.tb/phong:"],
 	"NC Costing Parameter Set": ["tc.dv.ts"],
+	"NC Allowance Rate Set": ["tc.dv.ts/pc:", "qt.dm/pc:"],
 	"NC Accounting Import": ["tc.dv.kt"],
 	"NC Equipment Compliance": ["nl.hs"],
 	"NC Benchmark Price": ["tc.gia.tc", "tv.gtc"],
@@ -42,7 +39,7 @@ export function screenOf(doctype, name, state) {
 	const have = keys();
 	const more = extras();
 	if (doctype === "NC Procedure Change Request") return have.has("tk") ? "#tk.rs/yc:" + encodeURIComponent(name) : "";
-	const all = [...((state && BY_STATE[state]) || []), ...(BY_DOCTYPE[doctype] || [])];
+	const all = [...((BY_STATE[doctype] || {})[state] || []), ...(BY_DOCTYPE[doctype] || [])];
 	const hit = all.find((s) => have.has(s.split(".")[0])) || all.find((s) => more.has(s.split("/")[0]) || (s === "bs.xem" && more.has("bs.ds")));
 	return hit ? "#" + hit + (hit.includes("/") ? "" : "/") + encodeURIComponent(name) : "";
 }
@@ -50,4 +47,4 @@ export function screenOf(doctype, name, state) {
 export const recordOf = (doctype, name, state) => screenOf(doctype, name, state) || "#du-lieu/" + encodeURIComponent(doctype) + "/" + encodeURIComponent(name);
 
 // Việc chờ thuộc vai nào: theo trạng thái của bản ghi, không theo người (C9).
-export const personaOf = (state) => ((BY_STATE[state] || [""])[0] || "").split(".")[0];
+export const personaOf = (state) => ((Object.values(BY_STATE).map((m) => m[state]).find(Boolean) || [""])[0] || "").split(".")[0];

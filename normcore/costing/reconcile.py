@@ -11,6 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from normcore.costing import cls, engine
 from normcore.costing.allocation import CATEGORIES
+from normcore.costing.allowance import LABOR_ONCALL, LABOR_SURGERY
 
 _ZERO = Decimal(0)
 _Q2 = Decimal("0.01")
@@ -31,14 +32,15 @@ class ReconRow:
 	variance_pct: Decimal | None
 	over_tolerance: bool | None
 	skipped: bool = False  # BR-COST-016
+	display_only: bool = False  # FR-COST-038: phạm vi một phần bệnh viện, chỉ hiển thị, không chặn khóa
 
 
 def reconcile(pools: Sequence, tolerance, include_depreciation: bool, depr_centers: Iterable = ()):
-	"""`tolerance`: Percent (10 = 10%). Bỏ MANAGEMENT (BR-COST-015)."""
+	"""`tolerance`: Percent (10 = 10%). Bỏ MANAGEMENT, LABOR_ONCALL (BR-COST-015)."""
 	tol = Decimal(str(tolerance or 0))
 	rows = []
 	for p in pools:
-		if p.cost_category == MANAGEMENT:
+		if p.cost_category in (MANAGEMENT, LABOR_ONCALL):
 			continue
 		if p.cost_category == DEPRECIATION and not include_depreciation:
 			continue
@@ -61,6 +63,53 @@ def reconcile(pools: Sequence, tolerance, include_depreciation: bool, depr_cente
 		]
 	idx = {c: i for i, c in enumerate(CATEGORIES)}
 	return sorted(rows, key=lambda r: (r.cost_center, idx.get(r.cost_category, len(idx))))
+
+
+def surgery_row(results, accounting: Mapping, centers, tolerance, whole_hospital: bool) -> ReconRow | None:
+	"""BR-COST-021: một dòng chung cho mọi trung tâm trong phạm vi, ngưỡng hai chiều; None khi không có số liệu.
+
+	`accounting`: (trung tâm, loại) -> số tiền cả hai nguồn. Phạm vi toàn viện lấy mọi trung tâm, phạm vi một phần
+	lấy các trung tâm `centers` của phạm vi."""
+	costed = sum(
+		(
+			r.surgery_recon * Decimal(r.volume)
+			for r in results
+			if r.status != engine.STATUS_ERROR and r.volume is not None
+		),
+		_ZERO,
+	).quantize(_Q2, rounding=ROUND_HALF_UP)
+	keep = set(centers)
+	acc = sum(
+		(
+			Decimal(v or 0)
+			for (c, cat), v in accounting.items()
+			if cat == LABOR_SURGERY and (whole_hospital or c in keep)
+		),
+		_ZERO,
+	)
+	if costed == 0 and acc == 0:
+		return None
+	variance = costed - acc
+	if acc != 0:
+		pct = (variance / acc * 100).quantize(_Q2, rounding=ROUND_HALF_UP)
+		over = abs(pct) > Decimal(str(tolerance or 0))
+	else:
+		pct, over = None, True
+	return ReconRow(
+		"", LABOR_SURGERY, costed, acc, None, variance, pct, over, display_only=not whole_hospital
+	)
+
+
+def financial_rows(outcome, ainput, results, tolerance) -> list[ReconRow]:
+	"""Mọi dòng đối soát tài chính của lần tính: theo trung tâm (BR-COST-015) và phụ cấp (BR-COST-021)."""
+	rows = reconcile(
+		outcome.pools,
+		tolerance,
+		ainput.include_depreciation,
+		depreciation_centers(ainput.accounting, outcome.pools),
+	)
+	extra = surgery_row(results, ainput.accounting, outcome.centers, tolerance, ainput.whole_hospital)
+	return [*rows, extra] if extra is not None else rows
 
 
 @dataclass(frozen=True)
@@ -238,7 +287,7 @@ def below_books(line: Mapping, tolerance) -> bool:
 
 def needs_explanation(line: Mapping) -> bool:
 	"""Dòng chặn khóa khi chưa có giải trình (FR-COST-009, 027, 029). Dòng Sản lượng không chặn (FR-COST-028)."""
-	if (line.get("explanation") or "").strip():
+	if (line.get("explanation") or "").strip() or line.get("display_only"):
 		return False
 	kind = line.get("recon_type") or FINANCIAL
 	if kind == VOLUME:
@@ -251,6 +300,8 @@ def needs_explanation(line: Mapping) -> bool:
 def _label(x: Mapping) -> str:
 	if (x.get("recon_type") or FINANCIAL) == MATERIAL:
 		return f"{MATERIAL} · {x.get('department')} · {x.get('item') or UNRECONCILED}"
+	if x["cost_category"] == LABOR_SURGERY:
+		return "Phụ cấp phẫu thuật, thủ thuật · toàn phạm vi"
 	return f"{x['cost_center']} · {x['cost_category']}"
 
 

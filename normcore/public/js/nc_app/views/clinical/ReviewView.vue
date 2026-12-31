@@ -33,6 +33,7 @@
 				<ul v-else class="ql"><li v-for="d in r.deviations" :key="d.idx" class="note w"><span class="tag" :class="RELATION_TONE[d.relation]">{{ d.relation }}</span> <b>{{ d.target_step_id ? __("Bước {0}", [d.target_step_id]) : sectionTitle(d.target_section) }}</b>
 					<p v-if="d.quote" class="pre">“{{ d.quote }}”</p><p v-if="d.relation === 'Khác biệt'">{{ __("Lý do") }}: {{ d.deviation_reason || __("chưa ghi") }}</p>
 					<button type="button" class="b s" @click="goPlace(d.target_step_id ? 'buoc-' + d.target_step_id : 'phan-' + sectionKey(d.target_section))">{{ __("Đến chỗ này") }}</button></li></ul>
+				<CouncilNote :row="r.council_conclusion" />
 				<h2>{{ __("Lần gửi") }}</h2>
 				<p><span class="tag" :class="r.submit_count > 1 ? 'w' : ''">{{ r.submit_count > 1 ? __("Gửi lại lần {0}", [r.submit_count]) : __("Gửi lần đầu") }}</span> · {{ p.workflow_state }} <span v-if="p.ai_log" class="tag t">{{ __("AI soạn") }}</span></p>
 				<div v-if="r.last_return" class="note w">
@@ -69,6 +70,7 @@
 		</template>
 		<NcConfirm v-if="confirm" :title="confirm.title" :ok-label="confirm.ok" :identity="identity(confirm.card)" :consequence="confirm.consequence" :warnings="confirm.warnings" :busy="busy" :valid="valid" :error="dlgError" @close="confirm = null" @ok="submit">
 			<template v-if="confirm.action === 'Ban hành'">
+				<CouncilNote :row="confirm.conclusion" />
 				<label>{{ __("Số quyết định ban hành") }} *<input v-model="decision" type="text" /></label>
 				<label>{{ __("Ngày hiệu lực") }} *<input v-model="effective" type="date" /></label>
 			</template>
@@ -87,6 +89,7 @@ import { computed, nextTick, reactive, ref, watch } from "vue";
 import NcScreen from "../../components/NcScreen.vue";
 import NcConfirm from "../../components/NcConfirm.vue";
 import NcActivity from "../../components/NcActivity.vue";
+import CouncilNote from "../../components/CouncilNote.vue";
 import ReviewComments from "../../components/ReviewComments.vue";
 import VersionDiff from "../../components/VersionDiff.vue";
 import Citations from "./Citations.vue";
@@ -101,7 +104,7 @@ const RELATION_TONE = { "Theo hướng dẫn": "p", "Khác biệt": "w", "Chưa 
 // tk.xem, hd.xem, gd.xem (NORM-115 UI 3.3): màn xem chỉ đọc một quy trình đang chờ duyệt; thanh hành động theo get_review.actions.
 export default {
 	name: "ReviewView",
-	components: { NcScreen, NcConfirm, NcActivity, ReviewComments, VersionDiff, Citations },
+	components: { NcScreen, NcConfirm, NcActivity, CouncilNote, ReviewComments, VersionDiff, Citations },
 	props: { arg: { type: String, default: "" }, readOnly: Boolean },
 	setup(props) {
 		const { state, data, error, reload, refresh } = useLoad(async () => props.arg && ({
@@ -173,7 +176,7 @@ export default {
 			canResolve: computed(() => !props.readOnly && canReview()),
 			canWrite: computed(() => !props.readOnly && canReview() && !!p.value && p.value.workflow_state.startsWith("Chờ")),
 			input, target, aim, resolve, nq, resOf: (st) => p.value.resources.filter((x) => x.step_id === st.step_id),
-			sub: computed(() => (p.value ? [p.value.name, p.value.department_name, "v" + p.value.version_no, p.value.workflow_state].filter(Boolean).join(" · ") : "")),
+			sub: computed(() => (p.value ? [p.value.name, p.value.department_name, p.value.workflow_state].filter(Boolean).join(" · ") : "")),
 			identity: identityOf, ngayGio, __,
 		};
 	},

@@ -91,6 +91,20 @@ def is_recall(event):
 	return (event.get("detail") or "").startswith(RECALL_MARK)
 
 
+def council_conclusion(events):
+	"""Kết luận của hội đồng ở lần duyệt hiện tại: ai, lúc nào, nội dung (NORM-115 N18); chưa có thì None.
+
+	Quy trình bị trả về Nháp thì kết luận cũ hết giá trị."""
+	out = None
+	for e in events:
+		frm, to = e.get("from_state"), e.get("to_state")
+		if to == DRAFT:
+			out = None
+		elif frm == WAIT_COUNCIL and to == WAIT_PUBLISH:
+			out = {"by": e.get("user"), "at": e.get("event_time"), "text": e.get("detail")}
+	return out
+
+
 def return_history(events):
 	"""Lịch sử trả lại và gửi lại từ các sự kiện chuyển trạng thái, theo thời gian (NORM-115 G9, G24, G41, G42)."""
 	returns, submits = [], 0

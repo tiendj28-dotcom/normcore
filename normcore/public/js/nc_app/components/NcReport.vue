@@ -35,6 +35,7 @@ import { computed, reactive, ref } from "vue";
 import NcScreen from "./NcScreen.vue";
 import NcPicker from "./NcPicker.vue";
 import { getList, runReport } from "../api.js";
+import { LINKS, nameMap } from "../names.js";
 import { useLoad, useWork } from "../load.js";
 import { n0, ngay, nq } from "../format.js";
 import { __ } from "../i18n.js";
@@ -42,6 +43,7 @@ import { download } from "../upload.js";
 
 // Màn hình báo cáo chỉ đọc: frappe.desk.query_report.run; số liệu nguyên từ server, client chỉ định dạng.
 const NUM = new Set(["Currency", "Float", "Int", "Percent"]);
+const NAMED = new Set(["costing_run", "base_run", "compare_run"]); // lần tính: mã mới phân biệt được
 export default {
 	name: "NcReport",
 	components: { NcScreen, NcPicker },
@@ -62,6 +64,7 @@ export default {
 		const filters = () => Object.fromEntries(Object.entries({ ...values, ...(props.fromRun ? { costing_run: run.value } : {}) }).filter(([, v]) => v != null && v !== ""));
 		const { busy, note, work } = useWork();
 		const applied = ref(0);
+		const names = ref({});
 		const run = ref("");
 		const runs = ref([]);
 		const FROM = ["fiscal_year", "parameter_set", "price_category", "costing_date", "volume_scenario", "compliance_allocation_mode"];
@@ -83,7 +86,13 @@ export default {
 				run.value = pick ? pick.name : "";
 				if (pick) FROM.forEach((k) => (values[k] = pick[k]));
 			}
-			return runReport(props.report, filters());
+			const out = await runReport(props.report, filters());
+			// Cột liên kết chỉ có mã thì hiện tên (C1); báo cáo đã có cột tên riêng thì giữ nguyên.
+			const byType = Object.fromEntries(Object.values(LINKS));
+			const links = (out.columns || []).filter((c) => c.fieldtype === "Link" && byType[c.options] && !NAMED.has(c.fieldname));
+			const maps = await Promise.all(links.map((c) => nameMap(c.options, byType[c.options], (out.result || []).map((r) => r && r[c.fieldname]))));
+			names.value = Object.fromEntries(links.map((c, i) => [c.fieldname, maps[i]]));
+			return out;
 		}, [applied]);
 		const cols = computed(() =>
 			((data.value && data.value.columns) || []).map((c) =>
@@ -93,6 +102,7 @@ export default {
 		const rows = computed(() => ((data.value && data.value.result) || []).filter((r) => r && !Array.isArray(r)));
 		const show = (v, c) => {
 			if (v == null || v === "") return "";
+			if ((names.value[c.fieldname] || {})[v]) return names.value[c.fieldname][v];
 			if (c.fieldtype === "Currency") return n0(v);
 			if (c.fieldtype === "Float" || c.fieldtype === "Percent") return nq(Math.round(v * 1e4) / 1e4);
 			if (c.fieldtype === "Date") return ngay(v);

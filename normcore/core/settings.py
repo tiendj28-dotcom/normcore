@@ -10,6 +10,9 @@ DEFAULTS = {
 	"min_benchmark_facilities": 3,
 	"accounting_regime": "Hành chính sự nghiệp",
 	"compliance_reminder_days": 30,
+	# FEAT-040: chưa khai thì None (FR-ADM-007)
+	"autonomy_group": None,
+	"facility_class": None,
 }
 
 

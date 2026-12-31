@@ -9,6 +9,7 @@
 | Version | Date | Changes |
 | :-- | :-- | :-- |
 | 1.0 | 2026-11-13 | Bản đầu, phân hệ A đến D |
+| 1.1 (AMD-ND192-01) | 2026-12-31 | Thêm NC Allowance Rate Set và hai bảng con, trường phụ cấp ở chín DocType, DI-18 đến DI-20. |
 | 1.1 | 2026-11-13 | Gộp `docs/sua-doi-1.1/data-model.md` (hợp nhất phân hệ E theo SRS 1.1). Thêm 9 DocType: NC Equipment Type, NC Equipment Compliance, NC Test System, NC QC Plan, NC EQA Program, NC Norm Template, NC Test System Volume, NC Equipment Usage, NC Stock Issue Actual. Thêm 10 bảng con: NC Service Code Map, NC Panel Component, NC Document Resource Link, NC Equipment Component, NC Equipment Allocation, NC QC IQC Line, NC QC Calibration Line, NC EQA Service, NC Norm Template Item, NC Test System Cost. Mở rộng 15 DocType: NC Settings, NC Legal Document, NC Technical Service, NC Prompt Template, NC Costing Parameter Set, NC Item, NC Item Price, NC Equipment, NC Norm Set, NC Norm Line, NC Service Volume, NC Costing Run, NC Service Cost, NC Service Cost Line, NC Reconciliation Line. Thêm vai trò NC Auditor. Sửa DI-03; thêm DI-09 đến DI-17. Trường và DocType thêm ở bản này mang nhãn **[1.1]** |
 
 ## 1. Quy ước
@@ -792,6 +793,43 @@ Lần nhập "Nháp" có `error_count` > 0 không chốt được [FR-ACCT-002].
 
 `variance_pct`, `over_tolerance`, `explanation` dùng chung cho cả ba loại. Dòng Sản lượng vượt ngưỡng chỉ là cảnh báo, không chặn khóa.
 
+**[AMD-ND192-01] Phụ cấp phẫu thuật, thủ thuật và phụ cấp trực theo Nghị định 192/2026/NĐ-CP**
+
+**NC Allowance Rate Set** — Bộ mức phụ cấp. Naming: `MPC-.YYYY.-.##`. Hai bộ nhà nước (QĐ 73/2011/QĐ-TTg, NĐ 192/2026/NĐ-CP) nạp sẵn, chỉ đọc.
+
+| Trường | Nhãn | Kiểu | BB | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| title | Tên | Data | Có | |
+| source | Nguồn | Select | Có | Quy chế chi tiêu nội bộ / Quy định nhà nước; chỉ NC Admin tạo nguồn nhà nước |
+| doc_no, doc_date | Số văn bản, Ngày văn bản | Data, Date | Có | |
+| attachment | Tệp văn bản | Attach | | Bắt buộc với bộ mức của đơn vị |
+| effective_from, effective_to | Hiệu lực từ, Hiệu lực đến | Date | Có, — | DI-18 |
+| apply_cap | Áp trần cho Nhóm 3, Nhóm 4 | Check | | Bộ nhà nước |
+| is_system | Bộ mức nạp sẵn | Check | | Chỉ đọc, không xóa |
+| meal_support | Tiền ăn một phiên trực | Currency | | |
+| surgery_rates | Mức phẫu thuật, thủ thuật | Table NC Surgery Allowance Rate | | `allowance_class` (PD, P1, P2, P3, TD, T1, T2, T3), `role` (CHINH, PHU, GIUP_VIEC), `amount` |
+| oncall_rates | Mức trực 24/24 giờ ngày thường | Table NC Oncall Allowance Rate | | `facility_class` (Đặc biệt hoặc I / II / Còn lại), `amount` |
+
+**NC Surgery Allowance Rate** — Bảng con của NC Allowance Rate Set: `allowance_class` (PD, P1, P2, P3, TD, T1, T2, T3; BB), `role` (CHINH, PHU, GIUP_VIEC; BB), `amount` (BB). Quyền theo cha.
+
+**NC Oncall Allowance Rate** — Bảng con của NC Allowance Rate Set: `facility_class` (Đặc biệt hoặc I / II / Còn lại; BB), `amount` (BB). Quyền theo cha.
+
+Trường thêm vào DocType đã có:
+
+| DocType | Trường | Ghi chú |
+| :-- | :-- | :-- |
+| NC Settings | `autonomy_group`, `autonomy_doc_no`, `autonomy_doc_date`, `facility_class`, `autonomy_change_reason` | Mục "Phân loại đơn vị"; đổi giá trị đã khai phải có lý do |
+| NC Technical Service | `allowance_class`, `allowance_class_reason` | Mặc định theo `pttt_class`; NONE = không hưởng |
+| NC Service Department | `receives_oncall` | Khoa không đánh dấu dịch vụ nào thì mọi dịch vụ cùng nhận |
+| NC Norm Line | `labor_basis` (TIME / PER_CASE), `allowance_role` | Dòng PER_CASE: `hospital_qty` là số người, `authority_qty` là số người tối đa, không có `resource` |
+| NC Accounting Import Line | `labor_item`, `funding_source` | Hai cột tùy chọn của tệp nhập |
+| NC Costing Run | `autonomy_group`, `facility_class`, `state_rate_set`, `hospital_rate_set`, `surgery_state_pct(_suggested, _reason)`, `oncall_factor(_suggested, _reason)`, `surgery_split_confirmed`, `surgery_split_reason` | Ghi lại cấu hình lúc tính; lần tính đã khóa không đọc cấu hình mới |
+| NC Service Cost | `direct_surgery`, `surgery_state_funded`, `alloc_oncall` | `surgery_state_funded` chỉ để giải trình, không cộng vào giá |
+| NC Service Cost Line | `allowance_class`, `allowance_role`, `state_rate`, `rate_set`, `gross_amount`, `state_funded_amount` | |
+| NC Reconciliation Line | `display_only` | Dòng `LABOR_SURGERY` không có trung tâm; phạm vi không phải toàn viện thì chỉ để theo dõi |
+
+`cost_category` của ánh xạ tài khoản, dòng và tổng kế toán, quy tắc phân bổ, dòng đối soát thêm `LABOR_SURGERY`, `LABOR_ONCALL`. Không tạo được quy tắc phân bổ cho `LABOR_SURGERY`.
+
 ### 3.6 NC Benchmark
 
 **NC Benchmark Facility** — Đơn vị tham chiếu [FR-BM-001]. Trường: `facility_name` (BB), `province` (BB), `ownership` (Công lập / Tư nhân, BB), `facility_level` (BB).
@@ -860,7 +898,7 @@ R = đọc, W = tạo và sửa, A = thao tác duyệt theo luồng, — = khôn
 | Quy trình | W (khoa) | W, A (khoa) | R, A | R | R | R | R, A | R | R | R |
 | Ý kiến thẩm định | R | W | W | R | — | R | W | R | R | R |
 | Mặt hàng, đơn giá, thiết bị, phòng | R | R | — | W | W | — | R | R | W | R |
-| Bộ tham số, chức danh, loại giá | — | — | — | W | R | — | R | R | W | R |
+| Bộ tham số, chức danh, loại giá, bộ mức phụ cấp **[AMD-ND192-01]** | — | — | — | W | R | — | R | R | W | R |
 | Bộ định mức | W (khoa) | W, A (khoa) | — | R, A | R | — | R | R | R | R |
 | Phiếu bấm giờ | W (khoa) | W (khoa) | — | R | — | — | R | W | R | R |
 | Số liệu kế toán, sản lượng, phân bổ | — | — | — | W | — | — | R | — | R | R |
@@ -939,3 +977,6 @@ Các trạng thái giữ như bản 1.0 (Nháp, Đang tính, Đã tính, Tính l
 | DI-15 **[1.1]** | NC Norm Set có `test_system` thì `technical_service` và `department` phải bằng của hệ thống đó |
 | DI-16 **[1.1]** | `qc_material` phải có `item_type` = Vật liệu nội kiểm; `calibrator` phải có `item_type` = Chất chuẩn [FR-QC-008] |
 | DI-17 **[1.1]** | `apply_k` bật thì `cost_level` = RESULT, cấu phần là DRUG hoặc SUPPLY và `wastage_rate` = 0 [FR-NORM-019] |
+| DI-18 **[AMD-ND192-01]** | Hai NC Allowance Rate Set cùng `source` không chồng lấn hiệu lực |
+| DI-19 **[AMD-ND192-01]** | Dòng PER_CASE: cấu phần LABOR, có `allowance_role`, không có `resource`, số người là số nguyên từ 1 khi xác nhận; mỗi vai trò tối đa một dòng trong bộ định mức |
+| DI-20 **[AMD-ND192-01]** | Lần tính của Nhóm 1, Nhóm 2 có `surgery_state_pct` = 0 |

@@ -8,6 +8,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal
 
+from normcore.costing import allowance
+
 _Q2 = Decimal("0.01")
 _Q4 = Decimal("0.0001")
 ON_COST = "ON_COST"
@@ -211,6 +213,12 @@ class NormLine:
 	wastage_rate: Decimal = Decimal(0)  # phân số (Percent ÷ 100)
 	excluded: bool = False
 	exclude_reason: str | None = None
+	labor_basis: str = allowance.TIME  # FEAT-040: PER_CASE = dòng "Phụ cấp theo ca" (số lượng là số người)
+	allowance_role: str = ""
+
+	@property
+	def per_case(self) -> bool:
+		return self.component == "LABOR" and self.labor_basis == allowance.PER_CASE
 
 
 @dataclass(frozen=True)
@@ -222,6 +230,12 @@ class LineRate:
 	reuse_count: int = 1
 	warnings: tuple = ()
 	billed_separately: bool = False
+	# FEAT-040: chỉ có ở dòng Phụ cấp theo ca (`rate` = mức áp dụng, BR-COST-017)
+	allowance_class: str = ""
+	state_rate: Decimal | None = None
+	rate_set: str = ""
+	state_pct: Decimal = Decimal(0)  # phân số do ngân sách nhà nước bảo đảm
+	average_rate: Decimal | None = None  # mức bình quân của năm, để đối soát (BR-COST-021)
 
 
 @dataclass(frozen=True)
@@ -251,6 +265,13 @@ class CostLine:
 	divisor_value: Decimal | None = None
 	divisor_source: str = ""
 	cost_category: str | None = None
+	# FEAT-040 (phụ cấp theo ca, FR-COST-040): để trống với dòng khác
+	allowance_class: str = ""
+	allowance_role: str = ""
+	state_rate: Decimal | None = None
+	rate_set: str = ""
+	gross_amount: Decimal | None = None
+	state_funded_amount: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -262,6 +283,7 @@ class ServiceInput:
 	rates: Mapping  # khóa line_id; None = thiếu đơn giá
 	volume: Decimal | None = None
 	paraclinical: "object | None" = None  # cls.ClsServiceInput (FEAT-036)
+	notes: tuple = ()  # cảnh báo gắn vào kết quả của dịch vụ (FEAT-040, FR-COST-041)
 
 
 @dataclass(frozen=True)
@@ -313,6 +335,8 @@ class ServiceResult:
 	is_paraclinical: bool = False
 	eqa_cost: Decimal | None = None
 	test_system_costs: tuple = ()
+	surgery_state_funded: Decimal = Decimal(0)  # phần ngân sách nhà nước đã loại khỏi giá (FEAT-040)
+	surgery_recon: Decimal = Decimal(0)  # phụ cấp một ca theo mức bình quân năm, trước khi trừ (BR-COST-021)
 
 
 DirectServiceExtension = Callable[[ServiceInput], "list[CostLine] | None"]
@@ -334,7 +358,11 @@ def direct_line(line: NormLine, rate: LineRate) -> CostLine:
 			_ZERO,
 			_ZERO,
 			f"Loại trừ: {reason}",
+			cost_category=allowance.LABOR_SURGERY if line.per_case else None,
+			allowance_role=line.allowance_role if line.per_case else "",
 		)
+	if line.per_case:
+		return _allowance_cost_line(line, rate)
 	q = applied_qty(line.hospital_qty, line.authority_qty)
 	warning = "; ".join(rate.warnings)
 	if rate.billed_separately:
@@ -365,6 +393,50 @@ def direct_line(line: NormLine, rate: LineRate) -> CostLine:
 		rate.source,
 		warning,
 	)
+
+
+def _allowance_cost_line(line: NormLine, rate: LineRate) -> CostLine:
+	"""BR-COST-018: số người áp dụng nhân mức áp dụng nhân (1 - tỷ lệ ngân sách nhà nước)."""
+	q, gross, net, state = allowance.allowance_line(
+		line.hospital_qty, line.authority_qty, rate.rate, rate.state_pct
+	)
+	return CostLine(
+		LINE_DIRECT,
+		line.component,
+		net,
+		line.step_id,
+		line.line_id,
+		line.resource_label,
+		q,
+		Decimal(rate.rate),
+		rate.source,
+		"; ".join(rate.warnings),
+		cost_category=allowance.LABOR_SURGERY,
+		allowance_class=rate.allowance_class,
+		allowance_role=line.allowance_role,
+		state_rate=rate.state_rate,
+		rate_set=rate.rate_set,
+		gross_amount=gross,
+		state_funded_amount=state,
+	)
+
+
+def allowance_recon(lines, rates: Mapping) -> Decimal:
+	"""BR-COST-021: phụ cấp một ca theo mức bình quân của năm, trước khi trừ phần ngân sách nhà nước."""
+	total = _ZERO
+	for x in lines:
+		rate = rates.get(x.line_id)
+		if x.per_case and not x.excluded and rate is not None and rate.average_rate is not None:
+			total += applied_qty(x.hospital_qty, x.authority_qty) * rate.average_rate
+	return total
+
+
+def with_notes(result: "ServiceResult", notes) -> "ServiceResult":
+	"""Gắn cảnh báo của dịch vụ vào kết quả; dịch vụ "Lỗi" giữ nguyên (FR-COST-041)."""
+	if not notes or result.status == STATUS_ERROR:
+		return result
+	message = "; ".join(x for x in (result.message, *notes) if x)
+	return replace(result, status=STATUS_WARN, message=message)
 
 
 def round_price(calc: Decimal, unit: Decimal) -> Decimal:
@@ -403,10 +475,12 @@ def cost_service(
 	if inp.paraclinical is not None:  # ADR-017: dịch vụ có hệ thống xét nghiệm đi qua costing/cls.py
 		from normcore.costing import cls  # nhập trễ: cls dùng engine
 
-		return cls.cost_service(inp, params)
+		return with_notes(cls.cost_service(inp, params), inp.notes)
 	ordered = sorted(inp.lines, key=lambda x: x.line_id)
 	missing = [
-		f"{x.line_id} ({x.resource})" for x in ordered if not x.excluded and inp.rates.get(x.line_id) is None
+		f"{x.line_id} ({x.resource or x.resource_label})"
+		for x in ordered
+		if not x.excluded and inp.rates.get(x.line_id) is None
 	]
 	if missing:
 		return ServiceResult(
@@ -430,7 +504,7 @@ def cost_service(
 	by_comp = _sum_by(lines, lambda x: x.component)
 	by_cat = _sum_by(lines, lambda x: x.cost_category or COMPONENT_CATEGORY[x.component])
 	warned = any(_STALE in x.warning or _UNVERIFIED in x.warning for x in lines)
-	return ServiceResult(
+	result = ServiceResult(
 		inp.service,
 		inp.department,
 		inp.norm_set,
@@ -443,7 +517,10 @@ def cost_service(
 		{},
 		None,
 		inp.volume,
+		surgery_state_funded=sum((x.state_funded_amount or _ZERO for x in lines), _ZERO),
+		surgery_recon=allowance_recon(ordered, inp.rates),
 	)
+	return with_notes(result, inp.notes)
 
 
 def finish_service(

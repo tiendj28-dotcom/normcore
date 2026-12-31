@@ -18,9 +18,10 @@ import { getDoc } from "../../api.js";
 import { useWork } from "../../load.js";
 import { nameMap } from "../../names.js";
 import { recordOf } from "../../routes.js";
-import { ngay } from "../../format.js";
+import { n2, ngay } from "../../format.js";
 import { __ } from "../../i18n.js";
 
+const n6 = (v) => (v == null ? "—" : Number(v).toFixed(6).replace(".", ","));
 // Đầu vào và cảnh báo phân bổ của một lần tính ở mọi trạng thái (NORM-115 T62). `stamp` đổi thì nạp lại.
 export default {
 	name: "RunInfo",
@@ -33,14 +34,15 @@ export default {
 			if (!old || old[0] !== name) d.value = null;
 			work(async () => {
 				const doc = await getDoc("NC Costing Run", name);
-				const [ps, pc, dep, svc] = await Promise.all([
+				const [ps, pc, rs, dep, svc] = await Promise.all([
 					nameMap("NC Costing Parameter Set", "title", [doc.parameter_set]),
 					nameMap("NC Price Category", "category_name", [doc.price_category]),
+					nameMap("NC Allowance Rate Set", "title", [doc.state_rate_set, doc.hospital_rate_set]),
 					nameMap("NC Department", "department_name", (doc.scope_departments || []).map((r) => r.department)),
 					nameMap("NC Technical Service", "service_name", (doc.scope_services || []).map((r) => r.technical_service)),
 				]);
 				if (name !== props.name) return;
-				names.value = { ...ps, ...pc, dep, svc };
+				names.value = { ...ps, ...pc, ...rs, dep, svc };
 				d.value = doc;
 			});
 		}, { immediate: true });
@@ -60,6 +62,16 @@ export default {
 					[__("Loại giá"), label(x.price_category), link("NC Price Category", x.price_category)],
 					[__("Kịch bản sản lượng"), x.volume_scenario || "—"],
 					[__("Cách phân bổ chi phí tuân thủ"), x.compliance_allocation_mode || "—"],
+					...(x.autonomy_group
+						? [
+								[__("Phụ cấp: nhóm tự chủ, hạng cơ sở"), [x.autonomy_group, x.facility_class].filter(Boolean).join(" · ")],
+								[__("Phụ cấp: bộ mức nhà nước"), label(x.state_rate_set), link("NC Allowance Rate Set", x.state_rate_set)],
+								[__("Phụ cấp: bộ mức của đơn vị"), x.hospital_rate_set ? label(x.hospital_rate_set) : __("Chưa khai, dùng mức nhà nước"), link("NC Allowance Rate Set", x.hospital_rate_set)],
+								[__("Phụ cấp: tỷ lệ do ngân sách nhà nước bảo đảm"), ["Nhóm 1", "Nhóm 2"].includes(x.autonomy_group) ? __("0%, cố định với {0}", [x.autonomy_group]) : __("{0}% (đề xuất {1}%)", [n2(x.surgery_state_pct), n2(x.surgery_state_pct_suggested)]) + (x.surgery_state_pct_reason ? " · " + x.surgery_state_pct_reason : "")],
+								[__("Phụ cấp: hệ số quy đổi quỹ trực"), x.oncall_factor ? __("{0} (đề xuất {1})", [n6(x.oncall_factor), n6(x.oncall_factor_suggested)]) + (x.oncall_factor_reason ? " · " + x.oncall_factor_reason : "") : "—"],
+								...(x.surgery_split_confirmed ? [[__("Chạy khi số kế toán chưa tách phụ cấp"), x.surgery_split_reason]] : []),
+							]
+						: []),
 					[__("Phạm vi khoa"), all(x.scope_departments, "department", names.value.dep)],
 					[__("Phạm vi dịch vụ"), all(x.scope_services, "technical_service", names.value.svc)],
 				];

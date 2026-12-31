@@ -7,10 +7,12 @@
 				<template v-for="(s, si) in shownSections" :key="si">
 					<h2 v-if="s.label">{{ s.label }}</h2>
 					<div v-if="s.plain.length" class="form-grid">
-						<NcField v-for="f in s.plain" :key="f.fieldname" v-model="doc[f.fieldname]" :f="f" :locked="lockedField(f)" :required="required(f, doc)" :title="titleOf(f, doc)" :row="doc" />
+						<NcField v-for="f in s.plain" :key="f.fieldname" v-model="doc[f.fieldname]" :f="f" :locked="lockedField(f)" :required="required(f, doc)" :title="titleOf(f, doc)" :row="doc" :note="notes[f.fieldname] ? notes[f.fieldname](doc) : ''" />
 					</div>
 					<div v-for="t in s.tables" :key="t.fieldname" class="nc-rows">
 						<h3 v-if="t.label !== s.label">{{ t.label }}</h3>
+						<component :is="tables[t.fieldname]" v-if="tables[t.fieldname]" :rows="doc[t.fieldname]" :doc="doc" :read-only="!canEdit || !t.editable" />
+						<template v-else>
 						<div v-for="(row, i) in doc[t.fieldname]" :key="row.name || 'm' + i + '-' + doc[t.fieldname].length" class="nc-row">
 							<div class="form-grid">
 								<template v-for="c in t.columns" :key="c.fieldname"><NcField v-if="visible(c, row)" v-model="row[c.fieldname]" :f="c" :locked="!canEdit || !t.editable || !c.editable" :required="required(c, row)" :title="titleOf(c, row)" :row="row" :link-doctype="c.fieldtype === 'Dynamic Link' ? row[c.options] : ''" /></template>
@@ -19,6 +21,7 @@
 						</div>
 						<p v-if="!doc[t.fieldname].length" class="mut">{{ __("Chưa có dòng nào.") }}</p>
 						<button v-if="canEdit && t.editable" type="button" class="b s" @click="doc[t.fieldname].push(blankRow(t.columns))">{{ __("Thêm dòng") }}</button>
+						</template>
 					</div>
 				</template>
 			</form>
@@ -42,6 +45,7 @@
 </template>
 
 <script>
+import { maNgauNhien } from "../format.js";
 import { computed, reactive, ref, watch } from "vue";
 import NcScreen from "./NcScreen.vue";
 import NcConfirm from "./NcConfirm.vue";
@@ -67,6 +71,8 @@ export default {
 		copyFrom: { type: String, default: "" }, // bản ghi nguồn khi nhân bản
 		canCreate: { type: Boolean, default: false }, // màn này cho thêm mới
 		after: { type: Object, default: null }, // phần riêng của loại dữ liệu, hiện dưới form
+		notes: { type: Object, default: () => ({}) }, // tên trường → hàm (giá trị đang nhập) trả câu hiện dưới ô
+		tables: { type: Object, default: () => ({}) }, // tên bảng con → thành phần dựng riêng thay cho danh sách dòng
 		confirm: { type: Object, default: null }, // { when(giá trị mới, giá trị cũ), title, ok, text }: hỏi lại trước khi lưu
 		frozenText: { type: String, default: "" }, // câu giải thích khi bản ghi đã khóa sửa
 		readOnly: Boolean,
@@ -169,7 +175,7 @@ export default {
 			copyHref: computed(() => props.back + (props.back.includes("/") ? "" : "/") + "+copy=" + encodeURIComponent(data.value ? data.value.name : "")),
 			titleOf: (f, row) => ((data.value.titles || {})[f.options] || {})[row[f.fieldname]] || "",
 			heading: computed(() => (!data.value ? (state.value === "loading" ? __("Đang tải…") : props.label) : data.value.name ? (data.value.name === props.doctype ? props.label : data.value.title || data.value.name) : __("Thêm {0}", [props.label]))),
-			sub: computed(() => (data.value && data.value.name && data.value.name !== props.doctype ? [props.label, data.value.title === data.value.name ? "" : data.value.name].filter(Boolean).join(" · ") : "")),
+			sub: computed(() => (data.value && data.value.name && data.value.name !== props.doctype ? [props.label, data.value.title === data.value.name || maNgauNhien(data.value.name) ? "" : data.value.name].filter(Boolean).join(" · ") : "")),
 		};
 	},
 };

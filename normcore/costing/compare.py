@@ -13,6 +13,7 @@ DIRECT, ALLOC, PRICE = "Trực tiếp", "Phân bổ", "Giá"
 STATUS_ERROR = "Lỗi"
 COMPONENTS = (
 	(DIRECT, "direct_labor", "Nhân công"),
+	(DIRECT, "direct_surgery", "Phụ cấp phẫu thuật, thủ thuật"),
 	(DIRECT, "direct_drug", "Thuốc"),
 	(DIRECT, "direct_supply", "Vật tư"),
 	(DIRECT, "direct_equipment", "Thiết bị"),
@@ -20,6 +21,7 @@ COMPONENTS = (
 	(DIRECT, "direct_utility", "Tiện ích"),
 	(DIRECT, "eqa_cost", "Ngoại kiểm"),
 	(ALLOC, "alloc_labor", "Phân bổ nhân công"),
+	(ALLOC, "alloc_oncall", "Phân bổ phụ cấp trực"),
 	(ALLOC, "alloc_drug_supply", "Phân bổ thuốc, vật tư"),
 	(ALLOC, "alloc_depreciation", "Phân bổ khấu hao"),
 	(ALLOC, "alloc_utility", "Phân bổ tiện ích"),
@@ -29,7 +31,8 @@ COMPONENTS = (
 	(PRICE, "calculated_price", "Giá tính toán"),
 	(PRICE, "rounded_price", "Giá làm tròn"),
 )
-OPTIONAL = ("eqa_cost",)  # chỉ hiện khi có số ở ít nhất một bên (FEAT-036)
+ALLOWANCE_FIELDS = ("direct_surgery", "alloc_oncall")  # FEAT-040: số 0 ở cả hai bên thì không hiện
+OPTIONAL = ("eqa_cost", *ALLOWANCE_FIELDS)  # chỉ hiện khi có số ở ít nhất một bên (FEAT-036)
 _Q2 = Decimal("0.01")
 
 META_LABELS = (
@@ -42,6 +45,21 @@ META_LABELS = (
 	("scope_services", "Phạm vi dịch vụ"),
 	("volume_scenario", "Kịch bản sản lượng"),
 	("compliance_allocation_mode", "Cách phân bổ chi phí tuân thủ"),
+	("autonomy_group", "Nhóm tự chủ tài chính"),
+	("facility_class", "Hạng cơ sở y tế"),
+	("state_rate_set", "Bộ mức phụ cấp nhà nước"),
+	("hospital_rate_set", "Bộ mức phụ cấp của đơn vị"),
+	("surgery_state_pct", "Tỷ lệ phụ cấp phẫu thuật, thủ thuật do ngân sách nhà nước bảo đảm (%)"),
+	("oncall_factor", "Hệ số quy đổi quỹ trực"),
+)
+ALLOC_FIELDS = tuple(f for g, f, _ in COMPONENTS if g == ALLOC)
+ALLOWANCE_META = (
+	"autonomy_group",
+	"facility_class",
+	"state_rate_set",
+	"hospital_rate_set",
+	"surgery_state_pct",
+	"oncall_factor",
 )
 
 
@@ -106,6 +124,8 @@ def compare(base_rows, other_rows, fields=COMPONENTS) -> list[ServiceDiff]:
 		comps = []
 		for group, field, label in fields:
 			if field in OPTIONAL and _value(b, field) is None and _value(o, field) is None:
+				continue
+			if field in ALLOWANCE_FIELDS and not _value(b, field) and not _value(o, field):
 				continue
 			d = _delta(_value(b, field), _value(o, field))
 			comps.append(ComponentDelta(group, field, label, d.base, d.other, d.diff, d.pct))

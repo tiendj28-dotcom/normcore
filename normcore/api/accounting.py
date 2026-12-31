@@ -47,7 +47,12 @@ def _matrix(totals):
 			acc["total"] += amount
 	plain = lambda r: {"amounts": {k: float(v) for k, v in r["amounts"].items()}, "total": float(r["total"])}  # noqa: E731
 	return {
-		"categories": list(accounting.ALLOCATABLE),
+		# FEAT-040: hai loại phụ cấp chỉ thành cột khi số kế toán có tách
+		"categories": [
+			c
+			for c in accounting.ALLOCATABLE
+			if c not in (accounting.LABOR_SURGERY, accounting.LABOR_ONCALL) or c in grand["amounts"]
+		],
 		"rows": [{"cost_center": c, "cost_center_name": names.get(c), **plain(r)} for c, r in rows.items()],
 		"grand": plain(grand),
 	}

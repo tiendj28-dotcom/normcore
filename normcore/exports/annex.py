@@ -29,6 +29,8 @@ ANNEX_III_COLUMNS = (
 	"Khoa",
 	"Sản lượng",
 	"Nhân công",
+	"Phụ cấp phẫu thuật, thủ thuật",
+	"Phụ cấp trực",
 	"Thuốc và vật tư",
 	"Khấu hao",
 	"Tiện ích",
@@ -72,7 +74,7 @@ ANNEX = {
 		"template": "phu_luc_iii.xlsx",
 		"header_row": 5,
 		"columns": ANNEX_III_COLUMNS,
-		"widths": (6, 16, 36, 14, 12, 16, 16, 16, 16, 16, 18, 40),
+		"widths": (6, 16, 36, 14, 12, 16, 16, 16, 16, 16, 16, 16, 18, 40),
 	},
 	"IV": {
 		"title": "BẢNG TÍNH GIÁ THÀNH THEO PHƯƠNG PHÁP PHÂN BỔ",
@@ -94,25 +96,30 @@ ANNEX = {
 ANNEX_II_ROWS = (
 	("I", "Chi phí trực tiếp", "@direct", 0),
 	("1", "Nhân công", "direct_labor", 1),
-	("2", "Thuốc", "direct_drug", 1),
-	("3", "Vật tư", "direct_supply", 1),
-	("4", "Thiết bị", "direct_equipment", 1),
-	("5", "Hạ tầng", "direct_infra", 1),
-	("6", "Tiện ích", "direct_utility", 1),
+	("2", "Phụ cấp phẫu thuật, thủ thuật", "direct_surgery", 1),
+	("3", "Thuốc", "direct_drug", 1),
+	("4", "Vật tư", "direct_supply", 1),
+	("5", "Thiết bị", "direct_equipment", 1),
+	("6", "Hạ tầng", "direct_infra", 1),
+	("7", "Tiện ích", "direct_utility", 1),
 	("II", "Chi phí phân bổ", "@alloc", 0),
 	("1", "Nhân công", "alloc_labor", 1),
-	("2", "Thuốc và vật tư", "alloc_drug_supply", 1),
-	("3", "Khấu hao", "alloc_depreciation", 1),
-	("4", "Tiện ích", "alloc_utility", 1),
-	("5", "Quản lý", "alloc_management", 1),
+	("2", "Phụ cấp trực", "alloc_oncall", 1),
+	("3", "Thuốc và vật tư", "alloc_drug_supply", 1),
+	("4", "Khấu hao", "alloc_depreciation", 1),
+	("5", "Tiện ích", "alloc_utility", 1),
+	("6", "Quản lý", "alloc_management", 1),
 	("III", "Giá thành toàn bộ (I + II)", "full_cost", 0),
 	("IV", "Tích lũy", "accumulation", 0),
 	("V", "Nghĩa vụ tài chính", "obligation", 0),
 	("VI", "Giá tính toán", "calculated_price", 0),
 	("VII", "Giá đề nghị (đã làm tròn)", "rounded_price", 0),
 )
-DIRECT_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS[:7] if lv == 1)
-ALLOC_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS[7:13] if lv == 1)
+DIRECT_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS if lv == 1 and k.startswith("direct_"))
+ALLOC_FIELDS = tuple(k for _, _, k, lv in ANNEX_II_ROWS if lv == 1 and k.startswith("alloc_"))
+# Dòng phụ cấp chỉ hiện khi dịch vụ có số tiền (FR-OUT-013); dịch vụ không có phụ cấp giữ mẫu như trước
+OPTIONAL_FIELDS = ("direct_surgery", "alloc_oncall")
+ONCALL_LABEL = "Phụ cấp trực"
 # NORM-94 YC-09: nhãn theo loại dịch vụ cận lâm sàng. PARACLINICAL_NOTE là nhãn chung (nhóm Khác, chưa chọn nhóm).
 LAB_NOTE = "Bình quân gia quyền theo hệ thống xét nghiệm"
 DEVICE_NOTE = "Bình quân gia quyền theo hệ thống thiết bị"
@@ -147,7 +154,13 @@ _ELEMENT_ALLOC = {
 	"UTILITY": "alloc_utility",
 	"MANAGEMENT": "alloc_management",
 }
-ELEMENT_ORDER = ("LABOR", "DRUG_SUPPLY", "DEPRECIATION", "UTILITY", "MANAGEMENT")
+ELEMENT_ORDER = (
+	"LABOR",
+	"DRUG_SUPPLY",
+	"DEPRECIATION",
+	"UTILITY",
+	"MANAGEMENT",
+)
 ELEMENT_LABEL = {
 	"LABOR": "Nhân công",
 	"DRUG_SUPPLY": "Thuốc và vật tư",
@@ -174,11 +187,16 @@ def _is_error(svc) -> bool:
 
 
 def elements(sc: dict) -> dict[str, Decimal]:
-	"""Năm yếu tố chi phí = trực tiếp + phân bổ."""
+	"""Năm yếu tố chi phí = trực tiếp + phân bổ; hai khoản phụ cấp nằm ở `allowance_elements`."""
 	return {
 		k: sum((_d(sc.get(f)) for f in _ELEMENT_DIRECT[k]), ZERO) + _d(sc.get(_ELEMENT_ALLOC[k]))
 		for k in ELEMENT_ORDER
 	}
+
+
+def allowance_elements(sc: dict) -> list[Decimal]:
+	"""FR-OUT-013: hai cột phụ cấp của Phụ lục III: phẫu thuật, thủ thuật; trực."""
+	return [_d(sc.get(f)) for f in OPTIONAL_FIELDS]
 
 
 def _direct(sc):
@@ -199,7 +217,12 @@ def annex_rows_ii(svc: dict) -> list[list]:
 	paraclinical = bool(svc.get("is_paraclinical"))
 	eqa = _d(svc.get("eqa_cost"))
 	rows = []
+	number = 0
 	for stt, label, key, level in ANNEX_II_ROWS:
+		if key in OPTIONAL_FIELDS and not _d(svc.get(key)):
+			continue
+		number = number + 1 if level == 1 else 0
+		stt = str(number) if level == 1 else stt
 		if key == "@direct":
 			value = _direct(svc)
 		elif key == "@alloc":
@@ -225,7 +248,7 @@ def annex_rows_iii(svc: dict) -> list:
 	el = elements(svc)
 	full = _d(svc.get("full_cost"))
 	note = ""
-	diff = sum(el.values(), ZERO) - full
+	diff = sum(el.values(), ZERO) + sum(allowance_elements(svc), ZERO) - full
 	if abs(diff) > MISMATCH_TOLERANCE:
 		note = f"Chênh {explanation.money(diff)} với giá thành toàn bộ"
 	return [
@@ -251,7 +274,7 @@ def annex_rows_iv(svc: dict) -> list[list]:
 		rows.append(
 			[
 				"",
-				ln.get("component"),
+				ONCALL_LABEL if ln.get("component") == "LABOR_ONCALL" else ln.get("component"),
 				"Phân bổ",
 				ln.get("allocation_rule"),
 				ln.get("driver_value"),
@@ -423,7 +446,8 @@ def build_annex_iii(data: dict) -> bytes:
 	r = ANNEX["III"]["header_row"] + 1
 	for i, svc in enumerate(_sorted_services(data, False), 1):
 		row = annex_rows_iii(svc)
-		_put(ws, r, [i, *row], money_cols=(6, 7, 8, 9, 10, 11))
+		row[5:5] = allowance_elements(svc)  # sau cột Nhân công
+		_put(ws, r, [i, *row], money_cols=tuple(range(6, 14)))
 		r += 1
 	return _finish(wb, "III", data, _errors(data))
 

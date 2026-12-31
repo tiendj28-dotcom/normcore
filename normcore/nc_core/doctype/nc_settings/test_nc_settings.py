@@ -108,6 +108,49 @@ class TestNCSettings(FrappeTestCase):
 			_save(auditor, min_time_study_cases=4)
 
 
+class TestConfigAudit(FrappeTestCase):
+	"""NORM-115 N17: đổi cấu hình để lại người đổi, thời điểm, giá trị cũ và mới."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _events(self, doctype):
+		return frappe.get_all(
+			"NC Audit Event",
+			{"ref_doctype": doctype, "event_type": "Đổi cấu hình"},
+			["user", "detail", "before_value", "event_time"],
+			order_by="creation desc",
+		)
+
+	def test_N17_doi_thu_ky_ghi_nguoi_cu_va_moi(self):
+		old = make_user("tk1.set@normcore.test", "NC Council Member")
+		new = make_user("tk2.set@normcore.test", "NC Council Member")
+		admin = make_user("adm.set@normcore.test", "NC Admin")
+		_save(admin, council_secretary=old)
+		count = len(self._events("NC Settings"))
+		_save(admin, council_secretary=new)
+		events = self._events("NC Settings")
+		self.assertEqual(len(events), count + 1)
+		self.assertEqual(events[0].user, admin)
+		self.assertTrue(events[0].event_time)
+		self.assertRegex(events[0].detail, f"Thư ký hội đồng: .*{old}.* → .*{new}")
+		self.assertIn(old, events[0].before_value)
+		_save(admin, council_secretary=new)  # lưu mà không đổi gì thì không thêm dòng
+		self.assertEqual(len(self._events("NC Settings")), count + 1)
+
+	def test_N17_doi_khoa_ai_khong_lo_khoa(self):
+		ai = frappe.get_doc("NC AI Settings")
+		ai.update({"protocol": "Anthropic Messages", "model": "m", "api_key": "K-BI-MAT-1"})
+		ai.save(ignore_permissions=True)
+		event = self._events("NC AI Settings")[0]
+		self.assertIn("đã đổi", event.detail)
+		self.assertNotIn("K-BI-MAT-1", f"{event.detail}{event.before_value}")
+
+
 class TestApplyImmediately(FrappeTestCase):
 	"""FR-ADM-003: đổi tham số vận hành rồi áp ngay cho thao tác kế tiếp, không clear_cache, không khởi động lại."""
 

@@ -10,6 +10,7 @@ from frappe.utils import cint, flt, getdate
 
 from normcore.costing import (
 	allocation,
+	allowance,
 	cls,
 	compliance,
 	engine,
@@ -23,7 +24,7 @@ from normcore.costing import (
 	test_systems,
 )
 from normcore.nc_costing.doctype.nc_cost_center_driver.nc_cost_center_driver import get_driver_values
-from normcore.nc_costing.doctype.nc_costing_run import writer
+from normcore.nc_costing.doctype.nc_costing_run import allowance_inputs, writer
 
 LOCKED_NORM = "Đã khóa"
 VOLUME_SCENARIO = "Thực tế 12 tháng"  # mặc định; lần tính dùng `run.volume_scenario` (FR-COST-017)
@@ -166,6 +167,7 @@ def load_context(run, eligible) -> Context:
 		for t in e.get("test_systems") or []:
 			if t["norm_set"] and t["norm_set"] not in ctx.norm_sets:
 				ctx.norm_sets[t["norm_set"]] = frappe.get_doc("NC Norm Set", t["norm_set"])
+	ctx.allowance = allowance_inputs.AllowanceContext(run, {e["service"] for e in eligible})
 	_load_cls(ctx, eligible)
 	items = {
 		ln.resource
@@ -274,8 +276,48 @@ def _material(ctx, res):
 	)
 
 
-def _line_rate(ctx, line):
+def _allowance_rate(ctx, service, line):
+	"""BR-COST-017: mức một người một ca của dòng Phụ cấp theo ca; thiếu loại, nhóm hoặc bộ mức thì None."""
+	c, svc_class, role = ctx.allowance, ctx.allowance.classes.get(service), line.allowance_role
+	if not allowance.has_class(svc_class) or not c.group:
+		return None
+	found = c.applied(svc_class, role)
+	if found is None:
+		return None
+	return engine.LineRate(
+		found.rate,
+		found.rate_set.label,
+		warnings=(allowance.CAPPED_WARNING,) if found.capped else (),
+		allowance_class=svc_class,
+		state_rate=found.state_rate,
+		rate_set=found.rate_set.name,
+		state_pct=c.state_pct,
+		average_rate=c.average(svc_class, role),
+	)
+
+
+def _is_per_case(line) -> bool:
+	return line.get("labor_basis") == allowance.PER_CASE
+
+
+def _resource_label(ctx, line) -> str:
+	if _is_per_case(line):
+		return f"{allowance.LINE_LABEL} · {allowance.ROLE_LABEL.get(line.allowance_role, '')}"
+	return _label(line.resource_doctype, line.resource, ctx.labels) if line.resource else ""
+
+
+def _allowance_notes(ctx, service, norm_sets) -> tuple:
+	"""FR-COST-041: dịch vụ có loại hưởng phụ cấp nhưng bộ định mức đã khóa chưa có dòng theo ca."""
+	if not allowance.has_class(ctx.allowance.classes.get(service)):
+		return ()
+	lacking = any(not any(_is_per_case(ln) for ln in ns.lines) for ns in norm_sets)
+	return (allowance.MISSING_WARNING,) if lacking else ()
+
+
+def _line_rate(ctx, line, service):
 	comp, res = line.component, line.resource
+	if _is_per_case(line):
+		return _allowance_rate(ctx, service, line)
 	if not res:
 		return None
 	if comp == "LABOR":
@@ -325,16 +367,18 @@ def load_service(ctx, e) -> engine.ServiceInput:
 				step_id="" if cint(ln.service_level) else (ln.step_id or ""),
 				component=ln.component,
 				resource=ln.resource or "",
-				resource_label=_label(ln.resource_doctype, ln.resource, ctx.labels) if ln.resource else "",
+				resource_label=_resource_label(ctx, ln),
 				hospital_qty=Decimal(str(ln.hospital_qty or 0)),
 				authority_qty=Decimal(str(ln.authority_qty)) if ln.authority_qty else None,
 				headcount=cint(ln.headcount) or 1,
 				wastage_rate=Decimal(str(flt(ln.wastage_rate))) / 100,
 				excluded=bool(ln.is_excluded),
 				exclude_reason=ln.exclude_reason,
+				labor_basis=ln.labor_basis or allowance.TIME,
+				allowance_role=ln.allowance_role or "",
 			)
 		)
-		rts[ln.line_id] = None if ln.is_excluded else _line_rate(ctx, ln)
+		rts[ln.line_id] = None if ln.is_excluded else _line_rate(ctx, ln, e["service"])
 	return engine.ServiceInput(
 		e["service"],
 		e["department"],
@@ -342,6 +386,7 @@ def load_service(ctx, e) -> engine.ServiceInput:
 		tuple(lines),
 		rts,
 		ctx.volumes.get((e["service"], e["department"])),
+		notes=_allowance_notes(ctx, e["service"], [ns]),
 	)
 
 
@@ -506,7 +551,7 @@ def _equipment_input(ctx, code, dept) -> cls.EquipmentInput:
 	)
 
 
-def _cls_norm_lines(ctx, ns):
+def _cls_norm_lines(ctx, ns, service):
 	lines, rts = [], {}
 	for ln in ns.lines:
 		meta = ctx.items.get(ln.resource) if ln.component in ("DRUG", "SUPPLY") else None
@@ -515,13 +560,15 @@ def _cls_norm_lines(ctx, ns):
 			step_id="" if cint(ln.service_level) else (ln.step_id or ""),
 			component=ln.component,
 			resource=ln.resource or "",
-			resource_label=_label(ln.resource_doctype, ln.resource, ctx.labels) if ln.resource else "",
+			resource_label=_resource_label(ctx, ln),
 			hospital_qty=_d(ln.hospital_qty),
 			authority_qty=Decimal(str(ln.authority_qty)) if ln.authority_qty else None,
 			headcount=cint(ln.headcount) or 1,
 			wastage_rate=Decimal(str(flt(ln.wastage_rate))) / 100,
 			excluded=bool(ln.is_excluded),
 			exclude_reason=ln.exclude_reason,
+			labor_basis=ln.labor_basis or allowance.TIME,
+			allowance_role=ln.allowance_role or "",
 		)
 		lines.append(
 			cls.ClsNormLine(
@@ -535,7 +582,8 @@ def _cls_norm_lines(ctx, ns):
 				_dn(meta.open_stability_days) if meta and meta.is_main_reagent else None,
 			)
 		)
-		rts[ln.line_id] = None if (ln.is_excluded or ln.component == "EQUIPMENT") else _line_rate(ctx, ln)
+		skip = ln.is_excluded or ln.component == "EQUIPMENT"
+		rts[ln.line_id] = None if skip else _line_rate(ctx, ln, service)
 	return tuple(lines), rts
 
 
@@ -552,7 +600,7 @@ def _cls_system(ctx, dept, service, t) -> cls.TestSystemInput:
 	ns = ctx.norm_sets.get(t["norm_set"]) if t["norm_set"] else None
 	plan = ctx.plans.get(t["test_system"])
 	est_iqc, est_cal, plan_days = _plan_numbers(plan)
-	lines, rts = _cls_norm_lines(ctx, ns) if ns is not None else ((), {})
+	lines, rts = _cls_norm_lines(ctx, ns, service) if ns is not None else ((), {})
 	iqc = tuple(
 		cls.IqcLine(
 			r.qc_material,
@@ -650,7 +698,9 @@ def _load_cls_service(ctx, e) -> engine.ServiceInput:
 		jv_category=params.get("jv_cost_category") or None,
 	)
 	volume = sum((s.qbn for s in systems if s.qbn), Decimal(0))
-	return engine.ServiceInput(service, dept, "", (), {}, volume or None, inp)
+	sets = [ctx.norm_sets[t["norm_set"]] for t in e["test_systems"] if t["norm_set"]]
+	notes = _allowance_notes(ctx, service, sets)
+	return engine.ServiceInput(service, dept, "", (), {}, volume or None, inp, notes)
 
 
 def run_warnings(ctx, eligible) -> list[str]:
@@ -680,7 +730,7 @@ def run_warnings(ctx, eligible) -> list[str]:
 	return [
 		f"Thiết bị {e['name']} ({e['type'] or '—'}) không có hồ sơ tuân thủ còn hạn tại {day}"
 		for e in compliance.missing_required(equipments, records, ctx.on)
-	]
+	] + allowance_inputs.warnings(ctx.run, ctx, eligible)
 
 
 def capture_snapshot(run, eligible) -> dict:
@@ -714,6 +764,7 @@ def capture_snapshot(run, eligible) -> dict:
 		"scope_departments": sorted(sd),
 		"volume_scenario": run.get("volume_scenario"),
 		"compliance_allocation_mode": run.get("compliance_allocation_mode"),
+		"allowance": ctx.allowance.as_meta(),
 	}
 	alloc = {"input": actx.input, "dept_center": actx.dept_center, "tolerance": repr(actx.tolerance)}
 	return snapshot.build(inputs, ctx.pricing, sources, allocation=alloc, meta=meta)
@@ -786,7 +837,7 @@ def stored_rows(run) -> list[dict]:
 	):
 		rows.append(
 			{
-				"key": ("recon", r.cost_center, r.cost_category),
+				"key": ("recon", r.cost_center or "", r.cost_category),
 				"values": writer.canonical(writer.RECON_DT, {k: r[k] for k in writer.RECON_FIELDS}),
 			}
 		)
@@ -824,8 +875,21 @@ def allocation_context(run, ctx) -> AllocCtx:
 	)
 	a.accounting = accounting
 	a.include_depreciation = ctx.pricing.include_depreciation
+	marked = frappe.get_all(
+		"NC Service Department",
+		{"parenttype": "NC Technical Service", "receives_oncall": 1},
+		["parent", "department"],
+		order_by="parent, department",
+	)
 	a.input = allocation.AllocationInput(
-		accounting, center_types, center_drivers, rules, a.include_depreciation
+		accounting,
+		center_types,
+		center_drivers,
+		rules,
+		a.include_depreciation,
+		oncall_factor=ctx.allowance.oncall_factor,
+		oncall_receivers=tuple((r.parent, r.department) for r in marked),
+		whole_hospital=not any(scope_values(run)),
 	)
 	a.tolerance = flt(ctx.params.reconciliation_tolerance)
 	a.drivers = {}

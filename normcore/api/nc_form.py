@@ -8,7 +8,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from normcore.api.allowance import is_system
 from normcore.core import permissions as scope
+from normcore.core.plain import strip_codes
 from normcore.nc_costing.doctype.nc_costing_parameter_set.nc_costing_parameter_set import is_in_use
 from normcore.nc_costing.doctype.nc_costing_run.nc_costing_run import EDITABLE_INPUTS
 
@@ -57,6 +59,7 @@ FORMS = {
 	"NC Price Category": {},
 	"NC Cost Center": {},
 	"NC Costing Parameter Set": {"frozen": is_in_use},
+	"NC Allowance Rate Set": {"frozen": is_system},
 	"NC Service Volume": {},
 	"NC Test System Volume": {
 		"hints": dict.fromkeys(
@@ -80,6 +83,10 @@ FORMS = {
 	"NC Costing Run": {
 		"filters": {"accounting_import": {"status": "Đã chốt"}},
 		"skip": ("progress", "run_warnings", "allocation_warnings", "snapshot_file", "snapshot_hash"),
+		"lock": dict.fromkeys(
+			("surgery_state_pct", "surgery_state_pct_reason"),
+			"eval:['Nhóm 1', 'Nhóm 2'].includes(doc.autonomy_group)",  # FR-COST-034: cố định 0%
+		),
 		"frozen": lambda name: frappe.db.get_value("NC Costing Run", name, "status") not in EDITABLE_INPUTS,
 	},
 	"NC Benchmark Facility": {},
@@ -129,7 +136,7 @@ def _field(df, config, section_depends=None, table=None):
 	key = f"{table}.{df.fieldname}" if table else df.fieldname
 	out = {
 		"fieldname": df.fieldname,
-		"label": _(df.label or df.fieldname),
+		"label": strip_codes(_(df.label or df.fieldname)),
 		"fieldtype": df.fieldtype,
 		"options": df.options,
 		"reqd": cint(df.reqd),
@@ -174,7 +181,10 @@ def _fields(doctype, config):
 	sections, current, depends = [], {"label": "", "fields": []}, None
 	for df in frappe.get_meta(doctype).fields:
 		if df.fieldtype in ("Section Break", "Tab Break"):
-			current, depends = {"label": _(df.label) if df.label else "", "fields": []}, df.depends_on
+			current, depends = (
+				{"label": strip_codes(_(df.label)) if df.label else "", "fields": []},
+				df.depends_on,
+			)
 			sections.append(current)
 			continue
 		if not sections:
@@ -280,6 +290,15 @@ def get_form(doctype, name=None, copy_from=None):
 		"values": values,
 		"titles": _titles(values, fields),
 	}
+
+
+@frappe.whitelist()
+def get_frozen(doctype, names):
+	"""{mã: đang khóa sửa} cho cột tình trạng của danh sách (N16): cùng điều kiện với `frozen` của form."""
+	frozen = _config(doctype).get("frozen")
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	readable = frappe.get_list(doctype, {"name": ["in", names or [""]]}, pluck="name", limit_page_length=0)
+	return {n: bool(frozen and frozen(n)) for n in readable}
 
 
 def _check_create(doctype, config):

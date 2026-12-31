@@ -21,12 +21,13 @@
 			<section class="card" style="flex:1 1 360px">
 				<h2><NcName :name="d.header.service_name" :code="d.header.service" /> <span v-if="d.header.is_paraclinical" class="tag">{{ __("Cận lâm sàng") }}</span></h2>
 				<dl class="kv">
-					<div><dt>{{ __("Khoa") }}</dt><dd>{{ d.header.department }}</dd></div>
+					<div><dt>{{ __("Khoa") }}</dt><dd>{{ d.header.department_name || d.header.department }}</dd></div>
 					<div><dt>{{ __("Lần tính") }}</dt><dd><a v-if="screen !== 'tk.gt'" :href="recordOf('NC Costing Run', d.header.costing_run)">{{ d.header.costing_run }}</a><template v-else>{{ d.header.costing_run }}</template> · {{ d.header.run_status }}</dd></div>
 					<div><dt>{{ __("Loại giá") }}</dt><dd>{{ d.priceCategory || d.header.price_category }}</dd></div>
 					<div><dt>{{ __("Tình trạng tính") }}</dt><dd>{{ d.header.calc_status }}</dd></div>
 					<div><dt>{{ __("Sản lượng") }}</dt><dd>{{ n0(d.header.volume) }}</dd></div>
 					<div><dt>{{ __("Chi phí trực tiếp") }}</dt><dd>{{ dg(d.header.direct_total) }}</dd></div>
+					<div v-if="d.header.surgery_state_funded"><dt>{{ __("Phụ cấp do ngân sách nhà nước bảo đảm, không tính vào giá") }}</dt><dd>{{ dg(d.header.surgery_state_funded) }}</dd></div>
 					<div><dt>{{ __("Chi phí phân bổ") }}</dt><dd>{{ dg(d.header.alloc_total) }}</dd></div>
 					<div><dt>{{ __("Giá thành đầy đủ") }}</dt><dd><b>{{ dg(d.header.full_cost) }}</b></dd></div>
 					<div><dt>{{ __("Tích lũy") }}</dt><dd>{{ dg(d.header.accumulation) }}</dd></div>
@@ -34,11 +35,11 @@
 					<div><dt>{{ __("Giá tính") }}</dt><dd>{{ dg(d.header.calculated_price) }}</dd></div>
 					<div><dt>{{ __("Giá làm tròn") }}</dt><dd><b>{{ dg(d.header.rounded_price) }}</b></dd></div>
 				</dl>
-				<div v-if="d.header.calc_message" class="note" :class="d.header.calc_status === 'Lỗi' ? 'e' : 'w'"><strong v-if="d.header.calc_status === 'Lỗi'">{{ __("Dịch vụ tính lỗi, chưa có giá thành") }}</strong><ul><li v-for="(m, i) in d.header.calc_message.split('\n').filter(Boolean)" :key="i">{{ m }}</li></ul></div>
-				<p v-for="(n, i) in d.notes" :key="i" class="note">{{ n.message || n }}</p>
+				<div v-if="d.messages.length" class="note" :class="d.header.calc_status === 'Lỗi' ? 'e' : 'w'"><strong v-if="d.header.calc_status === 'Lỗi'">{{ __("Dịch vụ tính lỗi, chưa có giá thành") }}</strong><ul><li v-for="(m, i) in d.messages" :key="i">{{ m }}</li></ul></div>
+				<p v-for="(n, i) in d.plain_notes" :key="i" class="note">{{ n }}</p>
 				<div class="acts">
 					<button v-if="d.header.run_status === 'Đã khóa'" type="button" class="b s" :disabled="busy" @click="pdf">{{ __("Tải bảng giải trình (PDF)") }}</button>
-					<a v-if="finance && ['Đã tính', 'Đã khóa'].includes(d.header.run_status)" class="b s" :href="'#tc.tg.dn/' + encodeURIComponent(arg)">{{ __("Thử giả định") }}</a>
+					<a v-if="finance && ['Đã tính', 'Đã khóa'].includes(d.header.run_status)" class="b s" :href="'#tc.tg.dn/' + encodeURIComponent(arg)">{{ __("Phân tích độ nhạy") }}</a>
 				</div>
 				<p v-if="note" class="note e pre" role="alert">{{ note }}</p>
 				<template v-if="d.chain">
@@ -53,10 +54,16 @@
 						<tr v-if="d.structure.length"><td><b>{{ __("Cộng") }}</b></td><td class="num"><b>{{ dg(d.header.full_cost) }}</b></td><td class="num"><b>{{ pc(shareTotal) }}</b></td></tr></tbody></table>
 				<h2>{{ __("Chi phí trực tiếp theo bước") }}</h2>
 				<p v-if="d.paraclinical" class="mut">{{ __("Dịch vụ cận lâm sàng: chi phí từng hệ thống xét nghiệm nằm ở khối bên dưới.") }}</p>
-				<CostGroups v-else :groups="d.direct_groups" />
+				<template v-else>
+					<details v-for="s in d.direct_steps" :key="s.step_id || 'chung'">
+						<summary><b>{{ s.step_label }}</b> · {{ dg(s.total) }}</summary>
+						<CostLines :lines="s.lines" />
+					</details>
+					<p v-if="!d.direct_steps.length" class="mut">{{ __("Không có chi phí trực tiếp.") }}</p>
+				</template>
 				<h2>{{ __("Phân bổ") }}</h2>
 				<div class="tw"><table class="t"><thead><tr><th>{{ __("Thành phần") }}</th><th>{{ __("Bước") }}</th><th>{{ __("Nguồn đơn giá") }}</th><th>{{ __("Quy tắc") }}</th><th class="num">{{ __("Tiêu thức của dịch vụ") }}</th><th class="num">{{ __("Tổng tiêu thức") }}</th><th class="num">{{ __("Tổng chi phí đem phân bổ") }}</th><th class="num">{{ __("Số tiền") }}</th></tr></thead>
-					<tbody><tr v-for="(l, i) in d.allocation_lines" :key="i"><td>{{ l.component_label || l.component }}</td><td>{{ l.step_label }}</td><td>{{ l.basis_label || l.rate_source }}</td><td><a v-if="l.allocation_rule" :href="recordOf('NC Allocation Rule', l.allocation_rule)">{{ l.allocation_rule }}</a><template v-else>—</template></td><td class="num">{{ nq(l.driver_value) }}</td><td class="num">{{ nq(l.driver_total) }}</td><td class="num">{{ dg(l.pool_amount) }}</td><td class="num">{{ dg(l.amount) }}</td></tr>
+					<tbody><tr v-for="(l, i) in d.allocation_lines" :key="i"><td>{{ l.component_label || l.component }}</td><td>{{ l.step_label }}</td><td>{{ l.basis_label || l.rate_source }}</td><td><a v-if="l.allocation_rule" :href="recordOf('NC Allocation Rule', l.allocation_rule)">{{ maNgauNhien(l.allocation_rule) ? __("Xem quy tắc") : l.allocation_rule }}</a><template v-else>—</template></td><td class="num">{{ nq(l.driver_value) }}</td><td class="num">{{ nq(l.driver_total) }}</td><td class="num">{{ dg(l.pool_amount) }}</td><td class="num">{{ dg(l.amount) }}</td></tr>
 						<tr v-if="!d.allocation_lines.length"><td colspan="8" class="mut">{{ __("Không có dòng phân bổ.") }}</td></tr></tbody></table></div>
 			</section>
 			<section v-if="d.paraclinical" class="card" style="flex:1 1 100%">
@@ -90,7 +97,7 @@ import { nameMap, withNames } from "../../names.js";
 import { call, getList } from "../../api.js";
 import { useLoad, useWork } from "../../load.js";
 import { canOpen, recordOf } from "../../routes.js";
-import { dg, n0, n2, ngay, nk, nq, pc } from "../../format.js";
+import { dg, maNgauNhien, n0, n2, ngay, nk, nq, pc } from "../../format.js";
 import { __ } from "../../i18n.js";
 
 // tc.tg.gt, tk.gt, ks.gt (SCR-DSK-023): costing.get_explanation, chỉ đọc; mọi số do server tính, client chỉ định dạng.
@@ -116,7 +123,7 @@ export default {
 		const fStatus = ref("");
 		watch([q, fRun, fStatus], () => (start.value = 0));
 		return {
-			state, error, reload,
+			maNgauNhien, state, error, reload,
 			d: computed(() => (props.arg ? data.value : null)),
 			shareTotal: computed(() => (data.value && data.value.structure ? Math.round(data.value.structure.reduce((a, x) => a + x.share_pct, 0) * 10) / 10 : 0)), // tỷ trọng hiển thị, không phải tiền
 			q, start, fRun, fStatus, recordOf, ngay, nq,
